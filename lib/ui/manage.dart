@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/address.dart';
 import '../data/api.dart';
 import '../data/chat.dart';
 import '../data/gateway.dart';
@@ -462,9 +463,10 @@ class Manager {
   /// those who may moderate them.
   Future<void> copyInvite(ChannelView view) async {
     final channel = view.channel;
-    var url = gateway.session.server.origin
-        .replace(path: '/invite/${channel.id}')
-        .toString();
+    var url = serverUrl(
+      gateway.session.server.origin,
+      '/invite/${channel.id}',
+    ).toString();
     final restricted =
         channel.flags.any || (spaceOf(channel)?.flags.any ?? false);
     final String message;

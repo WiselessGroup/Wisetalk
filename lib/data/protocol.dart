@@ -2,6 +2,8 @@
 // JSON of wisetalk_core::{protocol, gateway}; fields the app doesn't use yet
 // are left out.
 
+import 'address.dart';
+
 /// Who may enter: accounts only, a whitelist, hidden from the rest.
 class AccessFlags {
   const AccessFlags({
@@ -330,10 +332,8 @@ class ChatHistory {
 
 /// Where an account's avatar is; [version] changes with every new picture,
 /// so the server lets it be cached forever.
-Uri avatarUrl(Uri origin, String account, int version) => origin.replace(
-  path: '/api/avatars/$account',
-  queryParameters: {'v': '$version'},
-);
+Uri avatarUrl(Uri origin, String account, int version) =>
+    serverUrl(origin, '/api/avatars/$account', {'v': '$version'});
 
 /// An emoji picture admins uploaded, used as `:name:` in channel and space
 /// icons. Edited in the web client only (ADR-0020); the app just shows it.
@@ -358,7 +358,5 @@ String? customEmojiName(String? icon) =>
     icon == null ? null : _customEmojiRef.firstMatch(icon)?.group(1);
 
 /// Where a custom emoji's picture is.
-Uri emojiUrl(Uri origin, CustomEmoji emoji) => origin.replace(
-  path: '/api/emoji/${emoji.name}',
-  queryParameters: {'v': '${emoji.version}'},
-);
+Uri emojiUrl(Uri origin, CustomEmoji emoji) =>
+    serverUrl(origin, '/api/emoji/${emoji.name}', {'v': '${emoji.version}'});

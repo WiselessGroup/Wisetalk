@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../l10n/app_localizations.dart';
+import 'address.dart';
 import 'language.dart';
 import 'problem.dart';
 import 'protocol.dart';
@@ -194,7 +195,7 @@ class Api {
   final http.Client _client;
 
   Uri _url(String path, [Map<String, String>? query]) =>
-      origin.replace(path: '/api$path', queryParameters: query);
+      serverUrl(origin, '/api$path', query);
 
   Map<String, String> get _headers => {
     'accept': 'application/json',

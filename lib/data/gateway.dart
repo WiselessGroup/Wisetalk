@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../src/rust/api/text.dart';
+import 'address.dart';
 import 'api.dart';
 import 'device.dart';
 import 'language.dart';
@@ -215,10 +216,10 @@ class Gateway extends ChangeNotifier {
     status = GatewayStatus.connecting;
     notifyListeners();
     final origin = session.server.origin;
-    final url = origin.replace(
-      scheme: origin.scheme == 'https' ? 'wss' : 'ws',
-      path: '/api/gateway',
-    );
+    final url = serverUrl(
+      origin,
+      '/api/gateway',
+    ).replace(scheme: origin.scheme == 'https' ? 'wss' : 'ws');
     try {
       final socket = await WebSocket.connect(
         url.toString(),

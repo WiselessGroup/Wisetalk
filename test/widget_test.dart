@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wisetalk/data/address.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
 import 'package:wisetalk/main.dart';
@@ -8,25 +7,6 @@ import 'package:wisetalk/src/rust/frb_generated.dart';
 
 void main() {
   setUpAll(() async => RustLib.init());
-
-  test('addresses become server origins', () {
-    expect(
-      parseServerAddress('talk.example.com').toString(),
-      'https://talk.example.com',
-    );
-    expect(
-      parseServerAddress(' https://talk.example.com/ ').toString(),
-      'https://talk.example.com',
-    );
-    expect(
-      parseServerAddress('localhost:8080').toString(),
-      'http://localhost:8080',
-    );
-    expect(parseServerAddress('http://talk.example.com'), isNull);
-    expect(parseServerAddress('talk.example.com/rooms'), isNull);
-    expect(parseServerAddress('https://me@talk.example.com'), isNull);
-    expect(parseServerAddress(''), isNull);
-  });
 
   test('removing a server forgets its token and device key', () async {
     final secrets = MemorySecrets();

@@ -1,5 +1,5 @@
-// wisetalk: links from a server's web page: `wisetalk://add?server=<origin>`
-// ("Add to Client") and `wisetalk://open?server=<origin>` ("Open in
+// wisetalk: links from a server's web page: `wisetalk://add?server=<address>`
+// ("Add to Client") and `wisetalk://open?server=<address>` ("Open in
 // Client"). Both make that server the current one, adding it if new; when
 // it can't be reached, the server list opens with its address filled in.
 
