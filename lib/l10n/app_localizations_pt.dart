@@ -254,6 +254,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get signInErrorFailed => 'Falha no login. Tente de novo.';
 
   @override
+  String get signInErrorProviderGone =>
+      'Essa forma de login foi desativada neste servidor. Escolha outra.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'Esse login já pertence a outra conta. Entre com essa conta.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Entre primeiro e depois adicione outra forma de login no cliente web.';
+
+  @override
   String get signInNoBrowser =>
       'Não foi possível abrir o navegador para entrar.';
 
@@ -757,6 +769,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'Ao lado do ícone de conexão em uma chamada';
+
+  @override
+  String get settingsSignInMethods => 'Formas de login';
+
+  @override
+  String get settingsSignInMethodsHint => 'Adicione ou remova no cliente web.';
 
   @override
   String get summonsHeader => 'Convocações';

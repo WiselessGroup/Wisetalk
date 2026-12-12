@@ -249,6 +249,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInErrorFailed => 'Sign-in failed. Try again.';
 
   @override
+  String get signInErrorProviderGone =>
+      'This sign-in method was turned off on this server. Choose another one.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'This sign-in already belongs to another account. Sign in with that account.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Sign in first, then add another sign-in method in the web client.';
+
+  @override
   String get signInNoBrowser => 'Can\'t open the browser to sign in.';
 
   @override
@@ -750,6 +762,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'Next to the connection icon in a call';
+
+  @override
+  String get settingsSignInMethods => 'Sign-in Methods';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Add or remove them in the web client.';
 
   @override
   String get summonsHeader => 'Summons';
@@ -1862,6 +1881,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get signInErrorFailed => '登入失敗，請再試一次。';
 
   @override
+  String get signInErrorProviderGone => '此伺服器已停用這種登入方式，請選擇其他方式。';
+
+  @override
+  String get signInErrorLinkedElsewhere => '這個登入方式已屬於另一個帳號，請用那個帳號登入。';
+
+  @override
+  String get signInErrorLinkNeedsAccount => '請先登入，再到網頁版加入其他登入方式。';
+
+  @override
   String get signInNoBrowser => '無法開啟瀏覽器進行登入。';
 
   @override
@@ -2346,6 +2374,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsPingAndLossDetail => '在通話中的連線圖示旁';
+
+  @override
+  String get settingsSignInMethods => '登入方式';
+
+  @override
+  String get settingsSignInMethodsHint => '可在網頁版中新增或移除。';
 
   @override
   String get summonsHeader => '呼叫';

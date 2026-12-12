@@ -253,6 +253,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Anmeldung fehlgeschlagen. Versuch es noch einmal.';
 
   @override
+  String get signInErrorProviderGone =>
+      'Diese Anmeldeart wurde auf diesem Server abgeschaltet. Wähl eine andere.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'Diese Anmeldung gehört schon zu einem anderen Konto. Melde dich mit diesem Konto an.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Melde dich zuerst an und füge dann im Webclient eine weitere Anmeldeart hinzu.';
+
+  @override
   String get signInNoBrowser =>
       'Der Browser zum Anmelden lässt sich nicht öffnen.';
 
@@ -759,6 +771,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'Neben dem Verbindungssymbol im Anruf';
+
+  @override
+  String get settingsSignInMethods => 'Anmeldearten';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Hinzufügen oder entfernen kannst du sie im Webclient.';
 
   @override
   String get summonsHeader => 'Rufen';

@@ -32,6 +32,7 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _name = TextEditingController();
   BrowserSignIn? _browser;
+  String? _provider;
   bool _guestBusy = false;
   String? _error;
 
@@ -44,12 +45,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   SavedServer? get _server => ref.read(serversProvider).value?.currentServer;
 
-  Future<void> _withAccount() async {
+  Future<void> _withAccount(String? provider) async {
     final server = _server;
     if (server == null) return;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _provider = provider;
+    });
     try {
-      final flow = await BrowserSignIn.start(Api(server.origin));
+      final flow = await BrowserSignIn.start(
+        Api(server.origin),
+        provider: provider,
+      );
       setState(() => _browser = flow);
       final signedIn = await flow.result;
       await ref.read(sessionProvider.notifier).start(server, signedIn);
@@ -57,9 +64,28 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     } on SignInCancelled {
       // Changed their mind.
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      final gone = provider != null && !await _stillOffered(provider);
+      if (mounted) {
+        setState(
+          () => _error = gone
+              ? AppLocalizations.of(context).signInErrorProviderGone
+              : e.message,
+        );
+      }
     } finally {
       if (mounted) setState(() => _browser = null);
+    }
+  }
+
+  /// Asks the server again, so the buttons drop a provider turned off
+  /// while this screen was open.
+  Future<bool> _stillOffered(String provider) async {
+    ref.invalidate(_infoProvider);
+    try {
+      final info = await ref.read(_infoProvider.future);
+      return info?.signIn.any((p) => p.id == provider) ?? true;
+    } on Exception {
+      return true;
     }
   }
 
@@ -151,6 +177,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     final waiting = _browser != null;
     final accounts = info.value?.accounts ?? false;
+    final providers = info.value?.signIn ?? const <SignInProvider>[];
     final guests = info.value?.guestsOpen ?? false;
 
     return CenteredCard(
@@ -175,13 +202,27 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             )
           else ...[
             if (accounts) ...[
-              FilledButton.icon(
-                onPressed: waiting || _guestBusy ? null : _withAccount,
-                icon: const Icon(Icons.login, size: 20),
-                label: Text(
-                  waiting ? texts.signInInBrowser : branding.signInText(texts),
+              // One provider keeps the branding's own words, as before.
+              for (final (i, p)
+                  in (providers.length > 1
+                          ? providers
+                          : [(id: providers.firstOrNull?.id, label: null)])
+                      .indexed) ...[
+                if (i > 0) const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: waiting || _guestBusy
+                      ? null
+                      : () => _withAccount(p.id),
+                  icon: const Icon(Icons.login, size: 20),
+                  label: Text(
+                    waiting && _provider == p.id
+                        ? texts.signInInBrowser
+                        : p.label == null
+                        ? branding.signInText(texts)
+                        : texts.brandingSignInWith(p.label!),
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(height: 8),
               if (waiting)
                 TextButton(

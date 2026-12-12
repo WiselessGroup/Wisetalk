@@ -242,6 +242,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInErrorFailed => 'サインインに失敗しました。もう一度お試しください。';
 
   @override
+  String get signInErrorProviderGone =>
+      'このサーバーではこのサインイン方法が無効になりました。別の方法を選んでください。';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'このサインインはすでに別のアカウントで使われています。そのアカウントでサインインしてください。';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      '先にサインインしてから、ウェブ版で別のサインイン方法を追加してください。';
+
+  @override
   String get signInNoBrowser => 'サインイン用のブラウザーを開けません。';
 
   @override
@@ -729,6 +741,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsPingAndLossDetail => '通話中の接続アイコンの横に表示';
+
+  @override
+  String get settingsSignInMethods => 'サインイン方法';
+
+  @override
+  String get settingsSignInMethodsHint => '追加や削除はウェブ版で行えます。';
 
   @override
   String get summonsHeader => '呼び出し';

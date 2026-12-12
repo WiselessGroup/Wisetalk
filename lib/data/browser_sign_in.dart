@@ -31,7 +31,7 @@ class BrowserSignIn {
     unawaited(_server.close(force: true));
   }
 
-  static Future<BrowserSignIn> start(Api api) async {
+  static Future<BrowserSignIn> start(Api api, {String? provider}) async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final flow = BrowserSignIn._(server);
     final pair = pkce();
@@ -79,6 +79,7 @@ class BrowserSignIn {
       redirect: redirect,
       challenge: pair.challenge,
       state: state,
+      provider: provider,
     );
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       flow.cancel();
@@ -100,6 +101,8 @@ String _reason(String? error) {
     'banned' => texts.signInErrorBanned,
     'expired' => texts.signInErrorExpired,
     'unavailable' => texts.signInErrorUnavailable,
+    'linked_elsewhere' => texts.signInErrorLinkedElsewhere,
+    'link_needs_account' => texts.signInErrorLinkNeedsAccount,
     _ => texts.signInErrorFailed,
   };
 }

@@ -1,7 +1,7 @@
-// Settings: the account's picture, the interface's language, which
-// microphone, camera and speakers, voice processing, summons, notifications
-// (on Android with Stay Connected, for summons while Wisetalk is closed) and,
-// on desktops, keyboard shortcuts. The web client's Settings dialog,
+// Settings: the account's picture and sign-in methods, the interface's
+// language, which microphone, camera and speakers, voice processing,
+// summons, notifications (on Android with Stay Connected, for summons while
+// Wisetalk is closed) and, on desktops, keyboard shortcuts. The web client's Settings dialog,
 // plus the app's own notification switches and shortcuts. Everything
 // applies as it changes, so the sheet has Done only.
 
@@ -50,6 +50,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   List<lk.MediaDevice> _devices = [];
   StreamSubscription<List<lk.MediaDevice>>? _changes;
   bool? _allowSummons;
+  List<Identity> _identities = const [];
   bool _busy = false;
   String? _profileError;
   String? _summonsError;
@@ -71,6 +72,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
           .allowsSummons()
           .then((allow) {
             if (mounted) setState(() => _allowSummons = allow);
+          })
+          .catchError((Object _) {});
+      // Older servers have no such list; then the group stays away.
+      _api
+          .identities()
+          .then((list) {
+            if (mounted) setState(() => _identities = list);
           })
           .catchError((Object _) {});
     }
@@ -234,6 +242,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   label: texts.profileRemovePicture,
                   destructive: true,
                   onTap: _busy ? null : _removePicture,
+                ),
+            ],
+          ),
+        if (_identities.isNotEmpty)
+          SettingsGroup(
+            header: texts.settingsSignInMethods,
+            footer: texts.settingsSignInMethodsHint,
+            children: [
+              for (final identity in _identities)
+                SettingsRow(
+                  label: identity.provider.label,
+                  detail: identity.username == null
+                      ? null
+                      : '@${identity.username}',
                 ),
             ],
           ),

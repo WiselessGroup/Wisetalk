@@ -201,6 +201,9 @@
   "signInErrorBanned": "This account is banned on this server.",
   "signInErrorUnavailable": "Account sign-in is not available right now.",
   "signInErrorFailed": "Sign-in failed. Try again.",
+  "signInErrorProviderGone": "This sign-in method was turned off on this server. Choose another one.",
+  "signInErrorLinkedElsewhere": "This sign-in already belongs to another account. Sign in with that account.",
+  "signInErrorLinkNeedsAccount": "Sign in first, then add another sign-in method in the web client.",
   "signInNoBrowser": "Can't open the browser to sign in.",
   "signInBrowserDone": "You're signed in. You can close this tab and go back to Wisetalk.",
   "@signInBrowserDone": {
@@ -670,6 +673,8 @@
   },
   "settingsPingAndLoss": "Show Ping and Loss",
   "settingsPingAndLossDetail": "Next to the connection icon in a call",
+  "settingsSignInMethods": "Sign-in Methods",
+  "settingsSignInMethodsHint": "Add or remove them in the web client.",
   "summonsHeader": "Summons",
   "@summonsHeader": {
     "description": "Settings group: whether others may ask you by a notification to join their voice channel."

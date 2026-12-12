@@ -256,6 +256,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo iniciar sesión. Inténtalo de nuevo.';
 
   @override
+  String get signInErrorProviderGone =>
+      'Este método de inicio de sesión se desactivó en este servidor. Elige otro.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'Este inicio de sesión ya pertenece a otra cuenta. Inicia sesión con esa cuenta.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Inicia sesión primero y luego añade otro método en el cliente web.';
+
+  @override
   String get signInNoBrowser =>
       'No se puede abrir el navegador para iniciar sesión.';
 
@@ -760,6 +772,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'Junto al icono de conexión durante una llamada';
+
+  @override
+  String get settingsSignInMethods => 'Métodos de inicio de sesión';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Añádelos o quítalos en el cliente web.';
 
   @override
   String get summonsHeader => 'Llamadas a un canal';

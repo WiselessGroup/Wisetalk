@@ -249,6 +249,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInErrorFailed => 'Sign-in failed. Try again.';
 
   @override
+  String get signInErrorProviderGone =>
+      'This sign-in method was turned off on this server. Choose another one.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'This sign-in already belongs to another account. Sign in with that account.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Sign in first, then add another sign-in method in the web client.';
+
+  @override
   String get signInNoBrowser => 'Can\'t open the browser to sign in.';
 
   @override
@@ -750,6 +762,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'Next to the connection icon in a call';
+
+  @override
+  String get settingsSignInMethods => 'Sign-in Methods';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Add or remove them in the web client.';
 
   @override
   String get summonsHeader => 'Summons';

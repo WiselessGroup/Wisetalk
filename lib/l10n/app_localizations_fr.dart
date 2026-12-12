@@ -254,6 +254,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInErrorFailed => 'Échec de la connexion. Réessayez.';
 
   @override
+  String get signInErrorProviderGone =>
+      'Ce mode de connexion a été désactivé sur ce serveur. Choisissez-en un autre.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'Cette connexion appartient déjà à un autre compte. Connectez-vous avec ce compte.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Connectez-vous d’abord, puis ajoutez un autre mode de connexion dans le client web.';
+
+  @override
   String get signInNoBrowser =>
       'Impossible d’ouvrir le navigateur pour se connecter.';
 
@@ -758,6 +770,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsPingAndLossDetail =>
       'À côté de l’icône de connexion pendant un appel';
+
+  @override
+  String get settingsSignInMethods => 'Modes de connexion';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Ajoutez-les ou retirez-les dans le client web.';
 
   @override
   String get summonsHeader => 'Appels vers un salon';

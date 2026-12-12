@@ -525,6 +525,24 @@ abstract class AppLocalizations {
   /// **'Sign-in failed. Try again.'**
   String get signInErrorFailed;
 
+  /// No description provided for @signInErrorProviderGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in method was turned off on this server. Choose another one.'**
+  String get signInErrorProviderGone;
+
+  /// No description provided for @signInErrorLinkedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in already belongs to another account. Sign in with that account.'**
+  String get signInErrorLinkedElsewhere;
+
+  /// No description provided for @signInErrorLinkNeedsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in first, then add another sign-in method in the web client.'**
+  String get signInErrorLinkNeedsAccount;
+
   /// No description provided for @signInNoBrowser.
   ///
   /// In en, this message translates to:
@@ -1352,6 +1370,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next to the connection icon in a call'**
   String get settingsPingAndLossDetail;
+
+  /// No description provided for @settingsSignInMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in Methods'**
+  String get settingsSignInMethods;
+
+  /// No description provided for @settingsSignInMethodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add or remove them in the web client.'**
+  String get settingsSignInMethodsHint;
 
   /// Settings group: whether others may ask you by a notification to join their voice channel.
   ///

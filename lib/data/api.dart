@@ -100,6 +100,15 @@ class Branding {
       community == null ? null : texts.brandingHostedBy(community!);
 }
 
+/// A way to sign in with an account, in the order the server lists them.
+typedef SignInProvider = ({String id, String label});
+
+SignInProvider _provider(Map<String, dynamic> json) =>
+    (id: json['id'] as String, label: json['label'] as String? ?? '');
+
+/// An account's identity at one provider, from `GET /api/me/identities`.
+typedef Identity = ({String id, SignInProvider provider, String? username});
+
 /// `GET /api/server`: what a server is, asked before signing in.
 class ServerInfo {
   const ServerInfo({
@@ -108,6 +117,7 @@ class ServerInfo {
     required this.version,
     required this.protocol,
     required this.branding,
+    this.signIn = const [],
   });
 
   factory ServerInfo.fromJson(Map<String, dynamic> json) => ServerInfo(
@@ -116,6 +126,10 @@ class ServerInfo {
     version: json['version'] as String? ?? '',
     protocol: json['protocol'] as int? ?? 0,
     branding: Branding.fromJson(json['branding'] as Map<String, dynamic>?),
+    signIn: [
+      for (final p in json['sign_in'] as List<dynamic>? ?? const [])
+        _provider(p as Map<String, dynamic>),
+    ],
   );
 
   final bool guestsOpen;
@@ -123,6 +137,10 @@ class ServerInfo {
   final String version;
   final int protocol;
   final Branding branding;
+
+  /// Empty from servers older than several providers: those sign in with
+  /// their one provider when none is named.
+  final List<SignInProvider> signIn;
 }
 
 /// A new session: its bearer token and who it belongs to.
@@ -262,15 +280,31 @@ class Api {
   Future<Me> me() async =>
       Me.fromJson(await _send('GET', '/me') as Map<String, dynamic>);
 
+  Future<List<Identity>> identities() async {
+    final json = await _send('GET', '/me/identities') as Map<String, dynamic>;
+    return [
+      for (final i in json['identities'] as List<dynamic>)
+        if (i case final Map<String, dynamic> i)
+          (
+            id: i['id'] as String,
+            provider: _provider(i['provider'] as Map<String, dynamic>),
+            username: i['username'] as String?,
+          ),
+    ];
+  }
+
   /// Where the browser goes to sign in with an account; see [exchange].
+  /// At [provider], or the server's first one when it is `null`.
   Uri loginUrl({
     required Uri redirect,
     required String challenge,
     required String state,
+    String? provider,
   }) => _url('/auth/login', {
     'redirect_uri': redirect.toString(),
     'code_challenge': challenge,
     'state': state,
+    'provider': ?provider,
   });
 
   /// Trades the code the browser brought back for a session.

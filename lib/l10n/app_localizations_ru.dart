@@ -252,6 +252,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get signInErrorFailed => 'Не удалось войти. Попробуйте ещё раз.';
 
   @override
+  String get signInErrorProviderGone =>
+      'Этот способ входа на сервере отключили. Выберите другой.';
+
+  @override
+  String get signInErrorLinkedElsewhere =>
+      'Этот вход уже привязан к другой учётной записи. Войдите в неё.';
+
+  @override
+  String get signInErrorLinkNeedsAccount =>
+      'Сначала войдите, а потом добавьте другой способ входа в веб-клиенте.';
+
+  @override
   String get signInNoBrowser => 'Не удаётся открыть браузер для входа.';
 
   @override
@@ -755,6 +767,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsPingAndLossDetail => 'Рядом со значком связи в звонке';
+
+  @override
+  String get settingsSignInMethods => 'Способы входа';
+
+  @override
+  String get settingsSignInMethodsHint =>
+      'Добавить или убрать их можно в веб-клиенте.';
 
   @override
   String get summonsHeader => 'Вызовы в канал';
