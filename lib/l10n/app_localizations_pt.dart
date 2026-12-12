@@ -266,6 +266,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Entre primeiro e depois adicione outra forma de login no cliente web.';
 
   @override
+  String get signInErrorDisabled =>
+      'Sua conta foi desativada no provedor de login. Peça a quem o administra para reativá-la.';
+
+  @override
   String get signInNoBrowser =>
       'Não foi possível abrir o navegador para entrar.';
 
@@ -1283,6 +1287,22 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'Esta conta está banida.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'O provedor de login encerrou sua sessão. Entre de novo.';
+
+  @override
+  String get problemServiceAccount =>
+      'Este token pertence a um serviço, não a uma pessoa. Entre com a sua própria conta.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'O provedor de login não está respondendo. Tente de novo em um minuto.';
+
+  @override
+  String get problemLastIdentity =>
+      'Esta é sua única forma de login. Adicione outra no cliente web antes de removê-la.';
 
   @override
   String get problemSignInCodeInvalid =>

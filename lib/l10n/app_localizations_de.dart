@@ -265,6 +265,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Melde dich zuerst an und füge dann im Webclient eine weitere Anmeldeart hinzu.';
 
   @override
+  String get signInErrorDisabled =>
+      'Dein Konto ist beim Anmeldedienst abgeschaltet. Bitte die Leute, die ihn betreiben, es wieder einzuschalten.';
+
+  @override
   String get signInNoBrowser =>
       'Der Browser zum Anmelden lässt sich nicht öffnen.';
 
@@ -1284,6 +1288,22 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'Dieses Konto ist gesperrt.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'Dein Anmeldedienst hat dich abgemeldet. Melde dich erneut an.';
+
+  @override
+  String get problemServiceAccount =>
+      'Dieses Token gehört zu einem Dienst, nicht zu einer Person. Melde dich mit deinem eigenen Konto an.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'Der Anmeldedienst antwortet nicht. Versuch es in einer Minute noch einmal.';
+
+  @override
+  String get problemLastIdentity =>
+      'Das ist deine einzige Anmeldeart. Füge im Webclient eine weitere hinzu, bevor du sie entfernst.';
 
   @override
   String get problemSignInCodeInvalid =>

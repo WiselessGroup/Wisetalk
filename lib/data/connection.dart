@@ -44,6 +44,17 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
   final shortcuts = GlobalShortcuts(voice, ref.read(preferencesProvider));
   final chats = Chats(gateway, device, account: session.me.id, trust: trust);
   final pip = PictureInPicture(voice);
+  void signedOut() {
+    if (gateway.mustSignIn) {
+      gateway.removeListener(signedOut);
+      // Not while the gateway is still telling its listeners.
+      scheduleMicrotask(
+        () => ref.read(sessionProvider.notifier).endedBy(gateway.ended!),
+      );
+    }
+  }
+
+  gateway.addListener(signedOut);
   ref.onDispose(() {
     pip.dispose();
     chats.dispose();

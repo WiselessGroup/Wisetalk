@@ -99,6 +99,7 @@ String _reason(String? error) {
   return switch (error) {
     'refused' => texts.signInErrorRefused,
     'banned' => texts.signInErrorBanned,
+    'disabled' => texts.signInErrorDisabled,
     'expired' => texts.signInErrorExpired,
     'unavailable' => texts.signInErrorUnavailable,
     'linked_elsewhere' => texts.signInErrorLinkedElsewhere,

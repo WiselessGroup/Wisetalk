@@ -44,6 +44,10 @@ class Gateway extends ChangeNotifier {
   /// Why this session is over: banned, signed out elsewhere.
   String? ended;
 
+  /// The session is over for good and signing in again is the way back:
+  /// the sign-in provider ended it, not a ban.
+  bool mustSignIn = false;
+
   /// Our role on the server: owner, admin, moderator or member; `null` for
   /// guests. Changes while connected (`role_changed`).
   late String? role = session.me.role;
@@ -432,8 +436,9 @@ class Gateway extends ChangeNotifier {
           failure['problem'],
           failure['message'] as String? ?? '',
         );
-        if (failure['code'] == 'banned') {
+        if (failure['code'] case 'banned' || 'signed_out') {
           ended = text;
+          mustSignIn = failure['code'] == 'signed_out';
           _closed = true;
         } else if (failure['code'] != 'chat_key') {
           error = text;

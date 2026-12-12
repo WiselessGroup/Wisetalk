@@ -543,6 +543,12 @@ abstract class AppLocalizations {
   /// **'Sign in first, then add another sign-in method in the web client.'**
   String get signInErrorLinkNeedsAccount;
 
+  /// No description provided for @signInErrorDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is turned off at its sign-in provider. Ask whoever runs it to turn it back on.'**
+  String get signInErrorDisabled;
+
   /// No description provided for @signInNoBrowser.
   ///
   /// In en, this message translates to:
@@ -2240,6 +2246,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This account is banned.'**
   String get problemAccountBanned;
+
+  /// No description provided for @problemSignedOutByProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sign-in provider signed you out. Sign in again.'**
+  String get problemSignedOutByProvider;
+
+  /// No description provided for @problemServiceAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This token belongs to a service, not a person. Sign in with your own account.'**
+  String get problemServiceAccount;
+
+  /// No description provided for @problemSignInUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in provider isn’t answering. Try again in a minute.'**
+  String get problemSignInUnavailable;
+
+  /// No description provided for @problemLastIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your only way to sign in. Add another one in the web client before removing it.'**
+  String get problemLastIdentity;
 
   /// No description provided for @problemSignInCodeInvalid.
   ///

@@ -261,6 +261,10 @@ class AppLocalizationsZh extends AppLocalizations {
       'Sign in first, then add another sign-in method in the web client.';
 
   @override
+  String get signInErrorDisabled =>
+      'Your account is turned off at its sign-in provider. Ask whoever runs it to turn it back on.';
+
+  @override
   String get signInNoBrowser => 'Can\'t open the browser to sign in.';
 
   @override
@@ -1269,6 +1273,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get problemAccountBanned => 'This account is banned.';
 
   @override
+  String get problemSignedOutByProvider =>
+      'Your sign-in provider signed you out. Sign in again.';
+
+  @override
+  String get problemServiceAccount =>
+      'This token belongs to a service, not a person. Sign in with your own account.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'The sign-in provider isn’t answering. Try again in a minute.';
+
+  @override
+  String get problemLastIdentity =>
+      'This is your only way to sign in. Add another one in the web client before removing it.';
+
+  @override
   String get problemSignInCodeInvalid =>
       'This sign-in code is no longer valid. Sign in again.';
 
@@ -1888,6 +1908,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get signInErrorLinkNeedsAccount => '請先登入，再到網頁版加入其他登入方式。';
+
+  @override
+  String get signInErrorDisabled => '你的帳號已在登入提供者端停用。請管理者將它重新啟用。';
 
   @override
   String get signInNoBrowser => '無法開啟瀏覽器進行登入。';
@@ -2860,6 +2883,18 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get problemAccountBanned => '這個帳號已被封鎖。';
+
+  @override
+  String get problemSignedOutByProvider => '登入提供者已將你登出，請重新登入。';
+
+  @override
+  String get problemServiceAccount => '這個權杖屬於服務而不是個人，請用你自己的帳號登入。';
+
+  @override
+  String get problemSignInUnavailable => '登入提供者沒有回應，請一分鐘後再試。';
+
+  @override
+  String get problemLastIdentity => '這是你唯一的登入方式。請先在網頁版加入其他方式再移除它。';
 
   @override
   String get problemSignInCodeInvalid => '這個登入代碼已失效，請重新登入。';

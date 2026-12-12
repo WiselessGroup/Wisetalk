@@ -266,6 +266,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Connectez-vous d’abord, puis ajoutez un autre mode de connexion dans le client web.';
 
   @override
+  String get signInErrorDisabled =>
+      'Votre compte est désactivé chez son fournisseur de connexion. Demandez à ses responsables de le réactiver.';
+
+  @override
   String get signInNoBrowser =>
       'Impossible d’ouvrir le navigateur pour se connecter.';
 
@@ -1286,6 +1290,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'Ce compte est banni.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'Votre fournisseur de connexion vous a déconnecté. Reconnectez-vous.';
+
+  @override
+  String get problemServiceAccount =>
+      'Ce jeton appartient à un service, pas à une personne. Connectez-vous avec votre propre compte.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'Le fournisseur de connexion ne répond pas. Réessayez dans une minute.';
+
+  @override
+  String get problemLastIdentity =>
+      'C’est votre seul mode de connexion. Ajoutez-en un autre dans le client web avant de le retirer.';
 
   @override
   String get problemSignInCodeInvalid =>

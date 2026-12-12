@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
+import 'package:wisetalk/data/session.dart';
 import 'package:wisetalk/main.dart';
 import 'package:wisetalk/src/rust/frb_generated.dart';
 
@@ -30,6 +32,38 @@ void main() {
     expect(now.current, b);
     expect(secrets.values.containsKey(tokenKey(a)), isFalse);
     expect(secrets.values.containsKey(deviceKey(a)), isFalse);
+  });
+
+  test('a session the server ended goes back to signing in', () async {
+    final secrets = MemorySecrets();
+    final container = ProviderContainer(
+      overrides: [secretsProvider.overrideWithValue(secrets)],
+    );
+    addTearDown(container.dispose);
+    await container.read(serversProvider.future);
+    final server = SavedServer(
+      origin: Uri.parse('https://a.example'),
+      name: 'A',
+    );
+    await container.read(serversProvider.notifier).add(server);
+    await container.read(sessionProvider.future);
+    final session = container.read(sessionProvider.notifier);
+    await session.start(
+      server,
+      const SignedIn(
+        token: 'token-a',
+        me: Me(displayName: 'owl', id: 'owl'),
+      ),
+    );
+
+    await session.endedBy('Signed out by the provider.');
+    expect(container.read(sessionProvider).value, isNull);
+    expect(secrets.values.containsKey(tokenKey(server.origin)), isFalse);
+    expect(
+      container.read(signedOutReasonProvider),
+      'Signed out by the provider.',
+    );
+    expect(container.read(serversProvider).value!.current, server.origin);
   });
 
   testWidgets('a first start asks for a server, with nothing filled in', (

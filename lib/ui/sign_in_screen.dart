@@ -37,6 +37,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _error = ref.read(signedOutReasonProvider);
+    if (_error != null) {
+      Future(() => ref.read(signedOutReasonProvider.notifier).set(null));
+    }
+  }
+
+  @override
   void dispose() {
     _browser?.cancel();
     _name.dispose();

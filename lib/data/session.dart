@@ -16,6 +16,20 @@ class Session {
   Api get api => Api(server.origin, token: token);
 }
 
+/// Why the last session here ended without the person signing out, for the
+/// sign-in screen to say once.
+final signedOutReasonProvider =
+    NotifierProvider<SignedOutReasonNotifier, String?>(
+      SignedOutReasonNotifier.new,
+    );
+
+class SignedOutReasonNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void set(String? value) => state = value;
+}
+
 final sessionProvider = AsyncNotifierProvider<SessionNotifier, Session?>(
   SessionNotifier.new,
 );
@@ -53,6 +67,16 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     state = AsyncData(
       Session(server: server, me: signedIn.me, token: signedIn.token),
     );
+  }
+
+  /// The server ended the session: forget it here and say [reason] at
+  /// signing in.
+  Future<void> endedBy(String reason) async {
+    final session = state.value;
+    if (session == null) return;
+    await ref.read(secretsProvider).delete(tokenKey(session.server.origin));
+    ref.read(signedOutReasonProvider.notifier).set(reason);
+    state = const AsyncData(null);
   }
 
   Future<void> signOut() async {

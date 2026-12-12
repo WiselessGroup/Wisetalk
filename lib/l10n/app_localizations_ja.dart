@@ -254,6 +254,10 @@ class AppLocalizationsJa extends AppLocalizations {
       '先にサインインしてから、ウェブ版で別のサインイン方法を追加してください。';
 
   @override
+  String get signInErrorDisabled =>
+      'アカウントがサインインプロバイダー側で無効になっています。管理者に有効化を依頼してください。';
+
+  @override
   String get signInNoBrowser => 'サインイン用のブラウザーを開けません。';
 
   @override
@@ -1232,6 +1236,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'このアカウントは BAN されています。';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'サインインプロバイダーによってサインアウトされました。もう一度サインインしてください。';
+
+  @override
+  String get problemServiceAccount =>
+      'このトークンは人ではなくサービスのものです。ご自身のアカウントでサインインしてください。';
+
+  @override
+  String get problemSignInUnavailable =>
+      'サインインプロバイダーが応答していません。1 分ほどしてからお試しください。';
+
+  @override
+  String get problemLastIdentity =>
+      'これが唯一のサインイン方法です。削除する前に、ウェブ版で別の方法を追加してください。';
 
   @override
   String get problemSignInCodeInvalid => 'このサインインコードは無効になりました。もう一度サインインしてください。';

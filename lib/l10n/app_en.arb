@@ -204,6 +204,7 @@
   "signInErrorProviderGone": "This sign-in method was turned off on this server. Choose another one.",
   "signInErrorLinkedElsewhere": "This sign-in already belongs to another account. Sign in with that account.",
   "signInErrorLinkNeedsAccount": "Sign in first, then add another sign-in method in the web client.",
+  "signInErrorDisabled": "Your account is turned off at its sign-in provider. Ask whoever runs it to turn it back on.",
   "signInNoBrowser": "Can't open the browser to sign in.",
   "signInBrowserDone": "You're signed in. You can close this tab and go back to Wisetalk.",
   "@signInBrowserDone": {
@@ -1166,6 +1167,10 @@
   "problemNotSignedIn": "You’re not signed in.",
   "problemAccountRequired": "Sign in with an account first.",
   "problemAccountBanned": "This account is banned.",
+  "problemSignedOutByProvider": "Your sign-in provider signed you out. Sign in again.",
+  "problemServiceAccount": "This token belongs to a service, not a person. Sign in with your own account.",
+  "problemSignInUnavailable": "The sign-in provider isn’t answering. Try again in a minute.",
+  "problemLastIdentity": "This is your only way to sign in. Add another one in the web client before removing it.",
   "problemSignInCodeInvalid": "This sign-in code is no longer valid. Sign in again.",
   "problemBrowserCheckMissing": "The browser check is missing. Reload and try again.",
   "problemBrowserCheckFailed": "The browser check failed. Reload and try again.",

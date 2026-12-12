@@ -261,6 +261,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sign in first, then add another sign-in method in the web client.';
 
   @override
+  String get signInErrorDisabled =>
+      'Your account is turned off at its sign-in provider. Ask whoever runs it to turn it back on.';
+
+  @override
   String get signInNoBrowser => 'Can\'t open the browser to sign in.';
 
   @override
@@ -1267,6 +1271,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'This account is banned.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'Your sign-in provider signed you out. Sign in again.';
+
+  @override
+  String get problemServiceAccount =>
+      'This token belongs to a service, not a person. Sign in with your own account.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'The sign-in provider isn’t answering. Try again in a minute.';
+
+  @override
+  String get problemLastIdentity =>
+      'This is your only way to sign in. Add another one in the web client before removing it.';
 
   @override
   String get problemSignInCodeInvalid =>

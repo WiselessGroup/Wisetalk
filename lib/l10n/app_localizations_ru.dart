@@ -264,6 +264,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Сначала войдите, а потом добавьте другой способ входа в веб-клиенте.';
 
   @override
+  String get signInErrorDisabled =>
+      'Ваша учётная запись отключена у провайдера входа. Попросите тех, кто им управляет, включить её снова.';
+
+  @override
   String get signInNoBrowser => 'Не удаётся открыть браузер для входа.';
 
   @override
@@ -1277,6 +1281,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'Этот аккаунт заблокирован.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'Провайдер входа завершил ваш сеанс. Войдите снова.';
+
+  @override
+  String get problemServiceAccount =>
+      'Этот токен принадлежит сервису, а не человеку. Войдите со своей учётной записью.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'Провайдер входа не отвечает. Попробуйте через минуту.';
+
+  @override
+  String get problemLastIdentity =>
+      'Это ваш единственный способ входа. Сначала добавьте другой в веб-клиенте, потом удаляйте этот.';
 
   @override
   String get problemSignInCodeInvalid =>

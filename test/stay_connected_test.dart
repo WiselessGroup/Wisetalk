@@ -195,6 +195,30 @@ void main() {
       expect(heard, ['ready', 'summoned', 'ready']);
     });
 
+    for (final (code, key, signIn) in [
+      ('signed_out', 'signed_out_by_provider', true),
+      ('signed_out', 'disabled', true),
+      ('banned', 'banned_from_server', false),
+    ]) {
+      test('$code with $key ends the session', () async {
+        unawaited(gateway.connect());
+        await server.accepted();
+        expect((await server.command()).$1, 'hello');
+        server.say('ready', _ready());
+        await _until(() => gateway.channels.isNotEmpty);
+
+        server.say('error', {
+          'code': code,
+          'message': 'over',
+          'problem': {'key': key},
+        });
+        await _until(() => gateway.ended != null);
+        expect(gateway.ended, isNot('over'));
+        expect(gateway.mustSignIn, signIn);
+        expect(gateway.error, isNull);
+      });
+    }
+
     test('an older server that can\'t read it changes nothing', () async {
       final heard = <String>[];
       gateway.events.listen((event) => heard.add(event.type));

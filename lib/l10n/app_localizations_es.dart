@@ -268,6 +268,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Inicia sesión primero y luego añade otro método en el cliente web.';
 
   @override
+  String get signInErrorDisabled =>
+      'Tu cuenta está desactivada en su proveedor de inicio de sesión. Pide a quien lo administra que la vuelva a activar.';
+
+  @override
   String get signInNoBrowser =>
       'No se puede abrir el navegador para iniciar sesión.';
 
@@ -1286,6 +1290,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get problemAccountBanned => 'Esta cuenta está baneada.';
+
+  @override
+  String get problemSignedOutByProvider =>
+      'Tu proveedor de inicio de sesión cerró tu sesión. Vuelve a iniciar sesión.';
+
+  @override
+  String get problemServiceAccount =>
+      'Este token pertenece a un servicio, no a una persona. Inicia sesión con tu propia cuenta.';
+
+  @override
+  String get problemSignInUnavailable =>
+      'El proveedor de inicio de sesión no responde. Inténtalo de nuevo en un minuto.';
+
+  @override
+  String get problemLastIdentity =>
+      'Es tu único método de inicio de sesión. Añade otro en el cliente web antes de quitarlo.';
 
   @override
   String get problemSignInCodeInvalid =>
