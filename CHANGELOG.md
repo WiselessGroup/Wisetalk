@@ -3,6 +3,21 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
+## 0.10.0
+
+- Sharing a screen as Video and Games now really sends 30 frames a second
+  at up to 5 Mbit/s. Before, every share was held to 15 frames and
+  2.5 Mbit/s whatever you chose, and a game looked like a slideshow. When
+  the connection or the processor can't keep up, the picture gets less
+  sharp and stays smooth.
+- The share dialog opens on what you chose last time.
+- A server with several ways to sign in shows a button for each. Settings
+  list the sign-in methods of your account; they are managed in the web
+  client.
+- When your sign-in provider signs you out, Wisetalk says so and opens the
+  sign-in screen. Before, it said you were banned.
+- A server's address can carry a path, such as example.com/talk.
+
 ## 0.9.0
 
 - A VPN switched on or off, or a new network, no longer leaves Wisetalk
