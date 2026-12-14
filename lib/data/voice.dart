@@ -115,12 +115,27 @@ enum ScreenQuality {
       dimensions: lk.VideoDimensionsPresets.h1080_169,
       encoding: lk.VideoEncoding(maxBitrate: 1500 * 1000, maxFramerate: 5),
     ),
+    lk.DegradationPreference.maintainResolution,
   ),
-  motion(lk.VideoParametersPresets.screenShareH1080FPS30);
+  // A desktop is captured at its own size, often above 1080p. Short of
+  // bitrate or processor, motion gives up pixels and keeps its frames.
+  motion(
+    lk.VideoParametersPresets.screenShareH1080FPS30,
+    lk.DegradationPreference.maintainFramerate,
+  );
 
-  const ScreenQuality(this.parameters);
+  const ScreenQuality(this.parameters, this.degradation);
 
   final lk.VideoParameters parameters;
+  final lk.DegradationPreference degradation;
+
+  /// The encoder's limits. Left out, livekit_client picks them by the
+  /// requested size: 15 frames and 2.5 Mbit/s for either choice (WLK-68).
+  lk.VideoPublishOptions publish(lk.VideoPublishOptions defaults) =>
+      defaults.copyWith(
+        screenShareEncoding: parameters.encoding,
+        degradationPreference: degradation,
+      );
 }
 
 /// Whether a screen share can carry its sound. On Windows libwebrtc records
@@ -778,12 +793,15 @@ class Voice extends ChangeNotifier {
       if (sound &&
           (Platform.isWindows ||
               (Platform.isLinux && await screenSoundStart()))) {
-        await _shareWithSound(local, options);
+        await _shareWithSound(local, options, quality);
       } else {
-        await local.setScreenShareEnabled(
-          true,
-          screenShareCaptureOptions: options,
-        );
+        final video = await lk.LocalVideoTrack.createScreenShareTrack(options);
+        try {
+          await _publishScreen(local, video, quality);
+        } catch (_) {
+          await video.stop();
+          rethrow;
+        }
         if (sound && Platform.isAndroid) await _startPhoneSound(local);
       }
     } catch (e) {
@@ -795,6 +813,19 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// setScreenShareEnabled publishes with the room's options and takes none
+  /// of its own, so the choice of quality would stop at the capture.
+  Future<void> _publishScreen(
+    lk.LocalParticipant local,
+    lk.LocalVideoTrack video,
+    ScreenQuality quality,
+  ) => local.publishVideoTrack(
+    video,
+    publishOptions: quality.publish(
+      _room!.roomOptions.defaultVideoPublishOptions,
+    ),
+  );
+
   /// What setScreenShareEnabled does with captureScreenAudio, but with the
   /// sound's own publish options: it would publish it as a microphone (the
   /// room's speech settings, named "microphone"). Without sound from the
@@ -802,6 +833,7 @@ class Voice extends ChangeNotifier {
   Future<void> _shareWithSound(
     lk.LocalParticipant local,
     lk.ScreenShareCaptureOptions options,
+    ScreenQuality quality,
   ) async {
     final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
       options,
@@ -819,7 +851,7 @@ class Voice extends ChangeNotifier {
     }
     if (audio == null) _stopDesktopSound();
     try {
-      await local.publishVideoTrack(video);
+      await _publishScreen(local, video, quality);
     } catch (_) {
       for (final track in tracks) {
         await track.stop();

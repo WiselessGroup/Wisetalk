@@ -70,6 +70,9 @@ class Preferences extends ChangeNotifier {
   /// Share the sound with a screen or window, where the app can (Windows).
   bool screenSound = true;
 
+  /// What the last screen share was tuned for: a ScreenQuality by name.
+  String screenQuality = 'text';
+
   /// Send crash reports to the developers; off unless turned on.
   bool crashReports = false;
 
@@ -144,6 +147,7 @@ class Preferences extends ChangeNotifier {
       stayConnected = json['stay_connected'] as bool? ?? true;
       batteryAsked = json['battery_asked'] as bool? ?? false;
       screenSound = json['screen_sound'] as bool? ?? true;
+      screenQuality = json['screen_quality'] as String? ?? 'text';
       collapsed = {
         for (final id in json['collapsed'] as List<dynamic>? ?? [])
           id as String,
@@ -186,6 +190,7 @@ class Preferences extends ChangeNotifier {
           'stay_connected': stayConnected,
           'battery_asked': batteryAsked,
           'screen_sound': screenSound,
+          'screen_quality': screenQuality,
           'collapsed': collapsed.toList(),
           'language': language.value,
         }),

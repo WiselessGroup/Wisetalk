@@ -36,7 +36,7 @@ bool get _systemAsks => systemPicksScreen || Platform.isAndroid;
 class ScreenShareDialog extends StatefulWidget {
   const ScreenShareDialog({super.key, required this.preferences});
 
-  /// Remembers the sound switch.
+  /// Remembers the quality and the sound switch.
   final Preferences preferences;
 
   @override
@@ -44,7 +44,9 @@ class ScreenShareDialog extends StatefulWidget {
 }
 
 class _ScreenShareDialogState extends State<ScreenShareDialog> {
-  var _quality = ScreenQuality.text;
+  late var _quality =
+      ScreenQuality.values.asNameMap()[widget.preferences.screenQuality] ??
+      ScreenQuality.text;
   late final Future<List<rtc.DesktopCapturerSource>> _sources = _systemAsks
       ? Future.value(const [])
       : rtc.desktopCapturer.getSources(
@@ -56,10 +58,12 @@ class _ScreenShareDialogState extends State<ScreenShareDialog> {
 
   void _share() {
     final sound = screenSoundAvailable && _sound;
-    if (screenSoundAvailable && widget.preferences.screenSound != _sound) {
-      widget.preferences
-        ..screenSound = _sound
-        ..changed();
+    final preferences = widget.preferences;
+    if (preferences.screenQuality != _quality.name ||
+        (screenSoundAvailable && preferences.screenSound != _sound)) {
+      preferences.screenQuality = _quality.name;
+      if (screenSoundAvailable) preferences.screenSound = _sound;
+      preferences.changed();
     }
     Navigator.pop<ScreenShareChoice>(context, (
       source: _source?.id,
