@@ -96,9 +96,17 @@ class Manager {
     final name = person.displayName;
     final items = <PopupMenuEntry<VoidCallback>>[
       _header(self ? texts.personYou(name) : name),
-      if (self)
-        _item(context, texts.personAudioVideoSettings, openSettings)
-      else ...[
+      if (self) ...[
+        if (voice.channel == channel.id &&
+            voice.hands &&
+            voice.state == VoiceState.connected)
+          _item(
+            context,
+            voice.handRaised ? texts.handLower : texts.handRaise,
+            voice.toggleHand,
+          ),
+        _item(context, texts.personAudioVideoSettings, openSettings),
+      ] else ...[
         _VolumeEntry(preferences: preferences, person: person),
         _item(
           context,
@@ -115,6 +123,12 @@ class Manager {
       ],
       if (!self && voice.channel == channel.id && view.can('MODERATE')) ...[
         const PopupMenuDivider(),
+        if (person.handRaisedAt != null)
+          _item(
+            context,
+            texts.handLower,
+            () => voice.lowerHand(person.session),
+          ),
         _item(
           context,
           person.serverMuted

@@ -1284,6 +1284,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get awayDescription => 'Нет на месте: микрофон и звук выключены';
 
   @override
+  String get handRaise => 'Поднять руку';
+
+  @override
+  String get handLower => 'Опустить руку';
+
+  @override
+  String get handRaised => 'Рука поднята';
+
+  @override
   String get callMutedByModerator => 'Микрофон выключил модератор';
 
   @override

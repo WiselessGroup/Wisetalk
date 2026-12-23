@@ -1272,6 +1272,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get awayDescription => 'Away: microphone and sound off';
 
   @override
+  String get handRaise => 'Raise Hand';
+
+  @override
+  String get handLower => 'Lower Hand';
+
+  @override
+  String get handRaised => 'Hand raised';
+
+  @override
   String get callMutedByModerator => 'Muted by a moderator';
 
   @override

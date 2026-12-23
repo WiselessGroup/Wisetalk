@@ -1289,6 +1289,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get awayDescription => 'Absent : micro et son coupés';
 
   @override
+  String get handRaise => 'Lever la main';
+
+  @override
+  String get handLower => 'Baisser la main';
+
+  @override
+  String get handRaised => 'Main levée';
+
+  @override
   String get callMutedByModerator => 'Micro coupé par un modérateur';
 
   @override

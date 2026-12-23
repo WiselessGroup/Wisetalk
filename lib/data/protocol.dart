@@ -140,6 +140,7 @@ class Participant {
     required this.publicKey,
     required this.serverMuted,
     this.away = false,
+    this.handRaisedAt,
     this.account,
     this.avatar,
   });
@@ -151,6 +152,7 @@ class Participant {
     publicKey: json['public_key'] as String,
     serverMuted: json['server_muted'] as bool? ?? false,
     away: json['away'] as bool? ?? false,
+    handRaisedAt: json['hand_raised_at'] as int?,
     account: json['account'] as String?,
     avatar: json['avatar'] as int?,
   );
@@ -165,10 +167,23 @@ class Participant {
   /// never set it.
   final bool away;
 
+  /// When their hand went up, Unix milliseconds; `null` while it is down.
+  final int? handRaisedAt;
+
   /// `null` for guests.
   final String? account;
   final int? avatar;
 }
+
+/// The people of a call with raised hands on top, whoever raised theirs first
+/// before the others, and everyone else as they were.
+List<Participant> handsFirst(List<Participant> people) => [
+  ...people.where((p) => p.handRaisedAt != null).toList()..sort((a, b) {
+    final byTime = a.handRaisedAt!.compareTo(b.handRaisedAt!);
+    return byTime != 0 ? byTime : a.session.compareTo(b.session);
+  }),
+  ...people.where((p) => p.handRaisedAt == null),
+];
 
 /// A channel as this session sees it.
 class ChannelView {

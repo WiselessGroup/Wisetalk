@@ -3,12 +3,13 @@
 // hoots go up a fourth (G4 to C5), leaving ones come back down (C5 to G4),
 // softer. Someone else stepping away gets a sleepy owl, two hoots lower and
 // slower, each sagging like a yawn; coming back, one short bright hoot
-// (WLK-42). Shortcuts answer with ticks of the same make (ADR-0027): one
-// sliding down when the microphone goes off, up when it comes on, two for
-// stepping away and coming back. Android plays them in Kotlin as voice call
-// sounds. Desktops play them on the output the call uses through the Rust
-// bridge (WLK-8: PulseAudio, WASAPI, CoreAudio); where that fails, and on
-// iOS, audioplayers plays a WAV file made once per run on the system's
+// (WLK-42). Someone raising a hand is a single soft hoot that asks: it ends
+// higher than it began. Shortcuts answer with ticks of the same make
+// (ADR-0027): one sliding down when the microphone goes off, up when it comes
+// on, two for stepping away and coming back. Android plays them in Kotlin as
+// voice call sounds. Desktops play them on the output the call uses through
+// the Rust bridge (WLK-8: PulseAudio, WASAPI, CoreAudio); where that fails,
+// and on iOS, audioplayers plays a WAV file made once per run on the system's
 // default output. Settings play their test the same way, and on Android as
 // media: outside a call there is no call's route.
 
@@ -30,7 +31,8 @@ enum Cue {
   away(1046.5, 784, 0.07, ticks: 2),
   back(784, 1046.5, 0.07, ticks: 2),
   asleep(293.66, 220, 0.07, sleepy: true),
-  awake(392, 392, 0.06, bright: true);
+  awake(392, 392, 0.06, bright: true),
+  hand(293.66, 293.66, 0.05, asks: true);
 
   const Cue(
     this.first,
@@ -39,6 +41,7 @@ enum Cue {
     this.ticks = 0,
     this.sleepy = false,
     this.bright = false,
+    this.asks = false,
   });
 
   /// Hoots: the first and second note. Ticks: where each starts and ends.
@@ -54,6 +57,9 @@ enum Cue {
 
   /// Someone else came back: one short hoot rising fast, on [first].
   final bool bright;
+
+  /// Someone else raised a hand: one soft hoot going up, on [first].
+  final bool asks;
 }
 
 const _rate = 48000;
@@ -183,6 +189,18 @@ Uint8List _synthesize(Cue cue) {
       from: 0.84,
       to: 1.03,
       rise: 0.04,
+    );
+  } else if (cue.asks) {
+    samples = Float64List((_rate * 0.35).round());
+    _hoot(
+      samples,
+      start,
+      cue.first,
+      cue.level,
+      0.26,
+      from: 0.94,
+      to: 1.12,
+      rise: 0.08,
     );
   } else if (cue.ticks == 0) {
     samples = Float64List((_rate * 0.6).round());

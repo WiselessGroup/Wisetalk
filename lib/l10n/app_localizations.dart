@@ -2235,6 +2235,24 @@ abstract class AppLocalizations {
   /// **'Away: microphone and sound off'**
   String get awayDescription;
 
+  /// Button in a call and menu item: asks to speak.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise Hand'**
+  String get handRaise;
+
+  /// Lowers one’s own hand; also a moderator’s menu item for somebody else’s.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower Hand'**
+  String get handLower;
+
+  /// Label of the hand next to someone’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand raised'**
+  String get handRaised;
+
   /// No description provided for @callMutedByModerator.
   ///
   /// In en, this message translates to:

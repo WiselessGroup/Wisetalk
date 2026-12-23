@@ -1048,7 +1048,7 @@ class _ChannelRow extends StatelessWidget {
                 ),
               ),
             ),
-            for (final p in view.participants)
+            for (final p in handsFirst(view.participants))
               MenuArea(
                 onMenu: (at) => manager.personMenu(context, at, view, p),
                 child: InkWell(
@@ -1078,6 +1078,15 @@ class _ChannelRow extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (p.handRaisedAt != null)
+                          Tooltip(
+                            message: texts.handRaised,
+                            child: Icon(
+                              Icons.back_hand,
+                              size: 14,
+                              color: palette.accent,
+                            ),
+                          ),
                         // LiveKit rates only who is in our own call.
                         if (here && p.session != gateway.sessionId)
                           QualityMark(quality: voice.qualities.of(p.session)),

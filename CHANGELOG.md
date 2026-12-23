@@ -48,6 +48,11 @@ GitHub.
 - Settings can test your devices before a call: how loud your microphone is,
   five seconds recorded and played back on the output you chose, a test
   sound and a preview of your camera. Nothing of it leaves your device.
+- Raise your hand in a call: the button next to Away, or the menu on your own
+  name. Raised hands show next to names and on videos, the first to go up on
+  top, and one soft hoot tells the others. Those who may moderate the channel
+  lower anyone's hand from that person's menu (needs a server newer than
+  1.12.1).
 
 ## 0.10.0
 

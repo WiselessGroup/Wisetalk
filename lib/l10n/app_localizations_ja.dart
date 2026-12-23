@@ -1237,6 +1237,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get awayDescription => '離席中：マイクとサウンドはオフ';
 
   @override
+  String get handRaise => '手を挙げる';
+
+  @override
+  String get handLower => '手を下ろす';
+
+  @override
+  String get handRaised => '挙手中';
+
+  @override
   String get callMutedByModerator => 'モデレーターによりミュート中';
 
   @override

@@ -204,6 +204,23 @@ Cue? awayCue(Set<String> away, Participant participant, {required String? me}) {
   return Cue.awake;
 }
 
+/// The soft hoot when [participant], someone in my call, raises a hand;
+/// `null` for any other update. [raised] holds whose hands are up and is kept
+/// up to date. Nothing for [me].
+@visibleForTesting
+Cue? handCue(
+  Set<String> raised,
+  Participant participant, {
+  required String? me,
+}) {
+  if (participant.session == me) return null;
+  if (participant.handRaisedAt == null) {
+    raised.remove(participant.session);
+    return null;
+  }
+  return raised.add(participant.session) ? Cue.hand : null;
+}
+
 class Voice extends ChangeNotifier {
   Voice(this.gateway, this.preferences, {this.trust}) {
     _subscription = gateway.events.listen(_onEvent);
@@ -274,6 +291,9 @@ class Voice extends ChangeNotifier {
   /// This server can't show others that we stepped away: Away still works
   /// here, only nobody sees it.
   bool _awayUnsupported = false;
+
+  /// The server knows raised hands; those up to 1.12 don't.
+  bool hands = false;
 
   /// Session ids of who is talking right now.
   Set<String> speaking = {};
@@ -445,6 +465,9 @@ class Voice extends ChangeNotifier {
   /// Others in the call who are away, for [awayCue].
   final _awayPeople = <String>{};
 
+  /// Others in the call with a hand up, for [handCue].
+  final _raisedPeople = <String>{};
+
   /// Someone came, went, stepped away or came back: hoot, once we're in
   /// the call ourselves and listening.
   void _cue(Cue cue) {
@@ -456,6 +479,20 @@ class Voice extends ChangeNotifier {
   /// them speak again. The server checks the right and the rank.
   void serverMute(String session, {required bool muted}) =>
       gateway.send('server_mute', {'session': session, 'muted': muted});
+
+  /// My hand, as the server tells it: a moderator may lower it too.
+  bool get handRaised => _participants.any(
+    (p) => p.session == gateway.sessionId && p.handRaisedAt != null,
+  );
+
+  void toggleHand() {
+    if (!hands || state != VoiceState.connected) return;
+    gateway.send('set_hand', {'raised': !handRaised});
+  }
+
+  /// Moderators: lowers someone's hand.
+  void lowerHand(String session) =>
+      gateway.send('lower_hand', {'session': session});
 
   /// Moderators: takes someone out of the call.
   void kick(String session) => gateway.send('kick', {'session': session});
@@ -1095,6 +1132,7 @@ class Voice extends ChangeNotifier {
     serverMuted = false;
     away = false;
     _awayAsked = false;
+    hands = false;
     camera = false;
     screen = false;
     tiles = const [];
@@ -1204,6 +1242,13 @@ class Voice extends ChangeNotifier {
             for (final p in _participants)
               if (p.away && p.session != gateway.sessionId) p.session,
           ]);
+        hands = granted['hands'] as bool? ?? false;
+        _raisedPeople
+          ..clear()
+          ..addAll([
+            for (final p in _participants)
+              if (p.handRaisedAt != null) p.session,
+          ]);
         final me = _participants
             .where((p) => p.session == gateway.sessionId)
             .firstOrNull;
@@ -1241,6 +1286,7 @@ class Voice extends ChangeNotifier {
           _reset();
         } else {
           _awayPeople.remove(left['session']);
+          _raisedPeople.remove(left['session']);
           unawaited(_rotate());
           _cue(Cue.leave);
         }
@@ -1250,11 +1296,13 @@ class Voice extends ChangeNotifier {
           updated['participant'] as Map<String, dynamic>,
         );
         if (updated['channel'] != channel) return;
-        final cue = awayCue(_awayPeople, participant, me: gateway.sessionId);
+        final cue =
+            awayCue(_awayPeople, participant, me: gateway.sessionId) ??
+            handCue(_raisedPeople, participant, me: gateway.sessionId);
         if (cue != null) _cue(cue);
         if (participant.session != gateway.sessionId) return;
         if (participant.away == away) _awayAsked = false;
-        // Our own Away coming back to us: nothing changed here.
+        // Our own Away or hand coming back to us: nothing changed here.
         if (participant.serverMuted == serverMuted) return;
         serverMuted = participant.serverMuted;
         if (serverMuted) {

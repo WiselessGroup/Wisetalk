@@ -1096,6 +1096,18 @@
   "@awayDescription": {
     "description": "Screen reader label of the Away button."
   },
+  "handRaise": "Raise Hand",
+  "@handRaise": {
+    "description": "Button in a call and menu item: asks to speak."
+  },
+  "handLower": "Lower Hand",
+  "@handLower": {
+    "description": "Lowers one’s own hand; also a moderator’s menu item for somebody else’s."
+  },
+  "handRaised": "Hand raised",
+  "@handRaised": {
+    "description": "Label of the hand next to someone’s name."
+  },
   "callMutedByModerator": "Muted by a moderator",
   "workspaceDrag": "Drag {name}",
   "@workspaceDrag": {

@@ -1285,6 +1285,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get awayDescription => 'Ausente: microfone e som desligados';
 
   @override
+  String get handRaise => 'Levantar a mão';
+
+  @override
+  String get handLower => 'Abaixar a mão';
+
+  @override
+  String get handRaised => 'Mão levantada';
+
+  @override
   String get callMutedByModerator => 'Silenciado por um moderador';
 
   @override

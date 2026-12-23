@@ -182,7 +182,7 @@ class _CallAreaState extends State<CallArea> {
   }
 }
 
-/// Mute, away, camera, screen and leave, under the stage.
+/// Mute, away, hand, camera, screen and leave, under the stage.
 class CallControls extends StatelessWidget {
   const CallControls({super.key, required this.gateway, required this.voice});
 
@@ -229,22 +229,32 @@ class CallControls extends StatelessWidget {
     final canStream = connected && (view?.can('VIDEO') ?? false);
     // iOS needs a broadcast extension to share its screen; not yet.
     final canShareScreen = canStream && !Platform.isIOS;
-    final count = 3 + (canStream ? 1 : 0) + (canShareScreen ? 1 : 0);
+    final count =
+        3 +
+        (voice.hands ? 1 : 0) +
+        (canStream ? 1 : 0) +
+        (canShareScreen ? 1 : 0);
     return Padding(
       padding: const EdgeInsets.only(top: 12, bottom: 20),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // Five buttons on a 360 pt phone: the gaps give way, the 56 pt
-          // buttons don't.
+          // buttons don't. Six are a little smaller there.
+          final size = ((constraints.maxWidth - 8 * count) / count).clamp(
+            44.0,
+            _RoundButton.fullSize,
+          );
           final gap =
-              ((constraints.maxWidth - 32 - count * _RoundButton.size) /
-                      (count - 1))
-                  .clamp(8.0, 16.0);
+              ((constraints.maxWidth - 32 - count * size) / (count - 1)).clamp(
+                8.0,
+                16.0,
+              );
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: gap,
             children: [
               _RoundButton(
+                size: size,
                 icon: voice.muted ? Icons.mic_off : Icons.mic,
                 label: voice.muted ? texts.callUnmute : texts.callMute,
                 background: voice.muted
@@ -254,6 +264,7 @@ class CallControls extends StatelessWidget {
                 onPressed: connected ? voice.toggleMute : null,
               ),
               _RoundButton(
+                size: size,
                 icon: Icons.headset_off,
                 label: texts.awayTitle,
                 semanticLabel: texts.awayDescription,
@@ -264,8 +275,22 @@ class CallControls extends StatelessWidget {
                 foreground: voice.away ? palette.error : palette.text,
                 onPressed: connected ? voice.toggleAway : null,
               ),
+              if (voice.hands)
+                _RoundButton(
+                  size: size,
+                  icon: Icons.back_hand,
+                  label: voice.handRaised ? texts.handLower : texts.handRaise,
+                  semanticLabel: texts.handRaise,
+                  toggled: voice.handRaised,
+                  background: voice.handRaised
+                      ? palette.accent.withValues(alpha: 0.25)
+                      : palette.fill,
+                  foreground: voice.handRaised ? palette.accent : palette.text,
+                  onPressed: connected ? voice.toggleHand : null,
+                ),
               if (canStream)
                 _RoundButton(
+                  size: size,
                   icon: voice.camera ? Icons.videocam : Icons.videocam_off,
                   label: voice.camera
                       ? texts.callCameraOff
@@ -278,6 +303,7 @@ class CallControls extends StatelessWidget {
                 ),
               if (canShareScreen)
                 _RoundButton(
+                  size: size,
                   icon: voice.screen
                       ? Icons.stop_screen_share
                       : Icons.screen_share,
@@ -291,6 +317,7 @@ class CallControls extends StatelessWidget {
                   onPressed: () => _toggleScreen(context),
                 ),
               _RoundButton(
+                size: size,
                 icon: Icons.call_end,
                 label: texts.callLeave,
                 background: palette.error,
@@ -320,13 +347,14 @@ class _People extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final texts = AppLocalizations.of(context);
     return Center(
       child: Wrap(
         spacing: 28,
         runSpacing: 24,
         alignment: WrapAlignment.center,
         children: [
-          for (final p in view.participants)
+          for (final p in handsFirst(view.participants))
             MenuArea(
               key: ValueKey(p.session),
               focusable: true,
@@ -345,6 +373,15 @@ class _People extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (p.handRaisedAt != null) ...[
+                        Icon(
+                          Icons.back_hand,
+                          size: 14,
+                          color: palette.accent,
+                          semanticLabel: texts.handRaised,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       if (voice.isAway(p)) ...[
                         Icon(
                           Icons.headset_off,
@@ -416,7 +453,7 @@ class _VideoGrid extends StatelessWidget {
     final cameraless = focused != null
         ? const <Participant>[]
         : [
-            for (final p in view.participants)
+            for (final p in handsFirst(view.participants))
               if (!tiles.any((t) => t.session == p.session && !t.screen)) p,
           ];
     return LayoutBuilder(
@@ -446,6 +483,11 @@ class _VideoGrid extends StatelessWidget {
                         tile: tile,
                         away: view.participants.any(
                           (p) => p.session == tile.session && voice.isAway(p),
+                        ),
+                        hand: view.participants.any(
+                          (p) =>
+                              p.session == tile.session &&
+                              p.handRaisedAt != null,
                         ),
                         quality: tile.local
                             ? null
@@ -491,6 +533,7 @@ class _VideoTileView extends StatelessWidget {
   const _VideoTileView({
     required this.tile,
     required this.away,
+    required this.hand,
     required this.quality,
     required this.focused,
     required this.onTap,
@@ -500,6 +543,7 @@ class _VideoTileView extends StatelessWidget {
 
   final VideoTile tile;
   final bool away;
+  final bool hand;
 
   /// Someone else's connection, for bars when it's poor.
   final ValueListenable<lk.ConnectionQuality>? quality;
@@ -527,7 +571,7 @@ class _VideoTileView extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Video(tile: tile, away: away, quality: quality),
+                  _Video(tile: tile, away: away, hand: hand, quality: quality),
                   Positioned(
                     top: 6,
                     right: 6,
@@ -564,11 +608,13 @@ class _Video extends StatelessWidget {
     super.key,
     required this.tile,
     this.away = false,
+    this.hand = false,
     this.quality,
   });
 
   final VideoTile tile;
   final bool away;
+  final bool hand;
   final ValueListenable<lk.ConnectionQuality>? quality;
 
   @override
@@ -596,6 +642,7 @@ class _Video extends StatelessWidget {
           child: _Label(
             tile.screen ? texts.videoScreen(name) : name,
             away: away,
+            hand: hand,
             quality: quality,
           ),
         ),
@@ -940,6 +987,7 @@ class _PersonTile extends StatelessWidget {
             child: _Label(
               participant.displayName,
               away: away,
+              hand: participant.handRaisedAt != null,
               quality: quality,
             ),
           ),
@@ -950,12 +998,20 @@ class _PersonTile extends StatelessWidget {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(this.text, {this.away = false, this.quality});
+  const _Label(
+    this.text, {
+    this.away = false,
+    this.hand = false,
+    this.quality,
+  });
 
   final String text;
 
   /// Stepped away: the headset icon before the name.
   final bool away;
+
+  /// Their hand is up: a hand before the name.
+  final bool hand;
 
   /// Bars after the name while this connection is poor or lost.
   final ValueListenable<lk.ConnectionQuality>? quality;
@@ -971,6 +1027,15 @@ class _Label extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (hand) ...[
+            Icon(
+              Icons.back_hand,
+              size: 13,
+              color: Colors.white,
+              semanticLabel: AppLocalizations.of(context).handRaised,
+            ),
+            const SizedBox(width: 4),
+          ],
           if (away) ...[
             const Icon(Icons.headset_off, size: 13, color: Colors.white),
             const SizedBox(width: 4),
@@ -997,12 +1062,14 @@ class _RoundButton extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.onPressed,
+    this.size = fullSize,
     this.semanticLabel,
     this.toggled,
   });
 
   /// Wide enough for a finger, well above Apple's 44 pt.
-  static const size = 56.0;
+  static const fullSize = 56.0;
+  final double size;
 
   final IconData icon;
 

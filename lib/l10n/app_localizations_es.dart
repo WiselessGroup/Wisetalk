@@ -1289,6 +1289,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get awayDescription => 'Ausente: micrófono y sonido apagados';
 
   @override
+  String get handRaise => 'Levantar la mano';
+
+  @override
+  String get handLower => 'Bajar la mano';
+
+  @override
+  String get handRaised => 'Mano levantada';
+
+  @override
   String get callMutedByModerator => 'Silenciado por un moderador';
 
   @override

@@ -62,4 +62,21 @@ void main() {
     );
     expect(awayCue(<String>{}, me, me: 'me'), isNull);
   });
+
+  test('a hand going up hoots once, mine and one going down do not', () {
+    Participant person(String session, {int? raisedAt}) => Participant(
+      session: session,
+      displayName: session,
+      device: 'd',
+      publicKey: 'k',
+      serverMuted: false,
+      handRaisedAt: raisedAt,
+    );
+    final raised = <String>{};
+    expect(handCue(raised, person('owl', raisedAt: 5), me: 'me'), Cue.hand);
+    expect(handCue(raised, person('owl', raisedAt: 5), me: 'me'), isNull);
+    expect(handCue(raised, person('owl'), me: 'me'), isNull);
+    expect(raised, isEmpty);
+    expect(handCue(raised, person('me', raisedAt: 6), me: 'me'), isNull);
+  });
 }
