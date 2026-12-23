@@ -29,7 +29,7 @@
 
 We were on TeamSpeak 6, and its peer-to-peer video kept dying on symmetric NATs. So the Wiseless crew wrote a replacement and has talked on it every day since.
 
-One server is one community: no guilds, no workspaces, nothing to join or discover. Voice channels sit in spaces, every channel has a short-lived chat, and people share cameras and screens. Everything goes through the server's own relay, TURN on port 443 included, so it works on networks where peer-to-peer gives up. Calls and chats are end-to-end encrypted, and the server stores ciphertext and relays keys it can't open.
+One server is one community: no guilds, no workspaces, nothing to join or discover. Voice channels sit in spaces, every channel has a short-lived chat, and people share cameras and screens. Everything goes through the server's own relay, so it works on networks where peer-to-peer gives up. Calls and chats are end-to-end encrypted, and the server stores ciphertext and relays keys it can't open.
 
 This is the native app, the one where audio and video get as good as the machine allows. There's also a [web client](https://git.wiseless.net/Wisetalk/webclient) that needs no install, and the two sit in the same calls. You need a [server](https://git.wiseless.net/Wisetalk/server) to connect to: your community's, or your own.
 
@@ -80,7 +80,7 @@ Release by release, it's all in [CHANGELOG.md](CHANGELOG.md).
 
 **Can the server listen to my calls?** It carries the media but doesn't have the keys. Calls are encrypted on your device with a key the participants share among themselves. Chats are the same, and pictures are encrypted like the text.
 
-**Will it work behind my network?** That's the reason it exists. Nothing is peer to peer: media goes to the server's relay, with TURN over TLS on port 443 for networks that block the rest.
+**Will it work behind my network?** That's the reason it exists. Nothing is peer to peer: media goes to the server's relay, over UDP or a single TCP port. A network that lets out nothing but port 443 needs TURN over TLS on the server, and it's there if the administrator [set it up](https://git.wiseless.net/Wisetalk/server/src/branch/master/deploy/README.md#port-443-only).
 
 **What does the app connect to on its own?** Here's the whole list:
 
