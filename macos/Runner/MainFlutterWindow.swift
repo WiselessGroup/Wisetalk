@@ -8,6 +8,40 @@ class MainFlutterWindow: NSWindow {
   /// Closing the window only hides it.
   private(set) var keepRunning = false
 
+  /// Where the window was before it became the small one.
+  private var dockedFrame: NSRect?
+
+  /// A small window over the others for a shared screen, or back (WLK-65).
+  private func setFloating(_ on: Bool) {
+    if on == (dockedFrame != nil) { return }
+    if !on {
+      level = .normal
+      setFrame(dockedFrame!, display: true)
+      dockedFrame = nil
+      return
+    }
+    if styleMask.contains(.fullScreen) {
+      var observer: NSObjectProtocol?
+      observer = NotificationCenter.default.addObserver(
+        forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main
+      ) { [weak self] _ in
+        observer.map(NotificationCenter.default.removeObserver)
+        self?.setFloating(true)
+      }
+      toggleFullScreen(nil)
+      return
+    }
+    dockedFrame = frame
+    level = .floating
+    let area = (screen ?? NSScreen.main)?.visibleFrame ?? frame
+    let size = NSSize(width: 480, height: 298)
+    setFrame(
+      NSRect(
+        x: area.maxX - size.width - 16, y: area.minY + 16,
+        width: size.width, height: size.height),
+      display: true)
+  }
+
   override func close() {
     if keepRunning && styleMask.contains(.fullScreen) {
       // Hidden, its space would stay behind, black.
@@ -35,7 +69,8 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     // net.wiseless.wisetalk/window: "present", "fullScreen" on or off for a
-    // video, and "keepRunning" on or off for closing (lib/data/app_window.dart).
+    // video, "floating" on or off for the small window, and "keepRunning" on
+    // or off for closing (lib/data/app_window.dart).
     let channel = FlutterMethodChannel(
       name: "net.wiseless.wisetalk/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger)
@@ -47,6 +82,8 @@ class MainFlutterWindow: NSWindow {
         if window.styleMask.contains(.fullScreen) != on {
           window.toggleFullScreen(nil)
         }
+      case "floating":
+        window.setFloating(on)
       case "keepRunning":
         window.keepRunning = on
       case "present":

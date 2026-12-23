@@ -17,6 +17,12 @@ GitHub.
   Quit from the icon's menu or from Settings, where this can be turned off.
   GNOME shows no tray icons without an extension; there, open Wisetalk again
   from the app grid.
+- Someone's screen share fits in a small window over your other apps: the
+  button next to full screen on the share. The button in the window, a
+  double click or Esc bring the whole of Wisetalk back. On Wayland no app may
+  put itself on top: right-click the title bar and choose Always on Top.
+- While one video fills the screen or the small window, the others are no
+  longer received.
 - A minimized or hidden window no longer receives other people's video.
 - Linux on Wayland: shortcuts for the microphone and Away can work from any
   app during a call. Set them up in Settings, Shortcuts in Any App; your

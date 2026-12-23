@@ -2073,6 +2073,24 @@ abstract class AppLocalizations {
   /// **'Exit Full Screen'**
   String get videoExitFullScreen;
 
+  /// The button on someone's screen share, on the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Over Other Apps'**
+  String get videoFloat;
+
+  /// The button in the small window: the whole window again.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Wisetalk'**
+  String get videoDock;
+
+  /// Linux on Wayland, in the small window: an app can't put itself on top, the window's menu can.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep it above other windows, right-click the title bar and turn on Always on Top.'**
+  String get videoFloatByHand;
+
   /// Connection quality, alone in the details and inside connectionStatus.
   ///
   /// In en, this message translates to:

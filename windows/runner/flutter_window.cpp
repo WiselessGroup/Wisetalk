@@ -41,6 +41,8 @@ bool FlutterWindow::OnCreate() {
         const auto* on = std::get_if<bool>(call.arguments());
         if (call.method_name() == "fullScreen") {
           SetFullScreen(on != nullptr && *on);
+        } else if (call.method_name() == "floating") {
+          SetFloating(on != nullptr && *on);
         } else if (call.method_name() == "keepRunning") {
           keep_running_ = on != nullptr && *on;
         } else if (call.method_name() == "present") {
@@ -90,6 +92,45 @@ void FlutterWindow::SetFullScreen(bool on) {
                      SWP_FRAMECHANGED);
   }
   full_screen_ = on;
+}
+
+void FlutterWindow::SetFloating(bool on) {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr || on == floating_) {
+    return;
+  }
+  if (on) {
+    MONITORINFO monitor{sizeof(MONITORINFO)};
+    if (!GetWindowPlacement(hwnd, &docked_placement_) ||
+        !GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                        &monitor)) {
+      return;
+    }
+    if (IsZoomed(hwnd)) {
+      ShowWindow(hwnd, SW_RESTORE);
+    }
+    const int dpi = static_cast<int>(FlutterDesktopGetDpiForHWND(hwnd));
+    const int width = MulDiv(480, dpi, 96);
+    const int height = MulDiv(310, dpi, 96);
+    const int margin = MulDiv(16, dpi, 96);
+    const RECT& area = monitor.rcWork;
+    SetWindowPos(hwnd, HWND_TOPMOST, area.right - width - margin,
+                 area.bottom - height - margin, width, height, 0);
+  } else {
+    SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    // The share may end while the window is hidden or minimized: it keeps
+    // its old place and stays out of sight.
+    if (!IsWindowVisible(hwnd)) {
+      docked_placement_.showCmd = SW_HIDE;
+    } else if (IsIconic(hwnd)) {
+      docked_placement_.showCmd = SW_SHOWMINNOACTIVE;
+    } else if (docked_placement_.showCmd == SW_SHOWNORMAL) {
+      docked_placement_.showCmd = SW_SHOWNOACTIVATE;
+    }
+    SetWindowPlacement(hwnd, &docked_placement_);
+  }
+  floating_ = on;
 }
 
 void FlutterWindow::Present() {

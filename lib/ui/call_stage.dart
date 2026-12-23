@@ -30,12 +30,14 @@ class CallArea extends StatefulWidget {
     super.key,
     required this.gateway,
     required this.voice,
+    required this.pip,
     this.showName = true,
     this.actions = const [],
   });
 
   final Gateway gateway;
   final Voice voice;
+  final PictureInPicture pip;
 
   /// Buttons at the end of the call's title row.
   final List<Widget> actions;
@@ -158,6 +160,7 @@ class _CallAreaState extends State<CallArea> {
                   ),
                   onFullScreen: (tile) =>
                       FullScreenVideo.open(context, _voice, tile),
+                  onFloat: isDesktop ? widget.pip.float : null,
                 ),
         ),
         CallControls(gateway: widget.gateway, voice: _voice),
@@ -355,6 +358,7 @@ class _VideoGrid extends StatelessWidget {
     required this.focused,
     required this.onTap,
     required this.onFullScreen,
+    required this.onFloat,
   });
 
   final ChannelView view;
@@ -362,6 +366,10 @@ class _VideoGrid extends StatelessWidget {
   final String? focused;
   final void Function(VideoTile) onTap;
   final void Function(VideoTile) onFullScreen;
+
+  /// Puts someone's screen into the small window, where there is one to ask
+  /// for.
+  final void Function(VideoTile)? onFloat;
 
   @override
   Widget build(BuildContext context) {
@@ -409,6 +417,9 @@ class _VideoGrid extends StatelessWidget {
                       focused: tile.id == focused,
                       onTap: () => onTap(tile),
                       onFullScreen: () => onFullScreen(tile),
+                      onFloat: tile.screen && !tile.local && onFloat != null
+                          ? () => onFloat!(tile)
+                          : null,
                     ),
                   ),
                 for (final p in cameraless)
@@ -443,6 +454,7 @@ class _VideoTileView extends StatelessWidget {
     required this.focused,
     required this.onTap,
     required this.onFullScreen,
+    required this.onFloat,
   });
 
   final VideoTile tile;
@@ -453,6 +465,7 @@ class _VideoTileView extends StatelessWidget {
   final bool focused;
   final VoidCallback onTap;
   final VoidCallback onFullScreen;
+  final VoidCallback? onFloat;
 
   @override
   Widget build(BuildContext context) {
@@ -477,10 +490,21 @@ class _VideoTileView extends StatelessWidget {
                   Positioned(
                     top: 6,
                     right: 6,
-                    child: _VideoButton(
-                      icon: Icons.fullscreen,
-                      label: texts.videoFullScreen,
-                      onPressed: onFullScreen,
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        if (onFloat case final onFloat?)
+                          _VideoButton(
+                            icon: Icons.picture_in_picture_alt,
+                            label: texts.videoFloat,
+                            onPressed: onFloat,
+                          ),
+                        _VideoButton(
+                          icon: Icons.fullscreen,
+                          label: texts.videoFullScreen,
+                          onPressed: onFullScreen,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -514,13 +538,17 @@ class _Video extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        lk.VideoTrackRenderer(
-          tile.track,
-          fit: lk.VideoViewFit.contain,
-          mirrorMode: tile.local && !tile.screen
-              ? lk.VideoViewMirrorMode.mirror
-              : lk.VideoViewMirrorMode.off,
-        ),
+        // Behind a full-screen video or the small window tickers are off, and
+        // nobody sees this. LiveKit takes any view in the tree for a visible
+        // one and would go on receiving it.
+        if (TickerMode.valuesOf(context).enabled)
+          lk.VideoTrackRenderer(
+            tile.track,
+            fit: lk.VideoViewFit.contain,
+            mirrorMode: tile.local && !tile.screen
+                ? lk.VideoViewMirrorMode.mirror
+                : lk.VideoViewMirrorMode.off,
+          ),
         Positioned(
           left: 8,
           bottom: 6,
@@ -662,9 +690,10 @@ class _FullScreenVideoState extends State<FullScreenVideo> {
   }
 }
 
-/// The whole app, or in Android's picture-in-picture only the screen share
-/// it shows (WLK-63). The app stays underneath, kept but not drawn.
-class PictureInPictureFrame extends StatelessWidget {
+/// The whole app, or in the small window over other apps only the screen
+/// share it shows (Android WLK-63, desktop WLK-65). The app stays underneath,
+/// kept at the size it had but not drawn.
+class PictureInPictureFrame extends StatefulWidget {
   const PictureInPictureFrame({
     super.key,
     required this.pip,
@@ -675,26 +704,154 @@ class PictureInPictureFrame extends StatelessWidget {
   final Widget child;
 
   @override
+  State<PictureInPictureFrame> createState() => _PictureInPictureFrameState();
+}
+
+class _PictureInPictureFrameState extends State<PictureInPictureFrame> {
+  Size? _size;
+
+  @override
   Widget build(BuildContext context) {
-    final pip = this.pip;
-    if (pip == null) return child;
-    return ListenableBuilder(
-      listenable: pip,
-      builder: (context, child) {
-        final tile = pip.active ? pip.tile : null;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            Offstage(offstage: tile != null, child: child),
-            if (tile != null)
-              ColoredBox(
-                color: Colors.black,
-                child: _Video(key: ValueKey(tile.id), tile: tile),
+    final pip = widget.pip;
+    return LayoutBuilder(
+      builder: (context, constraints) => ListenableBuilder(
+        listenable: Listenable.merge([pip]),
+        builder: (context, child) {
+          final active = pip != null && pip.active;
+          final tile = active ? pip.tile : null;
+          // On the desktop the window grows back before the app is drawn.
+          final small = tile != null || (isDesktop && active);
+          if (!small) _size = constraints.biggest;
+          final size = small ? _size : null;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              TickerMode(
+                enabled: !small,
+                child: Offstage(
+                  offstage: small,
+                  child: OverflowBox(
+                    alignment: Alignment.topLeft,
+                    minWidth: size?.width,
+                    maxWidth: size?.width,
+                    minHeight: size?.height,
+                    maxHeight: size?.height,
+                    child: child,
+                  ),
+                ),
               ),
-          ],
-        );
-      },
-      child: child,
+              if (small)
+                // Above the navigator there is neither a text style nor, for
+                // tooltips, an overlay.
+                Material(
+                  color: Colors.black,
+                  child: tile == null
+                      ? null
+                      : isDesktop
+                      ? Overlay.wrap(
+                          child: _FloatingVideo(pip: pip!, tile: tile),
+                        )
+                      : _Video(key: ValueKey(tile.id), tile: tile),
+                ),
+            ],
+          );
+        },
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The desktop's small window: the share, and the way back by the button, a
+/// double click or Esc.
+class _FloatingVideo extends StatefulWidget {
+  const _FloatingVideo({required this.pip, required this.tile});
+
+  final PictureInPicture pip;
+  final VideoTile tile;
+
+  @override
+  State<_FloatingVideo> createState() => _FloatingVideoState();
+}
+
+class _FloatingVideoState extends State<_FloatingVideo> {
+  bool _hint = isWayland;
+  Timer? _hintTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not into a chat nobody sees.
+    FocusManager.instance.primaryFocus?.unfocus();
+    HardwareKeyboard.instance.addHandler(_key);
+    if (_hint) {
+      _hintTimer = Timer(
+        const Duration(seconds: 10),
+        () => setState(() => _hint = false),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    HardwareKeyboard.instance.removeHandler(_key);
+    super.dispose();
+  }
+
+  bool _key(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return false;
+    }
+    _back();
+    return true;
+  }
+
+  void _back() => unawaited(widget.pip.dock());
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return GestureDetector(
+      onDoubleTap: _back,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _Video(key: ValueKey(widget.tile.id), tile: widget.tile),
+          Positioned(
+            top: 6,
+            right: 6,
+            child: _VideoButton(
+              icon: Icons.open_in_full,
+              label: texts.videoDock,
+              onPressed: _back,
+            ),
+          ),
+          if (_hint)
+            Positioned(
+              left: 8,
+              right: 44,
+              top: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    texts.videoFloatByHand,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -1174,6 +1174,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get videoExitFullScreen => 'Exit Full Screen';
 
   @override
+  String get videoFloat => 'Show Over Other Apps';
+
+  @override
+  String get videoDock => 'Back to Wisetalk';
+
+  @override
+  String get videoFloatByHand =>
+      'To keep it above other windows, right-click the title bar and turn on Always on Top.';
+
+  @override
   String get connectionExcellent => 'Excellent';
 
   @override
@@ -2815,6 +2825,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get videoExitFullScreen => '結束全螢幕';
+
+  @override
+  String get videoFloat => '顯示在其他 App 上方';
+
+  @override
+  String get videoDock => '返回 Wisetalk';
+
+  @override
+  String get videoFloatByHand => '若要讓視窗保持在最上層，請在標題列按右鍵並開啟「永遠在最上層」。';
 
   @override
   String get connectionExcellent => '極佳';

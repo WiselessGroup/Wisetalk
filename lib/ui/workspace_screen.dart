@@ -455,6 +455,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                   CallArea(
                     gateway: _gateway,
                     voice: _voice,
+                    pip: widget.connection.pip,
                     showName: false,
                     actions: _callActions(call),
                   ),
@@ -494,6 +495,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
             child: CallArea(
               gateway: _gateway,
               voice: _voice,
+              pip: widget.connection.pip,
               actions: _callActions(_gateway.channel(_voice.channel ?? '')),
             ),
           ),

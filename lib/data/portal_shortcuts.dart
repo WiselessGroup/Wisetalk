@@ -5,12 +5,12 @@
 // so binding the same actions again later is silent.
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
+import 'app_window.dart';
 import 'desktop_entry.dart';
 import 'language.dart';
 import 'preferences.dart';
@@ -228,9 +228,4 @@ class PortalShortcuts extends ChangeNotifier {
 }
 
 /// Wayland's, for the whole app; `null` where apps grab keys themselves.
-final PortalShortcuts? portalShortcuts =
-    Platform.isLinux &&
-        (Platform.environment['XDG_SESSION_TYPE'] == 'wayland' ||
-            Platform.environment['WAYLAND_DISPLAY'] != null)
-    ? PortalShortcuts()
-    : null;
+final PortalShortcuts? portalShortcuts = isWayland ? PortalShortcuts() : null;

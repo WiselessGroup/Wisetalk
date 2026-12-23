@@ -1067,6 +1067,18 @@
   "@videoExitFullScreen": {
     "description": "Tooltip on the button that leaves a full-screen video."
   },
+  "videoFloat": "Show Over Other Apps",
+  "@videoFloat": {
+    "description": "The button on someone's screen share, on the desktop."
+  },
+  "videoDock": "Back to Wisetalk",
+  "@videoDock": {
+    "description": "The button in the small window: the whole window again."
+  },
+  "videoFloatByHand": "To keep it above other windows, right-click the title bar and turn on Always on Top.",
+  "@videoFloatByHand": {
+    "description": "Linux on Wayland, in the small window: an app can't put itself on top, the window's menu can."
+  },
   "connectionExcellent": "Excellent",
   "@connectionExcellent": {
     "description": "Connection quality, alone in the details and inside connectionStatus."

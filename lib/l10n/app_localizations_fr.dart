@@ -1190,6 +1190,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get videoExitFullScreen => 'Quitter le plein écran';
 
   @override
+  String get videoFloat => 'Afficher par-dessus les autres apps';
+
+  @override
+  String get videoDock => 'Revenir à Wisetalk';
+
+  @override
+  String get videoFloatByHand =>
+      'Pour garder la fenêtre au-dessus des autres, faites un clic droit sur la barre de titre et activez « Toujours au premier plan ».';
+
+  @override
   String get connectionExcellent => 'excellente';
 
   @override

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/android_logs.dart';
+import 'data/app_window.dart';
 import 'data/connection.dart';
 import 'data/crash_reports.dart';
 import 'data/desktop_entry.dart';
@@ -73,8 +74,8 @@ class WisetalkApp extends ConsumerWidget {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         localeListResolutionCallback: (wanted, _) => negotiateLocale(wanted),
         routerConfig: router,
-        // Android's small window over other apps shows a screen share alone.
-        builder: Platform.isAndroid
+        // The small window over other apps shows a screen share alone.
+        builder: Platform.isAndroid || isDesktop
             ? (context, child) => Consumer(
                 builder: (context, ref, _) => PictureInPictureFrame(
                   pip: ref.watch(connectionProvider).value?.pip,

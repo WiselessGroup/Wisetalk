@@ -1183,6 +1183,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get videoExitFullScreen => 'Выйти из полноэкранного режима';
 
   @override
+  String get videoFloat => 'Показать поверх других окон';
+
+  @override
+  String get videoDock => 'Вернуться в Wisetalk';
+
+  @override
+  String get videoFloatByHand =>
+      'Чтобы окно оставалось поверх других, нажмите правой кнопкой на заголовок и включите «Всегда сверху».';
+
+  @override
   String get connectionExcellent => 'отличное';
 
   @override

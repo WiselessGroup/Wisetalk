@@ -1174,6 +1174,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoExitFullScreen => 'Exit Full Screen';
 
   @override
+  String get videoFloat => 'Show Over Other Apps';
+
+  @override
+  String get videoDock => 'Back to Wisetalk';
+
+  @override
+  String get videoFloatByHand =>
+      'To keep it above other windows, right-click the title bar and turn on Always on Top.';
+
+  @override
   String get connectionExcellent => 'Excellent';
 
   @override

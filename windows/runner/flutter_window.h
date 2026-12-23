@@ -32,13 +32,20 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
   // net.wiseless.wisetalk/window: "present", "fullScreen" on or off for a
-  // video, and "keepRunning" on or off for closing (lib/data/app_window.dart).
+  // video, "floating" on or off for the small window, and "keepRunning" on or
+  // off for closing (lib/data/app_window.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
 
   // Covers the whole monitor without a frame, or puts the window back as
   // it was.
   void SetFullScreen(bool on);
+
+  // A small window over the others for a shared screen, or back (WLK-65).
+  void SetFloating(bool on);
+
+  bool floating_ = false;
+  WINDOWPLACEMENT docked_placement_{sizeof(WINDOWPLACEMENT)};
 
   // Shows the window, hidden or minimized, and brings it forward.
   void Present();

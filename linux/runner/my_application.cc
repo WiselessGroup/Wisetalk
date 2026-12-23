@@ -20,6 +20,11 @@ struct _MyApplication {
   GtkWindow* window;
   // Closing the window only hides it.
   gboolean keep_running;
+  // How the window was before it became the small one.
+  gboolean floating;
+  gboolean was_maximized;
+  gint saved_width;
+  gint saved_height;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -54,9 +59,50 @@ static gboolean window_delete_cb(GtkWidget* window, GdkEvent* event,
   return TRUE;
 }
 
+static gboolean shrink_cb(gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (self->floating) gtk_window_resize(self->window, 480, 270);
+  return G_SOURCE_REMOVE;
+}
+
+// GtkWidget::window-state-event: a maximized window takes a size of its own
+// only once it is no longer maximized.
+static gboolean window_state_cb(GtkWidget* window, GdkEventWindowState* event,
+                                gpointer user_data) {
+  if (MY_APPLICATION(user_data)->floating &&
+      (event->changed_mask & GDK_WINDOW_STATE_MAXIMIZED) &&
+      !(event->new_window_state & GDK_WINDOW_STATE_MAXIMIZED)) {
+    g_idle_add(shrink_cb, user_data);
+  }
+  return FALSE;
+}
+
+// A small window over the others for a shared screen, or back (WLK-65). Only
+// X11 lets an app put itself on top; on Wayland the person does it from the
+// window's menu.
+static void set_floating(MyApplication* self, gboolean on) {
+  if (on == self->floating) return;
+  self->floating = on;
+  gtk_window_set_keep_above(self->window, on);
+  if (on) {
+    self->was_maximized = gtk_window_is_maximized(self->window);
+    if (self->was_maximized) {
+      gtk_window_unmaximize(self->window);
+    } else {
+      gtk_window_get_size(self->window, &self->saved_width,
+                          &self->saved_height);
+      shrink_cb(self);
+    }
+  } else if (self->was_maximized) {
+    gtk_window_maximize(self->window);
+  } else {
+    gtk_window_resize(self->window, self->saved_width, self->saved_height);
+  }
+}
+
 // net.wiseless.wisetalk/window: "present" with a token or null, "fullScreen"
-// on or off for a video, and "keepRunning" on or off for closing
-// (lib/data/app_window.dart).
+// on or off for a video, "floating" on or off for the small window, and
+// "keepRunning" on or off for closing (lib/data/app_window.dart).
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
@@ -74,6 +120,9 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
     } else {
       gtk_window_unfullscreen(window);
     }
+  } else if (g_strcmp0(method, "floating") == 0) {
+    set_floating(self, fl_value_get_type(args) == FL_VALUE_TYPE_BOOL &&
+                           fl_value_get_bool(args));
   } else if (g_strcmp0(method, "keepRunning") == 0) {
     self->keep_running = fl_value_get_type(args) == FL_VALUE_TYPE_BOOL &&
                          fl_value_get_bool(args);
@@ -308,6 +357,8 @@ static void my_application_activate(GApplication* application) {
   self->window = window;
   gtk_window_set_default_size(window, 1100, 720);
   g_signal_connect(window, "delete-event", G_CALLBACK(window_delete_cb), self);
+  g_signal_connect(window, "window-state-event", G_CALLBACK(window_state_cb),
+                   self);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

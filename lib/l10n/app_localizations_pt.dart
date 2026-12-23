@@ -1189,6 +1189,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get videoExitFullScreen => 'Sair da tela cheia';
 
   @override
+  String get videoFloat => 'Mostrar sobre outros apps';
+
+  @override
+  String get videoDock => 'Voltar ao Wisetalk';
+
+  @override
+  String get videoFloatByHand =>
+      'Para manter a janela acima das outras, clique com o botão direito na barra de título e ative “Sempre no topo”.';
+
+  @override
   String get connectionExcellent => 'excelente';
 
   @override

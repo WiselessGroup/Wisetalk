@@ -1142,6 +1142,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get videoExitFullScreen => '全画面表示を終了';
 
   @override
+  String get videoFloat => 'ほかのアプリの手前に表示';
+
+  @override
+  String get videoDock => 'Wisetalk に戻る';
+
+  @override
+  String get videoFloatByHand =>
+      'ほかのウインドウより手前に表示するには、タイトルバーを右クリックして「常に手前に表示」をオンにしてください。';
+
+  @override
   String get connectionExcellent => '非常に良好';
 
   @override

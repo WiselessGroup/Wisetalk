@@ -15,6 +15,11 @@ const _window = MethodChannel('net.wiseless.wisetalk/window');
 final bool isDesktop =
     Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
+final bool isWayland =
+    Platform.isLinux &&
+    (Platform.environment['XDG_SESSION_TYPE'] == 'wayland' ||
+        Platform.environment['WAYLAND_DISPLAY'] != null);
+
 /// Whether closing the window hides it ([on]) or quits.
 Future<void> setKeepRunning(bool on) async {
   try {
@@ -36,6 +41,17 @@ Future<void> showWindow() async {
 /// Quits whatever closing the window does.
 Future<void> quitApp() =>
     ServicesBinding.instance.exitApplication(AppExitType.required);
+
+/// Makes the window a small one over the others, or puts it back. On Wayland
+/// only small: no app there can put itself on top, but the person can, from
+/// the window's own menu.
+Future<void> setFloating(bool on) async {
+  try {
+    await _window.invokeMethod<void>('floating', on);
+  } on Exception catch (e) {
+    debugPrint('small window: $e');
+  }
+}
 
 /// Goes full screen or back; [landscape] turns a phone sideways meanwhile.
 Future<void> setFullScreen(bool on, {bool landscape = false}) async {
