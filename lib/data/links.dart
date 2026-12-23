@@ -4,6 +4,7 @@
 // it can't be reached, the server list opens with its address filled in.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../src/rust/api/text.dart';
 import 'address.dart';
 import 'api.dart';
+import 'app_window.dart';
 import '../router.dart';
 import 'servers.dart';
 
@@ -53,6 +55,8 @@ Future<void> _open(Ref ref, Uri link) async {
   final address = link.queryParameters['server'] ?? '';
   final origin = parseServerAddress(address);
   if (origin == null) return;
+  // Elsewhere the second launch that carries the link brings the window up.
+  if (Platform.isMacOS) unawaited(showWindow());
   final servers = ref.read(serversProvider.notifier);
   try {
     final info = await Api(origin).server();
