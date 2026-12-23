@@ -26,6 +26,9 @@ class PortalScreen {
   final void Function({required bool failed}) onEnded;
   bool _active = false;
 
+  /// Something is shared, or the dialog is open.
+  bool get active => _active;
+
   /// Asks what to share and puts it into [stream] as a video track.
   Future<PortalAnswer> start(rtc.MediaStream stream, {required int fps}) async {
     // The dialog is open already.

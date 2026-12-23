@@ -887,6 +887,8 @@ class Voice extends ChangeNotifier {
               ),
         quality,
       );
+      // Ended from outside while it was being published.
+      if (!_portal.active) await stopScreen();
     } catch (e) {
       debugPrint('screen share failed: $e');
       await _portal.stop();
