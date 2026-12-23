@@ -879,6 +879,58 @@ class AppLocalizationsDe extends AppLocalizations {
       'Neben dem Verbindungssymbol im Anruf';
 
   @override
+  String get deviceTestMicrophone => 'Mikrofon testen';
+
+  @override
+  String get deviceTestMicrophoneDetail =>
+      'Sag etwas, dann bewegt sich der Balken';
+
+  @override
+  String get deviceTestLevel => 'Mikrofonpegel';
+
+  @override
+  String get deviceTestRecord => '5 Sekunden aufnehmen und anhören';
+
+  @override
+  String get deviceTestRecording => 'Aufnahme läuft, sag etwas…';
+
+  @override
+  String get deviceTestPlaying => 'Wird abgespielt…';
+
+  @override
+  String get deviceTestSound => 'Testton abspielen';
+
+  @override
+  String get deviceTestCamera => 'Kamera testen';
+
+  @override
+  String get deviceTestPreview => 'Deine Kamera';
+
+  @override
+  String get deviceTestHint =>
+      'Nichts, was du hier sagst oder zeigst, verlässt dieses Gerät, und der Test endet, wenn du die Einstellungen schließt.';
+
+  @override
+  String get deviceTestInCall =>
+      'Verlasse den Anruf, um Mikrofon, Lautsprecher und Kamera zu testen.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'Das Mikrofon kann nicht verwendet werden. Prüfe, ob es angeschlossen ist und ob das System es Wisetalk erlaubt.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'Die Aufnahme hat nicht geklappt. Versuch es noch einmal oder wähle eine andere Ausgabe.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'Der Ton wurde nicht abgespielt. Wähle eine andere Ausgabe.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'Die Kamera kann nicht verwendet werden. Prüfe, ob sie angeschlossen ist, ob keine andere App sie benutzt und ob das System sie Wisetalk erlaubt.';
+
+  @override
   String get settingsSignInMethods => 'Anmeldearten';
 
   @override

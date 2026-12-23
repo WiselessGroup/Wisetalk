@@ -9,7 +9,8 @@
 // sounds. Desktops play them on the output the call uses through the Rust
 // bridge (WLK-8: PulseAudio, WASAPI, CoreAudio); where that fails, and on
 // iOS, audioplayers plays a WAV file made once per run on the system's
-// default output.
+// default output. Settings play their test the same way, and on Android as
+// media: outside a call there is no call's route.
 
 import 'dart:io';
 import 'dart:math';
@@ -59,9 +60,15 @@ const _rate = 48000;
 const _android = MethodChannel('net.wiseless.wisetalk/sound');
 
 class Sounds {
+  static const rate = _rate;
+
   final _pcm = <Cue, Uint8List>{};
   final _files = <Cue, String>{};
   final _players = <Cue, AudioPlayer>{};
+
+  /// The recording playing now, and its player where audioplayers has it.
+  Object? _recording;
+  AudioPlayer? _player;
 
   /// Whether the Rust bridge can play on a chosen output here.
   bool _native = true;
@@ -86,6 +93,62 @@ class Sounds {
       await player.play(DeviceFileSource(path));
     } catch (e) {
       debugPrint('a sound cue did not play: $e');
+    }
+  }
+
+  /// The sound for trying an output out.
+  Future<void> playTest({String? output}) => playRecording(
+    _pcm[Cue.join] ??= _synthesize(Cue.join),
+    output: output,
+  );
+
+  /// Plays 16-bit mono [pcm] at [rate] on [output] until it ends or [stop]
+  /// is called. Unlike a cue it throws when it can't.
+  Future<void> playRecording(Uint8List pcm, {String? output}) async {
+    await stop();
+    final token = _recording = Object();
+    try {
+      if (!Platform.isAndroid && _native) {
+        if (await playSound(pcm: pcm, rate: _rate, device: output)) return;
+        _native = false;
+      }
+      final folder = await getTemporaryDirectory();
+      final file = File('${folder.path}/wisetalk-recording.wav');
+      final player = AudioPlayer();
+      try {
+        await player.setReleaseMode(ReleaseMode.stop);
+        await file.writeAsBytes(_wav(pcm));
+        if (_recording != token) return;
+        _player = player;
+        final over = player.onPlayerStateChanged.firstWhere(
+          (state) => state != PlayerState.playing,
+        );
+        await player.play(DeviceFileSource(file.path));
+        await over;
+      } finally {
+        if (_player == player) _player = null;
+        await player.dispose();
+        // Somebody's voice doesn't stay behind on the disk.
+        if (await file.exists()) await file.delete();
+      }
+    } finally {
+      if (_recording == token) _recording = null;
+    }
+  }
+
+  /// Stops [playRecording]; does nothing while it isn't playing.
+  Future<void> stop() async {
+    if (_recording == null) return;
+    _recording = null;
+    try {
+      if (_player case final player?) {
+        await player.stop();
+      } else if (!Platform.isAndroid && _native) {
+        // Nothing to play stops what plays (rust/src/sound.rs).
+        await playSound(pcm: Uint8List(0), rate: _rate);
+      }
+    } catch (e) {
+      debugPrint('cannot stop a sound: $e');
     }
   }
 

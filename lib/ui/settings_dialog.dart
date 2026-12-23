@@ -1,9 +1,10 @@
 // Settings: the account's picture and sign-in methods, the interface's
-// language, which microphone, camera and speakers, voice processing,
-// summons, notifications (on Android with Stay Connected, for summons while
-// Wisetalk is closed) and, on desktops, keyboard shortcuts. The web client's Settings dialog,
-// plus the app's own notification switches and shortcuts. Everything
-// applies as it changes, so the sheet has Done only.
+// language, which microphone, camera and speakers and a test of them, voice
+// processing, summons, notifications (on Android with Stay Connected, for
+// summons while Wisetalk is closed) and, on desktops, keyboard shortcuts.
+// The web client's Settings dialog, plus the app's own notification switches
+// and shortcuts. Everything applies as it changes, so the sheet has Done
+// only.
 
 import 'dart:async';
 
@@ -24,21 +25,25 @@ import '../data/portal_shortcuts.dart';
 import '../data/preferences.dart';
 import '../data/shortcuts.dart';
 import '../data/stay_connected.dart';
+import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/picture.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'device_tests.dart';
 import 'settings_sheet.dart';
 
 class SettingsDialog extends StatefulWidget {
   const SettingsDialog({
     super.key,
     required this.gateway,
+    required this.voice,
     required this.preferences,
     this.stayConnected,
   });
 
   final Gateway gateway;
+  final Voice voice;
   final Preferences preferences;
 
   /// Android only.
@@ -300,6 +305,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
               (id) => _prefs.speaker = id,
             ),
           ],
+        ),
+        DeviceTests(
+          voice: widget.voice,
+          microphone: _prefs.microphone,
+          processing: _prefs.processing,
+          speaker: _prefs.speaker,
+          camera: _prefs.camera,
+          onAllowed: () => unawaited(_refresh()),
         ),
         // Where the device filters the microphone itself there is
         // nothing to choose (WLK-2).

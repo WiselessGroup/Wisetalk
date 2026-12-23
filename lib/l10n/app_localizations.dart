@@ -1539,6 +1539,96 @@ abstract class AppLocalizations {
   /// **'Next to the connection icon in a call'**
   String get settingsPingAndLossDetail;
 
+  /// No description provided for @deviceTestMicrophone.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Microphone'**
+  String get deviceTestMicrophone;
+
+  /// No description provided for @deviceTestMicrophoneDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Say something, and the bar moves'**
+  String get deviceTestMicrophoneDetail;
+
+  /// No description provided for @deviceTestLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone level'**
+  String get deviceTestLevel;
+
+  /// No description provided for @deviceTestRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record 5 Seconds and Listen'**
+  String get deviceTestRecord;
+
+  /// No description provided for @deviceTestRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording, say something…'**
+  String get deviceTestRecording;
+
+  /// No description provided for @deviceTestPlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing it back…'**
+  String get deviceTestPlaying;
+
+  /// No description provided for @deviceTestSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Test Sound'**
+  String get deviceTestSound;
+
+  /// No description provided for @deviceTestCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Camera'**
+  String get deviceTestCamera;
+
+  /// No description provided for @deviceTestPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your camera'**
+  String get deviceTestPreview;
+
+  /// No description provided for @deviceTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing you say or show here leaves this device, and the test ends when you close Settings.'**
+  String get deviceTestHint;
+
+  /// No description provided for @deviceTestInCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the call to test your microphone, speakers and camera.'**
+  String get deviceTestInCall;
+
+  /// No description provided for @deviceTestMicrophoneFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone can’t be used. Check that it is plugged in and that the system lets Wisetalk use it.'**
+  String get deviceTestMicrophoneFailed;
+
+  /// No description provided for @deviceTestListenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording didn’t work. Try again or choose another output.'**
+  String get deviceTestListenFailed;
+
+  /// No description provided for @deviceTestSoundFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound didn’t play. Choose another output.'**
+  String get deviceTestSoundFailed;
+
+  /// No description provided for @deviceTestCameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera can’t be used. Check that it is plugged in, that no other app has it, and that the system lets Wisetalk use it.'**
+  String get deviceTestCameraFailed;
+
   /// No description provided for @settingsSignInMethods.
   ///
   /// In en, this message translates to:

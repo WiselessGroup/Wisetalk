@@ -849,6 +849,54 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsPingAndLossDetail => '通話中の接続アイコンの横に表示';
 
   @override
+  String get deviceTestMicrophone => 'マイクをテスト';
+
+  @override
+  String get deviceTestMicrophoneDetail => '話すとバーが動きます';
+
+  @override
+  String get deviceTestLevel => 'マイクの音量';
+
+  @override
+  String get deviceTestRecord => '5秒間録音して聞く';
+
+  @override
+  String get deviceTestRecording => '録音中です。何か話してください…';
+
+  @override
+  String get deviceTestPlaying => '再生中…';
+
+  @override
+  String get deviceTestSound => 'テスト音を再生';
+
+  @override
+  String get deviceTestCamera => 'カメラをテスト';
+
+  @override
+  String get deviceTestPreview => 'あなたのカメラ';
+
+  @override
+  String get deviceTestHint =>
+      'ここで話した内容や映した映像がこのデバイスの外に出ることはありません。設定を閉じるとテストは終わります。';
+
+  @override
+  String get deviceTestInCall => 'マイク、スピーカー、カメラをテストするには、通話から退出してください。';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'マイクを使用できません。接続されているか、システムが Wisetalk に使用を許可しているか確認してください。';
+
+  @override
+  String get deviceTestListenFailed => '録音できませんでした。もう一度試すか、別の出力を選んでください。';
+
+  @override
+  String get deviceTestSoundFailed => '音を再生できませんでした。別の出力を選んでください。';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'カメラを使用できません。接続されているか、ほかのアプリが使っていないか、システムが Wisetalk に使用を許可しているか確認してください。';
+
+  @override
   String get settingsSignInMethods => 'サインイン方法';
 
   @override

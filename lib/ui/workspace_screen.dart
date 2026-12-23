@@ -417,6 +417,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       context,
       builder: (_) => SettingsDialog(
         gateway: _gateway,
+        voice: _voice,
         preferences: ref.read(preferencesProvider),
         stayConnected: ref.read(stayConnectedProvider),
       ),

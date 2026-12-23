@@ -870,6 +870,57 @@ class AppLocalizationsZh extends AppLocalizations {
       'Next to the connection icon in a call';
 
   @override
+  String get deviceTestMicrophone => 'Test Microphone';
+
+  @override
+  String get deviceTestMicrophoneDetail => 'Say something, and the bar moves';
+
+  @override
+  String get deviceTestLevel => 'Microphone level';
+
+  @override
+  String get deviceTestRecord => 'Record 5 Seconds and Listen';
+
+  @override
+  String get deviceTestRecording => 'Recording, say something…';
+
+  @override
+  String get deviceTestPlaying => 'Playing it back…';
+
+  @override
+  String get deviceTestSound => 'Play Test Sound';
+
+  @override
+  String get deviceTestCamera => 'Test Camera';
+
+  @override
+  String get deviceTestPreview => 'Your camera';
+
+  @override
+  String get deviceTestHint =>
+      'Nothing you say or show here leaves this device, and the test ends when you close Settings.';
+
+  @override
+  String get deviceTestInCall =>
+      'Leave the call to test your microphone, speakers and camera.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'The microphone can’t be used. Check that it is plugged in and that the system lets Wisetalk use it.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'The recording didn’t work. Try again or choose another output.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'The sound didn’t play. Choose another output.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'The camera can’t be used. Check that it is plugged in, that no other app has it, and that the system lets Wisetalk use it.';
+
+  @override
   String get settingsSignInMethods => 'Sign-in Methods';
 
   @override
@@ -2643,6 +2694,52 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsPingAndLossDetail => '在通話中的連線圖示旁';
+
+  @override
+  String get deviceTestMicrophone => '測試麥克風';
+
+  @override
+  String get deviceTestMicrophoneDetail => '說句話，音量條就會移動';
+
+  @override
+  String get deviceTestLevel => '麥克風音量';
+
+  @override
+  String get deviceTestRecord => '錄製 5 秒並聆聽';
+
+  @override
+  String get deviceTestRecording => '錄音中，請說句話…';
+
+  @override
+  String get deviceTestPlaying => '播放中…';
+
+  @override
+  String get deviceTestSound => '播放測試音效';
+
+  @override
+  String get deviceTestCamera => '測試攝影機';
+
+  @override
+  String get deviceTestPreview => '你的攝影機';
+
+  @override
+  String get deviceTestHint => '你在這裡說的話和拍到的畫面都不會離開這部裝置，關閉設定後測試就會結束。';
+
+  @override
+  String get deviceTestInCall => '若要測試麥克風、喇叭和攝影機，請先離開通話。';
+
+  @override
+  String get deviceTestMicrophoneFailed => '無法使用麥克風。請確認已接上，且系統允許 Wisetalk 使用。';
+
+  @override
+  String get deviceTestListenFailed => '錄音沒有成功。請再試一次，或選擇其他輸出。';
+
+  @override
+  String get deviceTestSoundFailed => '音效沒有播放。請選擇其他輸出。';
+
+  @override
+  String get deviceTestCameraFailed =>
+      '無法使用攝影機。請確認已接上、沒有被其他應用程式占用，且系統允許 Wisetalk 使用。';
 
   @override
   String get settingsSignInMethods => '登入方式';

@@ -880,6 +880,57 @@ class AppLocalizationsEs extends AppLocalizations {
       'Junto al icono de conexión durante una llamada';
 
   @override
+  String get deviceTestMicrophone => 'Probar el micrófono';
+
+  @override
+  String get deviceTestMicrophoneDetail => 'Di algo y la barra se moverá';
+
+  @override
+  String get deviceTestLevel => 'Nivel del micrófono';
+
+  @override
+  String get deviceTestRecord => 'Grabar 5 segundos y escuchar';
+
+  @override
+  String get deviceTestRecording => 'Grabando, di algo…';
+
+  @override
+  String get deviceTestPlaying => 'Reproduciendo…';
+
+  @override
+  String get deviceTestSound => 'Reproducir sonido de prueba';
+
+  @override
+  String get deviceTestCamera => 'Probar la cámara';
+
+  @override
+  String get deviceTestPreview => 'Tu cámara';
+
+  @override
+  String get deviceTestHint =>
+      'Nada de lo que digas o muestres aquí sale de este dispositivo, y la prueba termina al cerrar los ajustes.';
+
+  @override
+  String get deviceTestInCall =>
+      'Sal de la llamada para probar el micrófono, los altavoces y la cámara.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'No se puede usar el micrófono. Comprueba que está conectado y que el sistema permite a Wisetalk usarlo.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'La grabación no funcionó. Inténtalo de nuevo o elige otra salida.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'El sonido no se reprodujo. Elige otra salida.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'No se puede usar la cámara. Comprueba que está conectada, que ninguna otra aplicación la usa y que el sistema permite a Wisetalk usarla.';
+
+  @override
   String get settingsSignInMethods => 'Métodos de inicio de sesión';
 
   @override

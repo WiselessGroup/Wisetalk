@@ -877,6 +877,58 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsPingAndLossDetail => 'Рядом со значком связи в звонке';
 
   @override
+  String get deviceTestMicrophone => 'Проверить микрофон';
+
+  @override
+  String get deviceTestMicrophoneDetail =>
+      'Скажите что-нибудь, и полоска сдвинется';
+
+  @override
+  String get deviceTestLevel => 'Уровень микрофона';
+
+  @override
+  String get deviceTestRecord => 'Записать 5 секунд и послушать';
+
+  @override
+  String get deviceTestRecording => 'Идёт запись, скажите что-нибудь…';
+
+  @override
+  String get deviceTestPlaying => 'Воспроизводится…';
+
+  @override
+  String get deviceTestSound => 'Проиграть тестовый звук';
+
+  @override
+  String get deviceTestCamera => 'Проверить камеру';
+
+  @override
+  String get deviceTestPreview => 'Ваша камера';
+
+  @override
+  String get deviceTestHint =>
+      'Всё, что вы здесь скажете или покажете, остаётся на этом устройстве. Проверка закончится, когда вы закроете настройки.';
+
+  @override
+  String get deviceTestInCall =>
+      'Чтобы проверить микрофон, динамики и камеру, выйдите из звонка.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'Микрофон не работает. Проверьте, что он подключён и что система разрешает его Wisetalk.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'Записать и послушать не получилось. Попробуйте ещё раз или выберите другой вывод звука.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'Звук не проигрался. Выберите другой вывод звука.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'Камера не работает. Проверьте, что она подключена, не занята другой программой и что система разрешает её Wisetalk.';
+
+  @override
   String get settingsSignInMethods => 'Способы входа';
 
   @override

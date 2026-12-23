@@ -651,7 +651,7 @@ class Voice extends ChangeNotifier {
         quality.stereo != now.stereo;
   }
 
-  lk.AudioCaptureOptions _audioCapture() => lk.AudioCaptureOptions(
+  lk.AudioCaptureOptions audioCapture() => lk.AudioCaptureOptions(
     deviceId: preferences.microphone,
     noiseSuppression: _processing,
     echoCancellation: _processing,
@@ -668,7 +668,7 @@ class Voice extends ChangeNotifier {
 
   /// Desktop libwebrtc records from one device for the whole app, set
   /// apart from the track; Android picks it with the track's constraints.
-  Future<void> _selectMicrophone() async {
+  Future<void> selectMicrophone() async {
     if (Platform.isAndroid || Platform.isIOS) return;
     final device = await _device('audioinput', preferences.microphone);
     if (device == null) return;
@@ -773,7 +773,7 @@ class Voice extends ChangeNotifier {
     );
     if (!muted || alone != null) return;
     try {
-      final options = _audioCapture();
+      final options = audioCapture();
       // livekit_client makes a screen-sound track only together with a
       // display capture, which Android's MediaProjection already holds;
       // its constructor is the one way to label ours (pinned 2.13.1).
@@ -1354,7 +1354,7 @@ class Voice extends ChangeNotifier {
           adaptiveStream: true,
           dynacast: true,
           encryption: lk.E2EEOptions(keyProvider: keys),
-          defaultAudioCaptureOptions: _audioCapture(),
+          defaultAudioCaptureOptions: audioCapture(),
         ),
       );
       _room = room;
@@ -1514,7 +1514,7 @@ class Voice extends ChangeNotifier {
     final local = room.localParticipant;
     if (local == null) return;
     try {
-      await _selectMicrophone();
+      await selectMicrophone();
       // The microphone's track takes the screen's sound over: a moment of
       // nothing rather than the sound twice.
       if (_mixedSoundOn) await _unpublish(lk.TrackSource.screenShareAudio);
@@ -1525,7 +1525,7 @@ class Voice extends ChangeNotifier {
         ..stereo = quality.stereo
         ..bitrate = quality.bitrate;
       await local.publishAudioTrack(
-        await lk.LocalAudioTrack.create(_audioCapture()),
+        await lk.LocalAudioTrack.create(audioCapture()),
         publishOptions: lk.AudioPublishOptions(
           encoding: lk.AudioEncoding(maxBitrate: quality.bitrate),
           dtx: quality.bitrate <= 64000,

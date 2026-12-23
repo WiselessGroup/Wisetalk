@@ -878,6 +878,58 @@ class AppLocalizationsFr extends AppLocalizations {
       'À côté de l’icône de connexion pendant un appel';
 
   @override
+  String get deviceTestMicrophone => 'Tester le micro';
+
+  @override
+  String get deviceTestMicrophoneDetail =>
+      'Dites quelque chose, et la barre bouge';
+
+  @override
+  String get deviceTestLevel => 'Niveau du micro';
+
+  @override
+  String get deviceTestRecord => 'Enregistrer 5 secondes et écouter';
+
+  @override
+  String get deviceTestRecording => 'Enregistrement, dites quelque chose…';
+
+  @override
+  String get deviceTestPlaying => 'Lecture en cours…';
+
+  @override
+  String get deviceTestSound => 'Jouer un son de test';
+
+  @override
+  String get deviceTestCamera => 'Tester la caméra';
+
+  @override
+  String get deviceTestPreview => 'Votre caméra';
+
+  @override
+  String get deviceTestHint =>
+      'Rien de ce que vous dites ou montrez ici ne quitte cet appareil, et le test s’arrête quand vous fermez les réglages.';
+
+  @override
+  String get deviceTestInCall =>
+      'Quittez l’appel pour tester le micro, les haut-parleurs et la caméra.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'Impossible d’utiliser le micro. Vérifiez qu’il est branché et que le système l’autorise pour Wisetalk.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'L’enregistrement n’a pas fonctionné. Réessayez ou choisissez une autre sortie.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'Le son n’a pas été joué. Choisissez une autre sortie.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'Impossible d’utiliser la caméra. Vérifiez qu’elle est branchée, qu’aucune autre application ne l’utilise et que le système l’autorise pour Wisetalk.';
+
+  @override
   String get settingsSignInMethods => 'Modes de connexion';
 
   @override

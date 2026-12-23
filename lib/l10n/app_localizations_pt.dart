@@ -877,6 +877,56 @@ class AppLocalizationsPt extends AppLocalizations {
       'Ao lado do ícone de conexão em uma chamada';
 
   @override
+  String get deviceTestMicrophone => 'Testar microfone';
+
+  @override
+  String get deviceTestMicrophoneDetail => 'Diga algo e a barra se move';
+
+  @override
+  String get deviceTestLevel => 'Nível do microfone';
+
+  @override
+  String get deviceTestRecord => 'Gravar 5 segundos e ouvir';
+
+  @override
+  String get deviceTestRecording => 'Gravando, diga algo…';
+
+  @override
+  String get deviceTestPlaying => 'Reproduzindo…';
+
+  @override
+  String get deviceTestSound => 'Tocar som de teste';
+
+  @override
+  String get deviceTestCamera => 'Testar câmera';
+
+  @override
+  String get deviceTestPreview => 'Sua câmera';
+
+  @override
+  String get deviceTestHint =>
+      'Nada do que você diz ou mostra aqui sai deste dispositivo, e o teste termina quando você fecha as configurações.';
+
+  @override
+  String get deviceTestInCall =>
+      'Saia da chamada para testar o microfone, os alto-falantes e a câmera.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'Não é possível usar o microfone. Verifique se ele está conectado e se o sistema permite que o Wisetalk o use.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'A gravação não funcionou. Tente de novo ou escolha outra saída.';
+
+  @override
+  String get deviceTestSoundFailed => 'O som não tocou. Escolha outra saída.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'Não é possível usar a câmera. Verifique se ela está conectada, se nenhum outro app a está usando e se o sistema permite que o Wisetalk a use.';
+
+  @override
   String get settingsSignInMethods => 'Formas de login';
 
   @override

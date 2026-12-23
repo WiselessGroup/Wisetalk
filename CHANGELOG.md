@@ -45,6 +45,9 @@ GitHub.
   app during a call. Set them up in Settings, Shortcuts in Any App; your
   desktop asks which keys to give them. Needs GNOME 48 or KDE Plasma 5.27,
   or newer.
+- Settings can test your devices before a call: how loud your microphone is,
+  five seconds recorded and played back on the output you chose, a test
+  sound and a preview of your camera. Nothing of it leaves your device.
 
 ## 0.10.0
 

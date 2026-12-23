@@ -4,13 +4,31 @@
 //! flutter_webrtc lists mean the same here: PulseAudio sink names on
 //! Linux, WASAPI endpoint ids on Windows, CoreAudio device UIDs on macOS.
 
-pub(crate) use imp::play;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// How many times playing was told to stop.
+static STOPS: AtomicU64 = AtomicU64::new(0);
+
+/// Plays `pcm` to its end; an empty one stops whatever plays now.
+pub(crate) fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
+    if pcm.is_empty() {
+        STOPS.fetch_add(1, Ordering::Relaxed);
+        return true;
+    }
+    let before = STOPS.load(Ordering::Relaxed);
+    imp::play(pcm, rate, device, &|| STOPS.load(Ordering::Relaxed) != before)
+}
 
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 mod imp {
     /// Phones play their cues their own way (Android in Kotlin, iOS
     /// through audioplayers).
-    pub fn play(_pcm: &[u8], _rate: u32, _device: Option<&str>) -> bool {
+    pub fn play(
+        _pcm: &[u8],
+        _rate: u32,
+        _device: Option<&str>,
+        _stopped: &dyn Fn() -> bool,
+    ) -> bool {
         false
     }
 }
@@ -38,6 +56,16 @@ mod imp {
         channels: u8,
     }
 
+    /// pa_buffer_attr (pulse/def.h); `u32::MAX` leaves a field to the server.
+    #[repr(C)]
+    struct BufferAttr {
+        max_length: u32,
+        target_length: u32,
+        prebuffer: u32,
+        min_request: u32,
+        fragment_size: u32,
+    }
+
     type New = unsafe extern "C" fn(
         server: *const c_char,
         name: *const c_char,
@@ -46,7 +74,7 @@ mod imp {
         stream_name: *const c_char,
         spec: *const SampleSpec,
         map: *const c_void,
-        attr: *const c_void,
+        attr: *const BufferAttr,
         error: *mut c_int,
     ) -> *mut c_void;
     type Write = unsafe extern "C" fn(
@@ -265,7 +293,7 @@ mod imp {
             .map(|(name, _)| name)
     }
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
+    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
         let Some(pulse) = pulse() else {
             return false;
         };
@@ -277,11 +305,21 @@ mod imp {
             return false;
         };
         let mut error = 0;
+        let step = (rate as usize / 10 * 2).max(2);
         // SAFETY: `stream` came from pa_simple_new and is freed only here;
         // `pcm` outlives the calls.
         unsafe {
-            let written = (pulse.write)(stream, pcm.as_ptr().cast(), pcm.len(), &mut error) == 0
-                && (pulse.drain)(stream, &mut error) == 0;
+            let mut written = true;
+            for part in pcm.chunks(step) {
+                if !written || stopped() {
+                    break;
+                }
+                written =
+                    (pulse.write)(stream, part.as_ptr().cast(), part.len(), &mut error) == 0;
+            }
+            if written && !stopped() {
+                written = (pulse.drain)(stream, &mut error) == 0;
+            }
             (pulse.free)(stream);
             written
         }
@@ -292,6 +330,15 @@ mod imp {
             format: S16LE,
             rate,
             channels: 1,
+        };
+        // A fifth of a second ahead, not the usual two: a stop has to wait
+        // for the drain once everything is written.
+        let attr = BufferAttr {
+            max_length: u32::MAX,
+            target_length: rate * 2 / 5,
+            prebuffer: u32::MAX,
+            min_request: u32::MAX,
+            fragment_size: u32::MAX,
         };
         let mut error = 0;
         // SAFETY: every pointer is a valid C string or struct for the call,
@@ -305,7 +352,7 @@ mod imp {
                 c"Sound cue".as_ptr(),
                 &spec,
                 std::ptr::null(),
-                std::ptr::null(),
+                &attr,
                 &mut error,
             )
         };
@@ -336,14 +383,14 @@ mod imp {
     /// The buffer we ask for, in 100 ns units: half a second.
     const BUFFER: i64 = 5_000_000;
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
+    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
         // SAFETY: joins this thread to COM; undone below when it worked.
         let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         // A thread already in a single-threaded apartment does as well.
         if com.is_err() && com != RPC_E_CHANGED_MODE {
             return false;
         }
-        let played = render(pcm, rate, device).is_ok();
+        let played = render(pcm, rate, device, stopped).is_ok();
         if com.is_ok() {
             // SAFETY: pairs the CoInitializeEx above; `render` has
             // released every COM object it made.
@@ -352,7 +399,12 @@ mod imp {
         played
     }
 
-    fn render(pcm: &[u8], rate: u32, device: Option<&str>) -> Result<()> {
+    fn render(
+        pcm: &[u8],
+        rate: u32,
+        device: Option<&str>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<()> {
         let format = WAVEFORMATEX {
             wFormatTag: WAVE_FORMAT_PCM as u16,
             nChannels: 1,
@@ -373,7 +425,7 @@ mod imp {
         let mut written = write(&client, &output, pcm)?;
         // SAFETY: the client is initialized and holds the first samples.
         unsafe { client.Start()? };
-        while written < frames {
+        while written < frames && !stopped() {
             sleep(Duration::from_millis(10));
             written += write(&client, &output, &pcm[written * 2..])?;
         }
@@ -383,7 +435,7 @@ mod imp {
         loop {
             // SAFETY: a plain query on the running client.
             let queued = unsafe { client.GetCurrentPadding()? };
-            if queued == 0 || Instant::now() > deadline {
+            if queued == 0 || stopped() || Instant::now() > deadline {
                 break;
             }
             let left = u64::from(queued) * 1000 / u64::from(rate.max(1));
@@ -631,7 +683,7 @@ mod imp {
         done: AtomicBool,
     }
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
+    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
         let feed = Box::new(Feed {
             pcm,
             position: AtomicUsize::new(0),
@@ -654,12 +706,12 @@ mod imp {
         // The cue's length and a second more, in case the device stalls.
         let length = Duration::from_millis(pcm.len() as u64 * 500 / u64::from(rate.max(1)));
         let deadline = Instant::now() + length + Duration::from_secs(1);
-        while !feed.done.load(Ordering::Relaxed) && Instant::now() < deadline {
+        while !feed.done.load(Ordering::Relaxed) && !stopped() && Instant::now() < deadline {
             sleep(Duration::from_millis(10));
         }
         // What the device itself still holds.
         sleep(Duration::from_millis(50));
-        let played = feed.done.load(Ordering::Relaxed);
+        let played = feed.done.load(Ordering::Relaxed) || stopped();
         // Stopped and gone before `feed` is.
         drop(output);
         played

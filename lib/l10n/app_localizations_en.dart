@@ -870,6 +870,57 @@ class AppLocalizationsEn extends AppLocalizations {
       'Next to the connection icon in a call';
 
   @override
+  String get deviceTestMicrophone => 'Test Microphone';
+
+  @override
+  String get deviceTestMicrophoneDetail => 'Say something, and the bar moves';
+
+  @override
+  String get deviceTestLevel => 'Microphone level';
+
+  @override
+  String get deviceTestRecord => 'Record 5 Seconds and Listen';
+
+  @override
+  String get deviceTestRecording => 'Recording, say something…';
+
+  @override
+  String get deviceTestPlaying => 'Playing it back…';
+
+  @override
+  String get deviceTestSound => 'Play Test Sound';
+
+  @override
+  String get deviceTestCamera => 'Test Camera';
+
+  @override
+  String get deviceTestPreview => 'Your camera';
+
+  @override
+  String get deviceTestHint =>
+      'Nothing you say or show here leaves this device, and the test ends when you close Settings.';
+
+  @override
+  String get deviceTestInCall =>
+      'Leave the call to test your microphone, speakers and camera.';
+
+  @override
+  String get deviceTestMicrophoneFailed =>
+      'The microphone can’t be used. Check that it is plugged in and that the system lets Wisetalk use it.';
+
+  @override
+  String get deviceTestListenFailed =>
+      'The recording didn’t work. Try again or choose another output.';
+
+  @override
+  String get deviceTestSoundFailed =>
+      'The sound didn’t play. Choose another output.';
+
+  @override
+  String get deviceTestCameraFailed =>
+      'The camera can’t be used. Check that it is plugged in, that no other app has it, and that the system lets Wisetalk use it.';
+
+  @override
   String get settingsSignInMethods => 'Sign-in Methods';
 
   @override

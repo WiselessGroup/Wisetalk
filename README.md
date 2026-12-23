@@ -67,7 +67,7 @@ Then type your server's address and sign in through your browser, or as a guest 
 - Ctrl+Shift+M and Ctrl+Shift+A (⌘ on a Mac) while the window is in front, and global hotkeys on Windows, macOS and Linux (on Wayland, where the desktop has the GlobalShortcuts portal).
 - Guest passports: a guest the server knows and never kicked isn't held back by the limits of a shared address.
 - Moderation and everyday admin: mutes, kicks, bans, owners, channel and space settings, creating and reordering. Whitelists, per-role permissions and setting channel icons stay in the web client, which gets every admin feature first.
-- Settings for devices, voice processing, sounds, summons and notifications. Phones get a one-column layout and full-screen sheets.
+- Settings for devices, voice processing, sounds, summons and notifications, with a test of the microphone, the output and the camera before a call. Phones get a one-column layout and full-screen sheets.
 - Costs next to nothing while nobody is talking. A minimized window on Wayland stops drawing altogether.
 
 Release by release, it's all in [CHANGELOG.md](CHANGELOG.md).
