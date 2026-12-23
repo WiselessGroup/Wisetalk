@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "Настройки пространства",
   "spaceSettingsOwnerHint": "Владелец управляет пространством и всеми каналами в нём. Выбирать владельца могут только админы.",
   "accessAccountsOnly": "Только с аккаунтом",
-  "accessAccountsOnlyDetail": "Без гостей",
+  "accessAccountsOnlyDetail": "Все, у кого есть аккаунт, и гости с аккаунтом тоже. Чтобы не пускать и их, включите «Только по списку допуска».",
   "accessWhitelistOnly": "Только по списку допуска",
   "accessHidden": "Скрытый",
   "accessHiddenDetail": "Не виден тем, кому нельзя войти",

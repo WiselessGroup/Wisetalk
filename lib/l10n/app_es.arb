@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "Ajustes del espacio",
   "spaceSettingsOwnerHint": "El propietario gestiona el espacio y todos sus canales. Solo los administradores eligen quién es el propietario.",
   "accessAccountsOnly": "Solo con cuenta",
-  "accessAccountsOnlyDetail": "Sin invitados",
+  "accessAccountsOnlyDetail": "Cualquiera que tenga cuenta, también los invitados que la tengan. Para que no entren, usa «Solo lista de acceso».",
   "accessWhitelistOnly": "Solo lista de acceso",
   "accessHidden": "Oculto",
   "accessHiddenDetail": "Invisible para quien no puede entrar",

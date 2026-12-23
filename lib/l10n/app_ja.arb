@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "スペース設定",
   "spaceSettingsOwnerHint": "オーナーはスペースとその中のすべてのチャンネルを管理します。オーナーを決められるのは管理者だけです。",
   "accessAccountsOnly": "アカウントのみ",
-  "accessAccountsOnlyDetail": "ゲスト不可",
+  "accessAccountsOnlyDetail": "アカウントを持つ全員。アカウントのあるゲストも入れます。ゲストを入れない場合は「許可リストのみ」を使ってください。",
   "accessWhitelistOnly": "許可リストのみ",
   "accessHidden": "非表示",
   "accessHiddenDetail": "入れない人には見えません",

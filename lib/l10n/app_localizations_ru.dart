@@ -753,7 +753,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accessAccountsOnly => 'Только с аккаунтом';
 
   @override
-  String get accessAccountsOnlyDetail => 'Без гостей';
+  String get accessAccountsOnlyDetail =>
+      'Все, у кого есть аккаунт, и гости с аккаунтом тоже. Чтобы не пускать и их, включите «Только по списку допуска».';
 
   @override
   String get accessWhitelistOnly => 'Только по списку допуска';

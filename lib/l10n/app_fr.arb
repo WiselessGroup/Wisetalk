@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "Réglages de l’espace",
   "spaceSettingsOwnerHint": "Le propriétaire gère l’espace et tous ses salons. Seuls les admins choisissent qui en est propriétaire.",
   "accessAccountsOnly": "Comptes uniquement",
-  "accessAccountsOnlyDetail": "Pas d’invités",
+  "accessAccountsOnlyDetail": "Toutes les personnes qui ont un compte, y compris les invités qui en ont un. Pour ne pas les laisser entrer, utilisez « Liste d’accès uniquement ».",
   "accessWhitelistOnly": "Liste d’accès uniquement",
   "accessHidden": "Masqué",
   "accessHiddenDetail": "Invisible pour qui ne peut pas entrer",

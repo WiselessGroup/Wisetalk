@@ -729,7 +729,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accessAccountsOnly => 'アカウントのみ';
 
   @override
-  String get accessAccountsOnlyDetail => 'ゲスト不可';
+  String get accessAccountsOnlyDetail =>
+      'アカウントを持つ全員。アカウントのあるゲストも入れます。ゲストを入れない場合は「許可リストのみ」を使ってください。';
 
   @override
   String get accessWhitelistOnly => '許可リストのみ';

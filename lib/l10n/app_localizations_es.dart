@@ -754,7 +754,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accessAccountsOnly => 'Solo con cuenta';
 
   @override
-  String get accessAccountsOnlyDetail => 'Sin invitados';
+  String get accessAccountsOnlyDetail =>
+      'Cualquiera que tenga cuenta, también los invitados que la tengan. Para que no entren, usa «Solo lista de acceso».';
 
   @override
   String get accessWhitelistOnly => 'Solo lista de acceso';

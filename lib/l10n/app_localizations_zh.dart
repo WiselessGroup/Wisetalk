@@ -744,7 +744,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accessAccountsOnly => 'Accounts Only';
 
   @override
-  String get accessAccountsOnlyDetail => 'No guests';
+  String get accessAccountsOnlyDetail =>
+      'Everyone with an account, guests who have one too. To keep them out, use Whitelist Only.';
 
   @override
   String get accessWhitelistOnly => 'Whitelist Only';
@@ -2607,7 +2608,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get accessAccountsOnly => '僅限帳號';
 
   @override
-  String get accessAccountsOnlyDetail => '不允許訪客';
+  String get accessAccountsOnlyDetail =>
+      '所有擁有帳號的人，包括有帳號的訪客。若不想讓這些訪客進入，請使用「僅限白名單」。';
 
   @override
   String get accessWhitelistOnly => '僅限白名單';

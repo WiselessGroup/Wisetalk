@@ -57,6 +57,9 @@ GitHub.
   menu. You see who moved you, and your microphone stays as it was; the
   camera and a shared screen stop. It takes the right to moderate both
   channels (needs a server newer than 1.12.1).
+- Accounts Only now says whom it lets in: everyone with an account, guests
+  from your sign-in provider too. It used to say "No guests". To keep them
+  out of a channel, use Whitelist Only.
 
 ## 0.10.0
 

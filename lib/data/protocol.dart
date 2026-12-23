@@ -250,7 +250,8 @@ class DeviceKey {
   final String device;
   final String publicKey;
 
-  /// Whose device; `null` for guests and from servers before 1.8.0 (WLK-37).
+  /// Whose device; `null` for guests, for people a guest does not know of, and
+  /// from servers before 1.8.0 (WLK-37).
   final String? account;
 }
 

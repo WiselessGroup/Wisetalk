@@ -677,7 +677,7 @@
   "spaceSettingsTitle": "Space Settings",
   "spaceSettingsOwnerHint": "The owner manages the space and every channel in it. Only admins choose who owns it.",
   "accessAccountsOnly": "Accounts Only",
-  "accessAccountsOnlyDetail": "No guests",
+  "accessAccountsOnlyDetail": "Everyone with an account, guests who have one too. To keep them out, use Whitelist Only.",
   "accessWhitelistOnly": "Whitelist Only",
   "accessHidden": "Hidden",
   "accessHiddenDetail": "Invisible to those who may not enter",

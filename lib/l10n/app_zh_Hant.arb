@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "空間設定",
   "spaceSettingsOwnerHint": "擁有者管理這個空間和其中所有頻道。只有管理員能指定擁有者。",
   "accessAccountsOnly": "僅限帳號",
-  "accessAccountsOnlyDetail": "不允許訪客",
+  "accessAccountsOnlyDetail": "所有擁有帳號的人，包括有帳號的訪客。若不想讓這些訪客進入，請使用「僅限白名單」。",
   "accessWhitelistOnly": "僅限白名單",
   "accessHidden": "隱藏",
   "accessHiddenDetail": "不能進入的人看不到",

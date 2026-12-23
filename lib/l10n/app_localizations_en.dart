@@ -744,7 +744,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accessAccountsOnly => 'Accounts Only';
 
   @override
-  String get accessAccountsOnlyDetail => 'No guests';
+  String get accessAccountsOnlyDetail =>
+      'Everyone with an account, guests who have one too. To keep them out, use Whitelist Only.';
 
   @override
   String get accessWhitelistOnly => 'Whitelist Only';

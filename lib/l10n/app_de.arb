@@ -199,7 +199,7 @@
   "spaceSettingsTitle": "Bereichseinstellungen",
   "spaceSettingsOwnerHint": "Der Inhaber verwaltet den Bereich und alle Kanäle darin. Nur Admins legen fest, wem er gehört.",
   "accessAccountsOnly": "Nur mit Konto",
-  "accessAccountsOnlyDetail": "Keine Gäste",
+  "accessAccountsOnlyDetail": "Alle mit Konto, auch Gäste, die eines haben. Um sie fernzuhalten, nimm „Nur Zulassungsliste“.",
   "accessWhitelistOnly": "Nur Zulassungsliste",
   "accessHidden": "Versteckt",
   "accessHiddenDetail": "Unsichtbar für alle, die nicht rein dürfen",
