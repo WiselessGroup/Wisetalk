@@ -61,7 +61,13 @@ static gboolean window_delete_cb(GtkWidget* window, GdkEvent* event,
 
 static gboolean shrink_cb(gpointer user_data) {
   MyApplication* self = MY_APPLICATION(user_data);
-  if (self->floating) gtk_window_resize(self->window, 480, 270);
+  if (self->floating) {
+    if (self->saved_width == 0) {
+      gtk_window_get_size(self->window, &self->saved_width,
+                          &self->saved_height);
+    }
+    gtk_window_resize(self->window, 480, 270);
+  }
   return G_SOURCE_REMOVE;
 }
 
@@ -85,18 +91,19 @@ static void set_floating(MyApplication* self, gboolean on) {
   self->floating = on;
   gtk_window_set_keep_above(self->window, on);
   if (on) {
+    self->saved_width = 0;
     self->was_maximized = gtk_window_is_maximized(self->window);
     if (self->was_maximized) {
       gtk_window_unmaximize(self->window);
     } else {
-      gtk_window_get_size(self->window, &self->saved_width,
-                          &self->saved_height);
       shrink_cb(self);
     }
-  } else if (self->was_maximized) {
-    gtk_window_maximize(self->window);
   } else {
-    gtk_window_resize(self->window, self->saved_width, self->saved_height);
+    // A maximized window needs it too, for when it is unmaximized later.
+    if (self->saved_width > 0) {
+      gtk_window_resize(self->window, self->saved_width, self->saved_height);
+    }
+    if (self->was_maximized) gtk_window_maximize(self->window);
   }
 }
 
