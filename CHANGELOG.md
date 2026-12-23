@@ -12,6 +12,12 @@ GitHub.
   already. Without it Wisetalk shares one whole screen, as before.
 - Linux: stopping a share from the desktop's own button, or closing the
   shared window, ends it in the call too.
+- Closing the window on the desktop no longer hangs up: Wisetalk stays in
+  the tray (the menu bar on a Mac) with the call and notifications going on.
+  Quit from the icon's menu or from Settings, where this can be turned off.
+  GNOME shows no tray icons without an extension; there, open Wisetalk again
+  from the app grid.
+- A minimized or hidden window no longer receives other people's video.
 - Linux on Wayland: shortcuts for the microphone and Away can work from any
   app during a call. Set them up in Settings, Shortcuts in Any App; your
   desktop asks which keys to give them. Needs GNOME 48 or KDE Plasma 5.27,

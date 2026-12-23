@@ -38,12 +38,17 @@ bool FlutterWindow::OnCreate() {
       [this](const flutter::MethodCall<flutter::EncodableValue>& call,
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) {
-        if (call.method_name() != "fullScreen") {
+        const auto* on = std::get_if<bool>(call.arguments());
+        if (call.method_name() == "fullScreen") {
+          SetFullScreen(on != nullptr && *on);
+        } else if (call.method_name() == "keepRunning") {
+          keep_running_ = on != nullptr && *on;
+        } else if (call.method_name() == "present") {
+          Present();
+        } else {
           result->NotImplemented();
           return;
         }
-        const auto* on = std::get_if<bool>(call.arguments());
-        SetFullScreen(on != nullptr && *on);
         result->Success();
       });
 
@@ -87,6 +92,15 @@ void FlutterWindow::SetFullScreen(bool on) {
   full_screen_ = on;
 }
 
+void FlutterWindow::Present() {
+  HWND hwnd = GetHandle();
+  if (hwnd == nullptr) {
+    return;
+  }
+  ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
+  SetForegroundWindow(hwnd);
+}
+
 void FlutterWindow::OnDestroy() {
   window_channel_ = nullptr;
   if (flutter_controller_) {
@@ -100,6 +114,12 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Ahead of Flutter, which quits on it.
+  if (message == WM_CLOSE && keep_running_) {
+    ShowWindow(hwnd, SW_HIDE);
+    return 0;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

@@ -31,14 +31,20 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // net.wiseless.wisetalk/window: "fullScreen" on or off for a video
-  // (lib/data/app_window.dart, WLK-63).
+  // net.wiseless.wisetalk/window: "present", "fullScreen" on or off for a
+  // video, and "keepRunning" on or off for closing (lib/data/app_window.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
 
   // Covers the whole monitor without a frame, or puts the window back as
   // it was.
   void SetFullScreen(bool on);
+
+  // Shows the window, hidden or minimized, and brings it forward.
+  void Present();
+
+  // Closing the window only hides it.
+  bool keep_running_ = false;
 
   // How the window was before going full screen.
   bool full_screen_ = false;

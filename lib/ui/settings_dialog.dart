@@ -14,6 +14,7 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/api.dart';
+import '../data/app_window.dart';
 import '../data/crash_reports.dart';
 import '../data/gateway.dart';
 import '../data/global_shortcuts.dart';
@@ -377,6 +378,18 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 label: texts.settingsStayConnectedSteps,
                 onTap: () => unawaited(_openSteps()),
               ),
+            ],
+          ),
+        if (isDesktop)
+          SettingsGroup(
+            footer: texts.settingsKeepRunningHint,
+            children: [
+              SwitchRow(
+                label: texts.settingsKeepRunning,
+                value: _prefs.keepRunning,
+                onChanged: (on) => _change(() => _prefs.keepRunning = on),
+              ),
+              ButtonRow(label: texts.trayQuit, onTap: quitApp),
             ],
           ),
         if (crashReports.available)

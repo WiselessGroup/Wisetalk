@@ -1461,6 +1461,30 @@ abstract class AppLocalizations {
   /// **'Steps for This Phone'**
   String get settingsStayConnectedSteps;
 
+  /// Switch, on the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Running When Closed'**
+  String get settingsKeepRunning;
+
+  /// No description provided for @settingsKeepRunningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the window then only hides it: calls and notifications go on. Open Wisetalk again from the tray or from your list of apps.'**
+  String get settingsKeepRunningHint;
+
+  /// In the tray menu: shows the window again.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Wisetalk'**
+  String get trayOpen;
+
+  /// In the tray menu and in Settings, on the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Wisetalk'**
+  String get trayQuit;
+
   /// Title of the ongoing Android notification while Stay Connected keeps the connection.
   ///
   /// In en, this message translates to:

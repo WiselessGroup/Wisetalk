@@ -822,6 +822,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsStayConnectedSteps => 'Passos para este celular';
 
   @override
+  String get settingsKeepRunning => 'Continuar rodando ao fechar';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Fechar a janela então só a esconde: chamadas e notificações continuam. Abra o Wisetalk de novo pela bandeja ou pela lista de apps.';
+
+  @override
+  String get trayOpen => 'Abrir o Wisetalk';
+
+  @override
+  String get trayQuit => 'Sair do Wisetalk';
+
+  @override
   String get stayConnectedTitle => 'Wisetalk conectado';
 
   @override

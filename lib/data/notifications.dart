@@ -10,6 +10,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import 'app_window.dart';
 import 'language.dart';
 import 'linux_notifications.dart';
 import 'preferences.dart';
@@ -165,6 +166,7 @@ class Notifications {
         ),
         onDidReceiveNotificationResponse: (response) {
           final target = NotificationTarget.parse(response.payload);
+          if (isDesktop) unawaited(showWindow());
           if (target != null) _clicked(target);
         },
       );

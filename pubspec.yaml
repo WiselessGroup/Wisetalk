@@ -50,6 +50,7 @@ dependencies:
   livekit_client: 2.13.1
   path_provider: ^2.1.6
   sentry: ^10.0.0
+  tray_manager: ^0.8.2
   url_launcher: ^6.3.3
 
 dev_dependencies:
@@ -73,3 +74,4 @@ flutter:
   generate: true
   assets:
     - assets/logo.png
+    - assets/tray.png

@@ -790,6 +790,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsStayConnectedSteps => 'この端末での設定手順';
 
   @override
+  String get settingsKeepRunning => '閉じても実行を続ける';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'ウインドウを閉じても隠れるだけで、通話と通知は続きます。トレイまたはアプリの一覧から Wisetalk をもう一度開けます。';
+
+  @override
+  String get trayOpen => 'Wisetalk を開く';
+
+  @override
+  String get trayQuit => 'Wisetalk を終了';
+
+  @override
   String get stayConnectedTitle => 'Wisetalk は接続中です';
 
   @override

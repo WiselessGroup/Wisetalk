@@ -816,6 +816,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsStayConnectedSteps => 'Steps for This Phone';
 
   @override
+  String get settingsKeepRunning => 'Keep Running When Closed';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Closing the window then only hides it: calls and notifications go on. Open Wisetalk again from the tray or from your list of apps.';
+
+  @override
+  String get trayOpen => 'Open Wisetalk';
+
+  @override
+  String get trayQuit => 'Quit Wisetalk';
+
+  @override
   String get stayConnectedTitle => 'Wisetalk is connected';
 
   @override
@@ -2453,6 +2466,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsStayConnectedSteps => '這支手機的設定步驟';
+
+  @override
+  String get settingsKeepRunning => '關閉後繼續執行';
+
+  @override
+  String get settingsKeepRunningHint =>
+      '關閉視窗時只會將它隱藏，通話與通知會繼續。可從系統匣或 App 列表再次開啟 Wisetalk。';
+
+  @override
+  String get trayOpen => '開啟 Wisetalk';
+
+  @override
+  String get trayQuit => '結束 Wisetalk';
 
   @override
   String get stayConnectedTitle => 'Wisetalk 已連線';

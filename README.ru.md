@@ -108,7 +108,7 @@ scripts/            проверки, замеры, сборка пакетов
 
 Нужны Flutter 3.47, `rustup` (версию и цели задаёт `rust/rust-toolchain.toml`) и `cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked`.
 
-- **Linux на Fedora:** `clang cmake ninja-build pkgconf-pkg-config gtk3-devel libstdc++-devel mesa-libGLU libsecret-devel libayatana-appindicator-gtk3-devel pulseaudio-libs-devel gstreamer1-devel gstreamer1-plugins-base-devel`.
+- **Linux на Fedora:** `clang cmake ninja-build pkgconf-pkg-config gtk3-devel libstdc++-devel mesa-libGLU libsecret-devel libayatana-appindicator-gtk3-devel pulseaudio-libs-devel libXi-devel gstreamer1-devel gstreamer1-plugins-base-devel`.
 - **macOS:** Xcode.
 - **Windows:** Visual Studio 2022 с «Desktop development with C++».
 - **Android:** Android Studio, SDK API 36, NDK, cmdline-tools.

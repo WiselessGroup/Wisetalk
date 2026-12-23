@@ -16,6 +16,10 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   FlMethodChannel* window_channel;
+  // The only one, alive as long as the application.
+  GtkWindow* window;
+  // Closing the window only hides it.
+  gboolean keep_running;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -42,11 +46,21 @@ static void present_window(GtkWindow* window, const gchar* token) {
   gtk_window_present(window);
 }
 
-// net.wiseless.wisetalk/window: "present" with a token or null, and
-// "fullScreen" on or off for a video (lib/data/app_window.dart, WLK-63).
+// GtkWidget::delete-event, ahead of the view's own handler, which quits.
+static gboolean window_delete_cb(GtkWidget* window, GdkEvent* event,
+                                 gpointer user_data) {
+  if (!MY_APPLICATION(user_data)->keep_running) return FALSE;
+  gtk_widget_hide(window);
+  return TRUE;
+}
+
+// net.wiseless.wisetalk/window: "present" with a token or null, "fullScreen"
+// on or off for a video, and "keepRunning" on or off for closing
+// (lib/data/app_window.dart).
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
-  GtkWindow* window = GTK_WINDOW(user_data);
+  MyApplication* self = MY_APPLICATION(user_data);
+  GtkWindow* window = self->window;
   const gchar* method = fl_method_call_get_name(call);
   FlValue* args = fl_method_call_get_args(call);
   if (g_strcmp0(method, "present") == 0) {
@@ -60,6 +74,9 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
     } else {
       gtk_window_unfullscreen(window);
     }
+  } else if (g_strcmp0(method, "keepRunning") == 0) {
+    self->keep_running = fl_value_get_type(args) == FL_VALUE_TYPE_BOOL &&
+                         fl_value_get_bool(args);
   } else {
     fl_method_call_respond_not_implemented(call, nullptr);
     return;
@@ -288,7 +305,9 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "Wisetalk");
   }
 
+  self->window = window;
   gtk_window_set_default_size(window, 1100, 720);
+  g_signal_connect(window, "delete-event", G_CALLBACK(window_delete_cb), self);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
@@ -324,7 +343,7 @@ static void my_application_activate(GApplication* application) {
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
       "net.wiseless.wisetalk/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
-      self->window_channel, window_method_cb, window, nullptr);
+      self->window_channel, window_method_cb, self, nullptr);
   screen_share_register(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)));
 

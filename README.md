@@ -108,7 +108,7 @@ One Flutter codebase for every platform. Nothing in Dart encrypts anything: all 
 
 You need Flutter 3.47, `rustup` (`rust/rust-toolchain.toml` pins the version and targets), and `cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked`.
 
-- **Linux on Fedora:** `clang cmake ninja-build pkgconf-pkg-config gtk3-devel libstdc++-devel mesa-libGLU libsecret-devel libayatana-appindicator-gtk3-devel pulseaudio-libs-devel gstreamer1-devel gstreamer1-plugins-base-devel`.
+- **Linux on Fedora:** `clang cmake ninja-build pkgconf-pkg-config gtk3-devel libstdc++-devel mesa-libGLU libsecret-devel libayatana-appindicator-gtk3-devel pulseaudio-libs-devel libXi-devel gstreamer1-devel gstreamer1-plugins-base-devel`.
 - **macOS:** Xcode.
 - **Windows:** Visual Studio 2022 with "Desktop development with C++".
 - **Android:** Android Studio, SDK API 36, NDK, cmdline-tools.

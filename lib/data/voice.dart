@@ -1047,6 +1047,7 @@ class Voice extends ChangeNotifier {
     camera = false;
     screen = false;
     tiles = const [];
+    _backInSight.clear();
     qualities.clear();
     trust?.clear();
     link.reset();
@@ -1073,6 +1074,35 @@ class Voice extends ChangeNotifier {
   /// For what is shown outside the app's windows, and the errors and names
   /// this makes itself.
   AppLocalizations get _texts => textsFor(preferences.language.value);
+
+  /// Put the views of others' videos back, see [outOfSight].
+  final _backInSight = <VoidCallback>[];
+
+  /// Desktop: the window is hidden or minimized, or shows again. A window
+  /// out of sight draws no frames, so its videos stay in the widget tree and
+  /// LiveKit goes on receiving them; without their views it stops within a
+  /// moment (adaptive stream).
+  set outOfSight(bool value) {
+    if (value == _outOfSight) return;
+    _outOfSight = value;
+    if (value) {
+      for (final tile in tiles) {
+        if (tile.local) continue;
+        // ignore: invalid_use_of_internal_member
+        final views = tile.track.viewRegistrations;
+        final putAway = [...views];
+        views.clear();
+        _backInSight.add(() => views.addAll(putAway));
+      }
+    } else {
+      for (final putBack in _backInSight) {
+        putBack();
+      }
+      _backInSight.clear();
+    }
+  }
+
+  bool _outOfSight = false;
 
   void _addTile(
     lk.TrackPublication publication,

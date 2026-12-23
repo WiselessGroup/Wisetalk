@@ -16,6 +16,7 @@ import 'data/preferences.dart';
 import 'data/secrets.dart';
 import 'data/stay_connected.dart';
 import 'data/summons.dart';
+import 'data/tray.dart';
 import 'data/updates.dart';
 import 'l10n/app_localizations.dart';
 import 'router.dart';
@@ -54,6 +55,8 @@ class WisetalkApp extends ConsumerWidget {
     // Summons while nobody looks, and on Android while Wisetalk is closed.
     ref.watch(summonNotificationsProvider);
     ref.watch(stayConnectedProvider);
+    // Closing the window leaves Wisetalk running, on the desktop.
+    ref.watch(trayProvider);
     final router = ref.watch(routerProvider);
     return ValueListenableBuilder(
       valueListenable: ref.watch(preferencesProvider).language,

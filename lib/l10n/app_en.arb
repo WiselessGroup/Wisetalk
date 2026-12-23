@@ -703,6 +703,19 @@
   "@settingsStayConnectedSteps": {
     "description": "Button opening the steps that keep apps running in the background on this phone's make (dontkillmyapp.com)."
   },
+  "settingsKeepRunning": "Keep Running When Closed",
+  "@settingsKeepRunning": {
+    "description": "Switch, on the desktop."
+  },
+  "settingsKeepRunningHint": "Closing the window then only hides it: calls and notifications go on. Open Wisetalk again from the tray or from your list of apps.",
+  "trayOpen": "Open Wisetalk",
+  "@trayOpen": {
+    "description": "In the tray menu: shows the window again."
+  },
+  "trayQuit": "Quit Wisetalk",
+  "@trayQuit": {
+    "description": "In the tray menu and in Settings, on the desktop."
+  },
   "stayConnectedTitle": "Wisetalk is connected",
   "@stayConnectedTitle": {
     "description": "Title of the ongoing Android notification while Stay Connected keeps the connection."

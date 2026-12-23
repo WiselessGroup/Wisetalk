@@ -820,6 +820,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsStayConnectedSteps => 'Как настроить этот телефон';
 
   @override
+  String get settingsKeepRunning => 'Работать после закрытия окна';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'Тогда закрытие только прячет окно: звонок и уведомления продолжаются. Открыть Wisetalk снова можно из трея или из списка приложений.';
+
+  @override
+  String get trayOpen => 'Открыть Wisetalk';
+
+  @override
+  String get trayQuit => 'Выйти из Wisetalk';
+
+  @override
   String get stayConnectedTitle => 'Wisetalk на связи';
 
   @override

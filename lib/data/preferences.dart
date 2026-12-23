@@ -60,6 +60,9 @@ class Preferences extends ChangeNotifier {
   bool notifyMessages = true;
   bool notifySummons = true;
 
+  /// Desktop: closing the window leaves Wisetalk running (tray.dart).
+  bool keepRunning = true;
+
   /// Android: keep a quiet connection while Wisetalk is closed, for
   /// summons (lib/data/stay_connected.dart). For accounts only.
   bool stayConnected = true;
@@ -152,6 +155,7 @@ class Preferences extends ChangeNotifier {
       showPingAndLoss = json['show_ping_and_loss'] as bool? ?? false;
       notifyMessages = json['notify_messages'] as bool? ?? true;
       notifySummons = json['notify_summons'] as bool? ?? true;
+      keepRunning = json['keep_running'] as bool? ?? true;
       stayConnected = json['stay_connected'] as bool? ?? true;
       batteryAsked = json['battery_asked'] as bool? ?? false;
       screenSound = json['screen_sound'] as bool? ?? true;
@@ -196,6 +200,7 @@ class Preferences extends ChangeNotifier {
           'show_ping_and_loss': showPingAndLoss,
           'notify_messages': notifyMessages,
           'notify_summons': notifySummons,
+          'keep_running': keepRunning,
           'stay_connected': stayConnected,
           'battery_asked': batteryAsked,
           'screen_sound': screenSound,
