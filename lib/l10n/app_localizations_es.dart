@@ -55,7 +55,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInGuestHelp =>
-      'Los invitados pueden hablar y escuchar, pero no compartir vídeo ni recibir llamadas a un canal.';
+      'Los invitados pueden hablar y escuchar. Solo comparten vídeo si su invitación lo permite, y no pueden recibir llamadas a un canal.';
 
   @override
   String get signInJoining => 'Entrando…';
@@ -567,6 +567,57 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'No se pudo crear la invitación.';
+
+  @override
+  String get inviteWithOptions => 'Invitación con opciones…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return 'Invitación a $channel';
+  }
+
+  @override
+  String get inviteWorks => 'Válida';
+
+  @override
+  String get inviteDay => 'Hasta que se use';
+
+  @override
+  String get inviteDayHint =>
+      'El enlace funciona durante un día. Cuando alguien lo use, dejará entrar a cualquiera durante 10 minutos y después dejará de funcionar.';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count días',
+      one: '$count día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint =>
+      'Hasta entonces entra cualquiera que tenga el enlace, lo usen cuantos lo usen. El cliente web muestra las invitaciones de un canal y permite revocarlas.';
+
+  @override
+  String get inviteCustom => 'Hasta el momento que elijas';
+
+  @override
+  String get inviteUntil => 'Hasta';
+
+  @override
+  String get inviteVideo => 'Cámara y pantalla para invitados';
+
+  @override
+  String get inviteOlderServer =>
+      'Este servidor solo crea enlaces de un día: cuando alguien usa uno, deja entrar a cualquiera durante 10 minutos.';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return 'Invitación a $channel copiada. Deja entrar a cualquiera hasta esta fecha: $when.';
+  }
 
   @override
   String get inviteJoining => 'Entrando con tu invitación, micrófono apagado.';
@@ -1645,11 +1696,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get problemChannelFull => 'Este canal está lleno.';
 
   @override
-  String get problemInviteUsed => 'Esta invitación ya se usó o caducó.';
+  String get problemInviteUsed => 'Esta invitación ya no funciona. Pide otra.';
 
   @override
   String get problemTooManyInvites =>
-      'Demasiadas invitaciones sin usar. Espera a que caduquen algunas.';
+      'Demasiadas invitaciones vigentes. Revoca algunas o espera a que caduquen.';
+
+  @override
+  String get problemInviteUntilInvalid =>
+      'Una invitación puede durar como mucho 30 días a partir de ahora.';
+
+  @override
+  String get problemNoSuchInvite => 'Esta invitación ya no existe.';
+
+  @override
+  String get problemInviteRevoked =>
+      'Se revocó la invitación con la que entraste.';
 
   @override
   String get problemJoinChannelFirst => 'Primero únete al canal.';

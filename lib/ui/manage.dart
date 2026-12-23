@@ -246,6 +246,16 @@ class Manager {
         _item(context, texts.inviteCopyLink, () => copyInvite(view)),
       ] else if (!view.locked)
         _item(context, texts.channelJoin, () => voice.join(channel.id)),
+      if (!view.locked && view.can('MODERATE') && !gateway.session.me.isGuest)
+        _item(
+          context,
+          texts.inviteWithOptions,
+          () => showSettingsSheet<void>(
+            context,
+            short: true,
+            builder: (_) => InviteDialog(manager: this, view: view),
+          ),
+        ),
       if (!view.locked)
         _item(
           context,
@@ -445,8 +455,12 @@ class Manager {
   }
 
   /// Copies a link to [view]. Restricted channels get a one-time key from
-  /// those who may moderate them.
-  Future<void> copyInvite(ChannelView view) async {
+  /// those who may moderate them. With [options] the key is for any channel:
+  /// it may work longer, `when` in words, and give guests the camera.
+  Future<void> copyInvite(
+    ChannelView view, {
+    ({DateTime? until, String when, bool video})? options,
+  }) async {
     final channel = view.channel;
     var url = serverUrl(
       gateway.session.server.origin,
@@ -455,14 +469,22 @@ class Manager {
     final restricted =
         channel.flags.any || (spaceOf(channel)?.flags.any ?? false);
     final String message;
-    if (restricted && view.can('MODERATE')) {
+    if ((restricted || options != null) && view.can('MODERATE')) {
+      final until = options?.until;
       try {
-        url += '?key=${await api.createInvite(channel.id)}';
-      } on ApiException {
-        toast(_texts.inviteCannotCreate);
+        final key = await api.createInvite(
+          channel.id,
+          until: until,
+          video: options?.video ?? false,
+        );
+        url += '?key=$key';
+      } on ApiException catch (e) {
+        toast(options == null ? _texts.inviteCannotCreate : e.message);
         return;
       }
-      message = _texts.inviteCopiedWithKey(channel.name);
+      message = options != null && until != null
+          ? _texts.inviteCopiedUntil(channel.name, options.when)
+          : _texts.inviteCopiedWithKey(channel.name);
     } else if (restricted) {
       message = _texts.inviteCopiedRestricted(channel.name);
     } else {
@@ -721,6 +743,156 @@ class _CreateDialogState extends State<CreateDialog> {
                   for (final s in _spaces) (s.id, s.name),
                 ],
                 onChanged: (id) => setState(() => _in = id),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class InviteDialog extends StatefulWidget {
+  const InviteDialog({super.key, required this.manager, required this.view});
+
+  final Manager manager;
+  final ChannelView view;
+
+  @override
+  State<InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends State<InviteDialog> {
+  /// The furthest end the server takes.
+  static const _most = 30;
+
+  /// What [_days] is when the end is chosen on a calendar.
+  static const _custom = -1;
+
+  /// 0 is the usual link: a day unused, 10 minutes once used.
+  int _days = 0;
+  DateTime? _chosen;
+  bool _video = false;
+  bool _supported = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_ask());
+  }
+
+  Future<void> _ask() async {
+    final supported = await widget.manager.api.takesInviteOptions(
+      widget.view.channel.id,
+    );
+    if (mounted) setState(() => _supported = supported);
+  }
+
+  String _words(DateTime at) {
+    final words = MaterialLocalizations.of(context);
+    final time = words.formatTimeOfDay(
+      TimeOfDay.fromDateTime(at),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '${words.formatShortDate(at)}, $time';
+  }
+
+  Future<void> _choose() async {
+    final now = DateTime.now();
+    final last = now.add(const Duration(days: _most));
+    final before = _chosen ?? now.add(const Duration(days: 1));
+    final day = await showDatePicker(
+      context: context,
+      initialDate: before.isBefore(now) ? now : before,
+      firstDate: now,
+      lastDate: last,
+    );
+    if (day == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(before),
+    );
+    if (time == null || !mounted) return;
+    final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final fits = at.isAfter(DateTime.now()) && !at.isAfter(last);
+    setState(() {
+      _error = fits
+          ? null
+          : AppLocalizations.of(context).problemInviteUntilInvalid;
+      if (fits) {
+        _chosen = at;
+        _days = _custom;
+      }
+    });
+  }
+
+  Future<void> _copy() async {
+    final until = switch (_days) {
+      0 => null,
+      _custom => _chosen,
+      final days => DateTime.now().add(Duration(days: days)),
+    };
+    final options = (
+      until: _supported ? until : null,
+      when: until == null ? '' : _words(until),
+      video: _supported && _video,
+    );
+    await widget.manager.copyInvite(widget.view, options: options);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final chosen = _chosen;
+    return SettingsSheet(
+      title: texts.inviteOptionsTitle(widget.view.channel.name),
+      action: texts.inviteCopyLink,
+      onAction: _copy,
+      children: [
+        SettingsGroup(
+          error: _error,
+          footer: !_supported
+              ? texts.inviteOlderServer
+              : _days == 0
+              ? texts.inviteDayHint
+              : texts.inviteOpenHint,
+          children: [
+            PickerRow<int>(
+              label: texts.inviteWorks,
+              value: _supported ? _days : 0,
+              options: [
+                (0, texts.inviteDay),
+                for (final days in const [1, 7, _most])
+                  (days, texts.inviteDays(days)),
+                (_custom, texts.inviteCustom),
+              ],
+              onChanged: !_supported
+                  ? null
+                  : (days) {
+                      if (days == _custom) {
+                        unawaited(_choose());
+                        return;
+                      }
+                      setState(() {
+                        _days = days;
+                        _error = null;
+                      });
+                    },
+            ),
+            if (_supported && _days == _custom && chosen != null)
+              SettingsRow(
+                label: texts.inviteUntil,
+                value: _words(chosen),
+                onTap: _choose,
+              ),
+            if (widget.view.can('VIDEO'))
+              SwitchRow(
+                label: texts.inviteVideo,
+                value: _supported && _video,
+                onChanged: _supported
+                    ? (on) => setState(() => _video = on)
+                    : null,
               ),
           ],
         ),

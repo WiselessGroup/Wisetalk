@@ -53,7 +53,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInGuestName => '名前';
 
   @override
-  String get signInGuestHelp => 'ゲストは話したり聞いたりできますが、ビデオの共有や呼び出しの受信はできません。';
+  String get signInGuestHelp =>
+      'ゲストは話したり聞いたりできます。ビデオを共有できるのは招待で許可されている場合だけで、呼び出しは受けられません。';
 
   @override
   String get signInJoining => '参加しています…';
@@ -544,6 +545,56 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => '招待を作成できませんでした。';
+
+  @override
+  String get inviteWithOptions => 'オプションを選んで招待…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return '$channel への招待';
+  }
+
+  @override
+  String get inviteWorks => '有効期間';
+
+  @override
+  String get inviteDay => '使われるまで';
+
+  @override
+  String get inviteDayHint =>
+      'リンクは 1 日有効です。最初に使われてから 10 分間は誰でも入れ、その後は使えなくなります。';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 日間',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint =>
+      'その時までは、リンクを知っている人なら何人でも入れます。招待の一覧と取り消しは Web クライアントにあります。';
+
+  @override
+  String get inviteCustom => '日時を指定';
+
+  @override
+  String get inviteUntil => '終了日時';
+
+  @override
+  String get inviteVideo => 'ゲストのカメラと画面共有';
+
+  @override
+  String get inviteOlderServer =>
+      'このサーバーで作れるリンクは 1 日だけ有効です。最初に使われてから 10 分間は誰でも入れます。';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return '$channel への招待をコピーしました。$when まで誰でも入れます。';
+  }
 
   @override
   String get inviteJoining => '招待で参加しています（マイクオフ）。';
@@ -1555,10 +1606,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get problemChannelFull => 'このチャンネルは満員です。';
 
   @override
-  String get problemInviteUsed => 'この招待は使用済みか、有効期限が切れています。';
+  String get problemInviteUsed => 'この招待はもう使えません。新しい招待を頼んでください。';
 
   @override
-  String get problemTooManyInvites => '未使用の招待が多すぎます。いくつか期限切れになるまでお待ちください。';
+  String get problemTooManyInvites => '有効な招待が多すぎます。いくつか取り消すか、期限切れになるまでお待ちください。';
+
+  @override
+  String get problemInviteUntilInvalid => '招待の期限は、今から 30 日以内で指定してください。';
+
+  @override
+  String get problemNoSuchInvite => 'この招待はもうありません。';
+
+  @override
+  String get problemInviteRevoked => '参加に使った招待が取り消されました。';
 
   @override
   String get problemJoinChannelFirst => '先にチャンネルに参加してください。';

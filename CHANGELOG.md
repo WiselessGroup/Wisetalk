@@ -15,6 +15,10 @@ GitHub.
   the channel is renamed or moved (needs a server newer than 1.12.1).
 - Open in Client on a server's page brings you into the channel you were in
   there, with the microphone off (needs a server newer than 1.12.1).
+- Invite with Options in a channel's menu, for moderators: a link that works
+  until a time you choose, up to 30 days ahead, and may let guests use the
+  camera and share their screen. The web client lists a channel's invites and
+  revokes them (needs a server newer than 1.12.1).
 - Linux on Wayland: the system asks what to share every time, and a single
   window can be shared as well as a whole screen, with sound if you want it.
   This needs GStreamer's PipeWire plugin (`pipewire-gstreamer` on Fedora,

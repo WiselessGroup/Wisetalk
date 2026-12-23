@@ -55,7 +55,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInGuestHelp =>
-      'Guests can talk and listen, but not share video or be summoned.';
+      'Guests can talk and listen. They share video only if their invite allows it, and can’t be summoned.';
 
   @override
   String get signInJoining => 'Joining…';
@@ -558,6 +558,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Cannot create an invite.';
+
+  @override
+  String get inviteWithOptions => 'Invite with Options…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return 'Invite to $channel';
+  }
+
+  @override
+  String get inviteWorks => 'Works';
+
+  @override
+  String get inviteDay => 'Until it’s used';
+
+  @override
+  String get inviteDayHint =>
+      'The link works for a day. Once someone uses it, it lets anyone in for 10 minutes and then stops.';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For $count days',
+      one: 'For $count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint =>
+      'Anyone who has the link gets in until then, however many people use it. The web client lists a channel’s invites and revokes them.';
+
+  @override
+  String get inviteCustom => 'Until a time you choose';
+
+  @override
+  String get inviteUntil => 'Until';
+
+  @override
+  String get inviteVideo => 'Camera and screen for guests';
+
+  @override
+  String get inviteOlderServer =>
+      'This server makes links for a day only: once someone uses one, it lets anyone in for 10 minutes.';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return 'Invite to $channel copied. It lets anyone in until $when.';
+  }
 
   @override
   String get inviteJoining => 'Joining with your invite, microphone off.';
@@ -1617,11 +1668,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get problemInviteUsed =>
-      'This invite was already used or has expired.';
+      'This invite no longer works. Ask for a new one.';
 
   @override
   String get problemTooManyInvites =>
-      'Too many unused invites. Wait until some expire.';
+      'Too many open invites. Revoke some, or wait until they expire.';
+
+  @override
+  String get problemInviteUntilInvalid =>
+      'An invite works until a time within the next 30 days.';
+
+  @override
+  String get problemNoSuchInvite => 'This invite is already gone.';
+
+  @override
+  String get problemInviteRevoked => 'The invite you came in with was revoked.';
 
   @override
   String get problemJoinChannelFirst => 'Join the channel first.';
@@ -1799,7 +1860,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get signInGuestName => '你的名稱';
 
   @override
-  String get signInGuestHelp => '訪客可以說話和收聽，但無法分享視訊，也無法被呼叫。';
+  String get signInGuestHelp => '訪客可以說話和收聽。只有邀請允許時才能分享視訊，而且無法被呼叫。';
 
   @override
   String get signInJoining => '正在加入…';
@@ -2286,6 +2347,53 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get inviteCannotCreate => '無法建立邀請。';
+
+  @override
+  String get inviteWithOptions => '使用選項邀請…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return '$channel 的邀請';
+  }
+
+  @override
+  String get inviteWorks => '有效時間';
+
+  @override
+  String get inviteDay => '直到有人使用';
+
+  @override
+  String get inviteDayHint => '連結效期為一天。有人使用後，10 分鐘內任何人都能進入，之後就會失效。';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 天',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint => '在那之前，任何有連結的人都能進入，不限人數。網頁用戶端可以列出並撤銷頻道的邀請。';
+
+  @override
+  String get inviteCustom => '直到指定時間';
+
+  @override
+  String get inviteUntil => '結束時間';
+
+  @override
+  String get inviteVideo => '訪客可使用攝影機和分享螢幕';
+
+  @override
+  String get inviteOlderServer => '這個伺服器只能建立效期一天的連結：有人使用後，10 分鐘內任何人都能進入。';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return '已複製 $channel 的邀請。在 $when 之前任何人都能進入。';
+  }
 
   @override
   String get inviteJoining => '正在使用邀請加入，麥克風已關閉。';
@@ -3275,10 +3383,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get problemChannelFull => '這個頻道已滿。';
 
   @override
-  String get problemInviteUsed => '這個邀請已被使用或已過期。';
+  String get problemInviteUsed => '這個邀請已失效，請索取新的邀請。';
 
   @override
-  String get problemTooManyInvites => '未使用的邀請太多，請等部分邀請過期。';
+  String get problemTooManyInvites => '有效的邀請太多，請撤銷一些，或等它們過期。';
+
+  @override
+  String get problemInviteUntilInvalid => '邀請的期限必須在接下來的 30 天內。';
+
+  @override
+  String get problemNoSuchInvite => '這個邀請已不存在。';
+
+  @override
+  String get problemInviteRevoked => '你進入時使用的邀請已被撤銷。';
 
   @override
   String get problemJoinChannelFirst => '請先加入頻道。';

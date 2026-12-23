@@ -42,7 +42,7 @@
   },
   "signInGuest": "Join as a guest",
   "signInGuestName": "Your name",
-  "signInGuestHelp": "Guests can talk and listen, but not share video or be summoned.",
+  "signInGuestHelp": "Guests can talk and listen. They share video only if their invite allows it, and can’t be summoned.",
   "signInJoining": "Joining…",
   "signInAsGuest": "Continue as Guest",
   "signInNobody": "This server lets nobody in right now.",
@@ -529,6 +529,42 @@
     }
   },
   "inviteCannotCreate": "Cannot create an invite.",
+  "inviteWithOptions": "Invite with Options…",
+  "inviteOptionsTitle": "Invite to {channel}",
+  "@inviteOptionsTitle": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWorks": "Works",
+  "inviteDay": "Until it’s used",
+  "inviteDayHint": "The link works for a day. Once someone uses it, it lets anyone in for 10 minutes and then stops.",
+  "inviteDays": "{count, plural, one{For {count} day} other{For {count} days}}",
+  "@inviteDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteOpenHint": "Anyone who has the link gets in until then, however many people use it. The web client lists a channel’s invites and revokes them.",
+  "inviteCustom": "Until a time you choose",
+  "inviteUntil": "Until",
+  "inviteVideo": "Camera and screen for guests",
+  "inviteOlderServer": "This server makes links for a day only: once someone uses one, it lets anyone in for 10 minutes.",
+  "inviteCopiedUntil": "Invite to {channel} copied. It lets anyone in until {when}.",
+  "@inviteCopiedUntil": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "inviteJoining": "Joining with your invite, microphone off.",
   "inviteJoined": "You joined {channel} with your microphone off.",
   "@inviteJoined": {
@@ -1317,8 +1353,11 @@
   "problemDeviceOfAnotherAccount": "This device belongs to another account.",
   "problemOwnMessagesOnly": "You may only delete your own messages.",
   "problemChannelFull": "This channel is full.",
-  "problemInviteUsed": "This invite was already used or has expired.",
-  "problemTooManyInvites": "Too many unused invites. Wait until some expire.",
+  "problemInviteUsed": "This invite no longer works. Ask for a new one.",
+  "problemTooManyInvites": "Too many open invites. Revoke some, or wait until they expire.",
+  "problemInviteUntilInvalid": "An invite works until a time within the next 30 days.",
+  "problemNoSuchInvite": "This invite is already gone.",
+  "problemInviteRevoked": "The invite you came in with was revoked.",
   "problemJoinChannelFirst": "Join the channel first.",
   "problemNotInVoice": "You’re not in a voice channel.",
   "problemNotInThatChannel": "You’re not in that channel.",

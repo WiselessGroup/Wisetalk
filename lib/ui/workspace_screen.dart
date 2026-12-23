@@ -136,7 +136,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     if (_voice.channel == link.channel) return;
     final view = _gateway.channel(link.channel);
     if (view != null && !view.locked) {
-      _voice.join(link.channel, muted: true);
+      // Open anyway, but the invitation may bring a guest the camera.
+      _voice.join(link.channel, muted: true, invite: link.invite);
       _toast(_texts.inviteJoined(view.channel.name));
     } else if (link.invite != null) {
       // The list may not show the channel until the invitation lets us in.

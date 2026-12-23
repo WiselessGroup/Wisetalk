@@ -55,7 +55,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInGuestHelp =>
-      'Guests can talk and listen, but not share video or be summoned.';
+      'Guests can talk and listen. They share video only if their invite allows it, and can’t be summoned.';
 
   @override
   String get signInJoining => 'Joining…';
@@ -558,6 +558,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Cannot create an invite.';
+
+  @override
+  String get inviteWithOptions => 'Invite with Options…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return 'Invite to $channel';
+  }
+
+  @override
+  String get inviteWorks => 'Works';
+
+  @override
+  String get inviteDay => 'Until it’s used';
+
+  @override
+  String get inviteDayHint =>
+      'The link works for a day. Once someone uses it, it lets anyone in for 10 minutes and then stops.';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For $count days',
+      one: 'For $count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint =>
+      'Anyone who has the link gets in until then, however many people use it. The web client lists a channel’s invites and revokes them.';
+
+  @override
+  String get inviteCustom => 'Until a time you choose';
+
+  @override
+  String get inviteUntil => 'Until';
+
+  @override
+  String get inviteVideo => 'Camera and screen for guests';
+
+  @override
+  String get inviteOlderServer =>
+      'This server makes links for a day only: once someone uses one, it lets anyone in for 10 minutes.';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return 'Invite to $channel copied. It lets anyone in until $when.';
+  }
 
   @override
   String get inviteJoining => 'Joining with your invite, microphone off.';
@@ -1617,11 +1668,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get problemInviteUsed =>
-      'This invite was already used or has expired.';
+      'This invite no longer works. Ask for a new one.';
 
   @override
   String get problemTooManyInvites =>
-      'Too many unused invites. Wait until some expire.';
+      'Too many open invites. Revoke some, or wait until they expire.';
+
+  @override
+  String get problemInviteUntilInvalid =>
+      'An invite works until a time within the next 30 days.';
+
+  @override
+  String get problemNoSuchInvite => 'This invite is already gone.';
+
+  @override
+  String get problemInviteRevoked => 'The invite you came in with was revoked.';
 
   @override
   String get problemJoinChannelFirst => 'Join the channel first.';

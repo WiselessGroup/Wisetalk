@@ -192,7 +192,7 @@ abstract class AppLocalizations {
   /// No description provided for @signInGuestHelp.
   ///
   /// In en, this message translates to:
-  /// **'Guests can talk and listen, but not share video or be summoned.'**
+  /// **'Guests can talk and listen. They share video only if their invite allows it, and can’t be summoned.'**
   String get signInGuestHelp;
 
   /// No description provided for @signInJoining.
@@ -1004,6 +1004,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot create an invite.'**
   String get inviteCannotCreate;
+
+  /// No description provided for @inviteWithOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite with Options…'**
+  String get inviteWithOptions;
+
+  /// No description provided for @inviteOptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to {channel}'**
+  String inviteOptionsTitle(String channel);
+
+  /// No description provided for @inviteWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Works'**
+  String get inviteWorks;
+
+  /// No description provided for @inviteDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Until it’s used'**
+  String get inviteDay;
+
+  /// No description provided for @inviteDayHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The link works for a day. Once someone uses it, it lets anyone in for 10 minutes and then stops.'**
+  String get inviteDayHint;
+
+  /// No description provided for @inviteDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{For {count} day} other{For {count} days}}'**
+  String inviteDays(int count);
+
+  /// No description provided for @inviteOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who has the link gets in until then, however many people use it. The web client lists a channel’s invites and revokes them.'**
+  String get inviteOpenHint;
+
+  /// No description provided for @inviteCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Until a time you choose'**
+  String get inviteCustom;
+
+  /// No description provided for @inviteUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Until'**
+  String get inviteUntil;
+
+  /// No description provided for @inviteVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera and screen for guests'**
+  String get inviteVideo;
+
+  /// No description provided for @inviteOlderServer.
+  ///
+  /// In en, this message translates to:
+  /// **'This server makes links for a day only: once someone uses one, it lets anyone in for 10 minutes.'**
+  String get inviteOlderServer;
+
+  /// No description provided for @inviteCopiedUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to {channel} copied. It lets anyone in until {when}.'**
+  String inviteCopiedUntil(String channel, String when);
 
   /// No description provided for @inviteJoining.
   ///
@@ -2838,14 +2910,32 @@ abstract class AppLocalizations {
   /// No description provided for @problemInviteUsed.
   ///
   /// In en, this message translates to:
-  /// **'This invite was already used or has expired.'**
+  /// **'This invite no longer works. Ask for a new one.'**
   String get problemInviteUsed;
 
   /// No description provided for @problemTooManyInvites.
   ///
   /// In en, this message translates to:
-  /// **'Too many unused invites. Wait until some expire.'**
+  /// **'Too many open invites. Revoke some, or wait until they expire.'**
   String get problemTooManyInvites;
+
+  /// No description provided for @problemInviteUntilInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'An invite works until a time within the next 30 days.'**
+  String get problemInviteUntilInvalid;
+
+  /// No description provided for @problemNoSuchInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite is already gone.'**
+  String get problemNoSuchInvite;
+
+  /// No description provided for @problemInviteRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'The invite you came in with was revoked.'**
+  String get problemInviteRevoked;
 
   /// No description provided for @problemJoinChannelFirst.
   ///

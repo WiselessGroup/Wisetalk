@@ -55,7 +55,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get signInGuestHelp =>
-      'Гости могут говорить и слушать, но не показывать видео, и позвать их нельзя.';
+      'Гости могут говорить и слушать. Показывать видео они могут, только если это разрешает приглашение, а позвать их нельзя.';
 
   @override
   String get signInJoining => 'Входим…';
@@ -564,6 +564,59 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Не удалось создать приглашение.';
+
+  @override
+  String get inviteWithOptions => 'Приглашение с настройками…';
+
+  @override
+  String inviteOptionsTitle(String channel) {
+    return 'Приглашение в «$channel»';
+  }
+
+  @override
+  String get inviteWorks => 'Действует';
+
+  @override
+  String get inviteDay => 'Пока не используют';
+
+  @override
+  String get inviteDayHint =>
+      'Ссылка действует сутки. После первого входа по ней она 10 минут пускает кого угодно и перестаёт работать.';
+
+  @override
+  String inviteDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня',
+      many: '$count дней',
+      few: '$count дня',
+      one: '$count день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get inviteOpenHint =>
+      'До этого времени по ссылке войдёт любой, у кого она есть, сколько бы человек ею ни пользовались. Список приглашений канала и их отзыв есть в веб-клиенте.';
+
+  @override
+  String get inviteCustom => 'До выбранного времени';
+
+  @override
+  String get inviteUntil => 'До';
+
+  @override
+  String get inviteVideo => 'Камера и экран для гостей';
+
+  @override
+  String get inviteOlderServer =>
+      'Этот сервер делает ссылки только на сутки: после первого входа по такой ссылке она 10 минут пускает кого угодно.';
+
+  @override
+  String inviteCopiedUntil(String channel, String when) {
+    return 'Приглашение в «$channel» скопировано. По нему войдёт кто угодно, срок: $when.';
+  }
 
   @override
   String get inviteJoining => 'Входим по приглашению, микрофон выключен.';
@@ -1629,11 +1682,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get problemChannelFull => 'Канал заполнен.';
 
   @override
-  String get problemInviteUsed => 'Приглашение уже использовано или истекло.';
+  String get problemInviteUsed =>
+      'Это приглашение больше не действует. Попросите новое.';
 
   @override
   String get problemTooManyInvites =>
-      'Слишком много неиспользованных приглашений. Подождите, пока часть из них истечёт.';
+      'Слишком много действующих приглашений. Отзовите часть из них или подождите, пока они истекут.';
+
+  @override
+  String get problemInviteUntilInvalid =>
+      'Приглашение может действовать не дольше 30 дней от текущего момента.';
+
+  @override
+  String get problemNoSuchInvite => 'Этого приглашения уже нет.';
+
+  @override
+  String get problemInviteRevoked =>
+      'Приглашение, по которому вы вошли, отозвали.';
 
   @override
   String get problemJoinChannelFirst => 'Сначала зайдите в канал.';

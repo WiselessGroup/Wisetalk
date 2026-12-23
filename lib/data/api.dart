@@ -517,13 +517,29 @@ class Api {
           AccountSummary.fromJson(a as Map<String, dynamic>),
       ];
 
-  /// A key that lets someone into a restricted channel: once used, it lets
-  /// anyone in for 10 minutes; unused, it lasts a day.
-  Future<String> createInvite(String channel) async {
-    final json = await _send(
-      'POST',
-      '/channels/$channel/invites',
-    ) as Map<String, dynamic>;
+  /// A key that lets someone into a restricted channel [until] then, or
+  /// without it for a day unused and 10 minutes once used. With [video]
+  /// guests may use the camera and share their screen.
+  Future<String> createInvite(
+    String channel, {
+    DateTime? until,
+    bool video = false,
+  }) async {
+    final json = await _send('POST', '/channels/$channel/invites', {
+      'until': ?until?.millisecondsSinceEpoch,
+      'video': video,
+    }) as Map<String, dynamic>;
     return json['token'] as String;
+  }
+
+  /// Whether the server knows the options of [createInvite]. Servers up to
+  /// 1.12 pass them over, and have no list of invites either.
+  Future<bool> takesInviteOptions(String channel) async {
+    try {
+      await _send('GET', '/channels/$channel/invites');
+    } on ApiException catch (e) {
+      return e.status != 405;
+    }
+    return true;
   }
 }
