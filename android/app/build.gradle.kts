@@ -56,6 +56,11 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
+
+    // The desktop tray's library, built for every platform: 6.6 MB no phone loads.
+    packaging {
+        jniLibs.excludes += "**/libcnativeapi.so"
+    }
 }
 
 kotlin {
