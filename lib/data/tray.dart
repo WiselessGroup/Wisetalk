@@ -114,7 +114,11 @@ class Tray {
     icon.setTooltip('Wisetalk');
     if (defaultTargetPlatform != TargetPlatform.macOS) {
       icon.addListener((event) {
-        if (event is native.TrayIconClickedEvent) unawaited(showWindow());
+        // GNOME's extension tells only of double clicks.
+        if (event is native.TrayIconClickedEvent ||
+            event is native.TrayIconDoubleClickedEvent) {
+          unawaited(showWindow());
+        }
       });
     }
     return icon;
