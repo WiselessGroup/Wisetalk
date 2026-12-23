@@ -147,6 +147,8 @@
   "channelCopyLink": "Kanallink kopieren",
   "channelLinkCopied": "Link zu {channel} kopiert.",
   "channelNotOpen": "Dieser Kanal ist für dich nicht offen.",
+  "linkLeaveTitle": "Diesen Anruf verlassen?",
+  "linkLeaveMessage": "Ein Link führt woandershin. Wenn du ihm folgst, verlässt du den Anruf in {channel}.",
   "inviteCopyLink": "Einladungslink kopieren",
   "inviteCopied": "Einladungslink zu {channel} kopiert.",
   "inviteCopiedWithKey": "Einladung zu {channel} kopiert. Sobald jemand sie nutzt, lässt sie 10 Minuten lang alle herein; unbenutzt gilt sie einen Tag.",

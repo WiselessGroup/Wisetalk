@@ -147,6 +147,8 @@
   "channelCopyLink": "チャンネルのリンクをコピー",
   "channelLinkCopied": "{channel} のリンクをコピーしました。",
   "channelNotOpen": "そのチャンネルには参加できません。",
+  "linkLeaveTitle": "この通話から抜けますか？",
+  "linkLeaveMessage": "リンクは別の場所につながっています。開くと、{channel} の通話から抜けます。",
   "inviteCopyLink": "招待リンクをコピー",
   "inviteCopied": "{channel} への招待リンクをコピーしました。",
   "inviteCopiedWithKey": "{channel} への招待をコピーしました。最初に使われてから 10 分間は誰でも入れます。使われなければ 1 日で失効します。",

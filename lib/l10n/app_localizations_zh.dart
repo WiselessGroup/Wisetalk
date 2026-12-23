@@ -552,6 +552,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get channelNotOpen => 'That channel is not open to you.';
 
   @override
+  String get linkLeaveTitle => 'Leave This Call?';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'A link leads somewhere else. Following it takes you out of the call in $channel.';
+  }
+
+  @override
   String get inviteCopyLink => 'Copy Invite Link';
 
   @override
@@ -2421,6 +2429,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get channelNotOpen => '你無法進入這個頻道。';
+
+  @override
+  String get linkLeaveTitle => '要離開這個通話嗎？';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return '連結通往其他地方。開啟後，你會離開 $channel 的通話。';
+  }
 
   @override
   String get inviteCopyLink => '複製邀請連結';

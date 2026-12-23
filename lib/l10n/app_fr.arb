@@ -147,6 +147,8 @@
   "channelCopyLink": "Copier le lien du salon",
   "channelLinkCopied": "Lien vers {channel} copié.",
   "channelNotOpen": "Ce salon ne vous est pas ouvert.",
+  "linkLeaveTitle": "Quitter cet appel ?",
+  "linkLeaveMessage": "Un lien mène ailleurs. Le suivre vous fera quitter l’appel dans {channel}.",
   "inviteCopyLink": "Copier le lien d’invitation",
   "inviteCopied": "Lien d’invitation vers {channel} copié.",
   "inviteCopiedWithKey": "Invitation vers {channel} copiée. Dès que quelqu’un l’utilise, elle laisse entrer n’importe qui pendant 10 minutes ; inutilisée, elle dure un jour.",

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/data/address.dart';
 import 'package:wisetalk/data/api.dart';
@@ -11,8 +12,11 @@ import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
 import 'package:wisetalk/data/session.dart';
 import 'package:wisetalk/data/voice.dart';
+import 'package:wisetalk/l10n/app_localizations.dart';
 import 'package:wisetalk/src/rust/api/device.dart';
 import 'package:wisetalk/src/rust/frb_generated.dart';
+import 'package:wisetalk/theme.dart';
+import 'package:wisetalk/ui/workspace_screen.dart';
 
 const _channel = '0199a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
 
@@ -98,6 +102,36 @@ void main() {
       parseServerAddress('https://example.com/talk/channel/$_channel'),
       Uri.parse('https://example.com/talk'),
     );
+  });
+
+  testWidgets('a link asks before it ends a call', (tester) async {
+    final gateway = _Gateway();
+    addTearDown(gateway.dispose);
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: themeFor(Brightness.light),
+        locale: const Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (inner) {
+            context = inner;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    for (final (button, expected) in [('Cancel', false), ('Leave', true)]) {
+      final answer = mayLeaveForLink(context, gateway, _channel);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('the call in a channel'), findsOneWidget);
+      // A page that opens link after link gets one question.
+      expect(await mayLeaveForLink(context, gateway, _channel), isFalse);
+      await tester.tap(find.text(button));
+      await tester.pumpAndSettle();
+      expect(await answer, expected);
+    }
   });
 
   test('an invitation goes along again when the call moves here', () {

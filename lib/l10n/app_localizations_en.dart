@@ -552,6 +552,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get channelNotOpen => 'That channel is not open to you.';
 
   @override
+  String get linkLeaveTitle => 'Leave This Call?';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'A link leads somewhere else. Following it takes you out of the call in $channel.';
+  }
+
+  @override
   String get inviteCopyLink => 'Copy Invite Link';
 
   @override

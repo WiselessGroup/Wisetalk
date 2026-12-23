@@ -993,6 +993,18 @@ abstract class AppLocalizations {
   /// **'That channel is not open to you.'**
   String get channelNotOpen;
 
+  /// No description provided for @linkLeaveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave This Call?'**
+  String get linkLeaveTitle;
+
+  /// After following a link while in a call. {channel}: the channel of that call.
+  ///
+  /// In en, this message translates to:
+  /// **'A link leads somewhere else. Following it takes you out of the call in {channel}.'**
+  String linkLeaveMessage(String channel);
+
   /// No description provided for @inviteCopyLink.
   ///
   /// In en, this message translates to:

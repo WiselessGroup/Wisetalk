@@ -539,6 +539,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get channelNotOpen => 'そのチャンネルには参加できません。';
 
   @override
+  String get linkLeaveTitle => 'この通話から抜けますか？';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'リンクは別の場所につながっています。開くと、$channel の通話から抜けます。';
+  }
+
+  @override
   String get inviteCopyLink => '招待リンクをコピー';
 
   @override

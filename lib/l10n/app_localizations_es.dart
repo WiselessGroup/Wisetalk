@@ -561,6 +561,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get channelNotOpen => 'Ese canal no está abierto para ti.';
 
   @override
+  String get linkLeaveTitle => '¿Salir de esta llamada?';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'Un enlace lleva a otro sitio. Si lo sigues, saldrás de la llamada en $channel.';
+  }
+
+  @override
   String get inviteCopyLink => 'Copiar enlace de invitación';
 
   @override

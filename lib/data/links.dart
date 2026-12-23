@@ -4,7 +4,8 @@
 // it can't be reached, the server list opens with its address filled in.
 // `open` may also name a channel, `&channel=<id>`, and carry an invitation's
 // key, `&invite=<key>`: the workspace joins it with the microphone off,
-// after signing in if need be.
+// after signing in if need be. Any page can open such links, so one that
+// would end a call asks first.
 
 import 'dart:async';
 import 'dart:io';
@@ -17,7 +18,9 @@ import '../src/rust/api/text.dart';
 import 'address.dart';
 import 'api.dart';
 import 'app_window.dart';
+import 'connection.dart';
 import '../router.dart';
+import '../ui/workspace_screen.dart';
 import 'servers.dart';
 
 /// An address a link brought that the server list should show, with why it
@@ -98,10 +101,30 @@ final linksProvider = Provider<void>((ref) {
   ref.onDispose(subscription.cancel);
 });
 
+/// Another server means another connection, which ends the call on this one.
+Future<bool> _mayLeaveFor(Ref ref, Uri origin) async {
+  if (ref.read(serversProvider).value?.current == origin ||
+      !ref.exists(connectionProvider)) {
+    return true;
+  }
+  final connection = ref.read(connectionProvider).value;
+  final channel = connection?.voice.channel;
+  if (connection == null || channel == null) return true;
+  final context = ref
+      .read(routerProvider)
+      .routerDelegate
+      .navigatorKey
+      .currentContext;
+  if (context == null) return false;
+  if (Platform.isMacOS) unawaited(showWindow());
+  return mayLeaveForLink(context, connection.gateway, channel);
+}
+
 Future<void> _open(Ref ref, Uri link) async {
   final asked = parseLink(link);
   if (asked == null) return;
   final origin = asked.server;
+  if (!await _mayLeaveFor(ref, origin)) return;
   // Whatever an earlier link still waited for, this one is the person's last
   // word.
   final pending = ref.read(pendingChannelProvider.notifier)..set(null);

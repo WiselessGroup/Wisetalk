@@ -147,6 +147,8 @@
   "channelCopyLink": "複製頻道連結",
   "channelLinkCopied": "已複製 {channel} 的連結。",
   "channelNotOpen": "你無法進入這個頻道。",
+  "linkLeaveTitle": "要離開這個通話嗎？",
+  "linkLeaveMessage": "連結通往其他地方。開啟後，你會離開 {channel} 的通話。",
   "inviteCopyLink": "複製邀請連結",
   "inviteCopied": "已複製 {channel} 的邀請連結。",
   "inviteCopiedWithKey": "已複製 {channel} 的邀請。有人使用後，10 分鐘內任何人都能進入；若未使用，效期為一天。",

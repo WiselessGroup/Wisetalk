@@ -58,6 +58,32 @@ class WorkspaceScreen extends ConsumerWidget {
   }
 }
 
+bool _askingAboutLink = false;
+
+/// Whether to leave the call in [channel] for where a link leads. Any page can
+/// open such links, so no is the answer to one that comes during the question.
+Future<bool> mayLeaveForLink(
+  BuildContext context,
+  Gateway gateway,
+  String channel,
+) async {
+  if (_askingAboutLink) return false;
+  _askingAboutLink = true;
+  final texts = AppLocalizations.of(context);
+  try {
+    return await confirm(
+      context,
+      title: texts.linkLeaveTitle,
+      message: texts.linkLeaveMessage(
+        gateway.channel(channel)?.channel.name ?? texts.channelSomeChannel,
+      ),
+      action: texts.callLeave,
+    );
+  } finally {
+    _askingAboutLink = false;
+  }
+}
+
 class _Workspace extends ConsumerStatefulWidget {
   const _Workspace({
     super.key,
@@ -128,23 +154,31 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
 
   /// Joins the channel a wisetalk: link leads into, the microphone off, once
   /// this is its server and the channel list is here.
-  void _followLink() {
+  Future<void> _followLink() async {
     if (!mounted || _gateway.status != GatewayStatus.ready) return;
     final link = ref.read(pendingChannelProvider);
     if (link == null || link.server != widget.session.server.origin) return;
     ref.read(pendingChannelProvider.notifier).set(null);
     if (_voice.channel == link.channel) return;
+    final listed = _gateway.channel(link.channel);
+    if (link.invite == null && (listed == null || listed.locked)) {
+      _toast(_texts.channelNotOpen);
+      return;
+    }
+    final here = _voice.channel;
+    if (here != null) {
+      final sure = await mayLeaveForLink(context, _gateway, here);
+      if (!sure || !mounted || _gateway.status != GatewayStatus.ready) return;
+    }
     final view = _gateway.channel(link.channel);
     if (view != null && !view.locked) {
       // Open anyway, but the invitation may bring a guest the camera.
       _voice.join(link.channel, muted: true, invite: link.invite);
       _toast(_texts.inviteJoined(view.channel.name));
-    } else if (link.invite != null) {
+    } else {
       // The list may not show the channel until the invitation lets us in.
       _voice.join(link.channel, muted: true, invite: link.invite);
       _toast(_texts.inviteJoining);
-    } else {
-      _toast(_texts.channelNotOpen);
     }
   }
 

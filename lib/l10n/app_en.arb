@@ -523,6 +523,16 @@
   "@channelNotOpen": {
     "description": "After following a link to a channel this person may not enter."
   },
+  "linkLeaveTitle": "Leave This Call?",
+  "linkLeaveMessage": "A link leads somewhere else. Following it takes you out of the call in {channel}.",
+  "@linkLeaveMessage": {
+    "description": "After following a link while in a call. {channel}: the channel of that call.",
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "inviteCopyLink": "Copy Invite Link",
   "inviteCopied": "Invite link to {channel} copied.",
   "@inviteCopied": {

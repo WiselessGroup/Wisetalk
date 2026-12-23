@@ -558,6 +558,14 @@ class AppLocalizationsRu extends AppLocalizations {
   String get channelNotOpen => 'Этот канал вам недоступен.';
 
   @override
+  String get linkLeaveTitle => 'Выйти из звонка?';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'Ссылка ведёт в другое место. Если перейти по ней, вы выйдете из звонка в канале $channel.';
+  }
+
+  @override
   String get inviteCopyLink => 'Скопировать ссылку-приглашение';
 
   @override

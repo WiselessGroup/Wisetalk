@@ -560,6 +560,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get channelNotOpen => 'Dieser Kanal ist für dich nicht offen.';
 
   @override
+  String get linkLeaveTitle => 'Diesen Anruf verlassen?';
+
+  @override
+  String linkLeaveMessage(String channel) {
+    return 'Ein Link führt woandershin. Wenn du ihm folgst, verlässt du den Anruf in $channel.';
+  }
+
+  @override
   String get inviteCopyLink => 'Einladungslink kopieren';
 
   @override

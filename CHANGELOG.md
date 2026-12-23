@@ -15,6 +15,8 @@ GitHub.
   the channel is renamed or moved (needs a server newer than 1.12.1).
 - Open in Client on a server's page brings you into the channel you were in
   there, with the microphone off (needs a server newer than 1.12.1).
+- A link that leads to another channel or another server asks before it takes
+  you out of the call you are in.
 - Invite with Options in a channel's menu, for moderators: a link that works
   until a time you choose, up to 30 days ahead, and may let guests use the
   camera and share their screen. The web client lists a channel's invites and
