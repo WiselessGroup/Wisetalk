@@ -176,6 +176,38 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatDeleteMessage => 'Apagar mensagem';
 
   @override
+  String chatMessageOptions(String name) {
+    return 'Opções da mensagem de $name';
+  }
+
+  @override
+  String get chatReply => 'Responder';
+
+  @override
+  String get chatCopyText => 'Copiar texto';
+
+  @override
+  String get chatOpenLink => 'Abrir link';
+
+  @override
+  String get chatCopyLink => 'Copiar link';
+
+  @override
+  String get chatCopied => 'Copiado.';
+
+  @override
+  String get chatPictureQuoted => 'uma imagem';
+
+  @override
+  String get chatSavePicture => 'Salvar imagem';
+
+  @override
+  String get chatPictureSaved => 'Imagem salva.';
+
+  @override
+  String get chatPictureNotSaved => 'Não foi possível salvar a imagem.';
+
+  @override
   String get chatPictures => 'Imagens';
 
   @override
@@ -504,6 +536,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get channelOpenSettings => 'Configurações do canal…';
 
   @override
+  String get channelCopyLink => 'Copiar link do canal';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return 'Link de $channel copiado.';
+  }
+
+  @override
+  String get channelNotOpen => 'Esse canal não está aberto para você.';
+
+  @override
   String get inviteCopyLink => 'Copiar link de convite';
 
   @override
@@ -523,6 +566,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Não foi possível criar o convite.';
+
+  @override
+  String get inviteJoining => 'Entrando com seu convite, microfone desligado.';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'Você entrou em $channel com o microfone desligado.';
+  }
 
   @override
   String get spaceNewChannel => 'Novo canal no espaço…';

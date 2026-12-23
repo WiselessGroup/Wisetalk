@@ -5,6 +5,16 @@ GitHub.
 
 ## Unreleased
 
+- Every message in a chat has a menu: reply with a quote, copy the text, open
+  or copy a link, save the picture, delete. It opens with the right button,
+  a long press, Shift+F10 or the menu key, and from the ⋯ next to the
+  message. On a phone this is also how you delete your own messages, which
+  had no way to do it before.
+- People and videos in the call have the same menu as in the channel list.
+- Copy Channel Link in a channel's menu: an address that keeps working after
+  the channel is renamed or moved (needs a server newer than 1.12.1).
+- Open in Client on a server's page brings you into the channel you were in
+  there, with the microphone off (needs a server newer than 1.12.1).
 - Linux on Wayland: the system asks what to share every time, and a single
   window can be shared as well as a whole screen, with sound if you want it.
   This needs GStreamer's PipeWire plugin (`pipewire-gstreamer` on Fedora,

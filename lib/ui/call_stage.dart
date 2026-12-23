@@ -19,8 +19,18 @@ import '../theme.dart';
 import 'common.dart';
 import 'connection_status.dart';
 import 'grid.dart';
+import 'menus.dart';
 import 'screen_share_dialog.dart';
 import 'settings_sheet.dart';
+
+/// Opens the menu of someone in the call, as the channel list does.
+typedef PersonMenu =
+    void Function(
+      BuildContext context,
+      Offset at,
+      ChannelView view,
+      Participant person,
+    );
 
 const _gap = 8.0;
 const _stagePadding = 16.0;
@@ -31,6 +41,7 @@ class CallArea extends StatefulWidget {
     required this.gateway,
     required this.voice,
     required this.pip,
+    required this.onPerson,
     this.showName = true,
     this.actions = const [],
   });
@@ -38,6 +49,7 @@ class CallArea extends StatefulWidget {
   final Gateway gateway;
   final Voice voice;
   final PictureInPicture pip;
+  final PersonMenu onPerson;
 
   /// Buttons at the end of the call's title row.
   final List<Widget> actions;
@@ -150,10 +162,11 @@ class _CallAreaState extends State<CallArea> {
         ),
         Expanded(
           child: _voice.tiles.isEmpty
-              ? _People(view: view, voice: _voice)
+              ? _People(view: view, voice: _voice, onPerson: widget.onPerson)
               : _VideoGrid(
                   view: view,
                   voice: _voice,
+                  onPerson: widget.onPerson,
                   focused: _focused,
                   onTap: (tile) => setState(
                     () => _focused = _focused == tile.id ? null : tile.id,
@@ -294,10 +307,15 @@ class CallControls extends StatelessWidget {
 
 /// Everyone in the call as avatars, while nobody shows video.
 class _People extends StatelessWidget {
-  const _People({required this.view, required this.voice});
+  const _People({
+    required this.view,
+    required this.voice,
+    required this.onPerson,
+  });
 
   final ChannelView view;
   final Voice voice;
+  final PersonMenu onPerson;
 
   @override
   Widget build(BuildContext context) {
@@ -309,38 +327,46 @@ class _People extends StatelessWidget {
         alignment: WrapAlignment.center,
         children: [
           for (final p in view.participants)
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Avatar(
-                  name: p.displayName,
-                  size: 84,
-                  image: voice.gateway.avatar(p.account, p.avatar),
-                  speaking: voice.speaking.contains(p.session),
-                  dimmed: voice.isAway(p),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (voice.isAway(p)) ...[
-                      Icon(
-                        Icons.headset_off,
-                        size: 14,
-                        color: palette.tertiary,
+            MenuArea(
+              key: ValueKey(p.session),
+              focusable: true,
+              onMenu: (at) => onPerson(context, at, view, p),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Avatar(
+                    name: p.displayName,
+                    size: 84,
+                    image: voice.gateway.avatar(p.account, p.avatar),
+                    speaking: voice.speaking.contains(p.session),
+                    dimmed: voice.isAway(p),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (voice.isAway(p)) ...[
+                        Icon(
+                          Icons.headset_off,
+                          size: 14,
+                          color: palette.tertiary,
+                        ),
+                        const SizedBox(width: 4),
+                      ] else if (p.serverMuted ||
+                          voice.micOff.contains(p.session)) ...[
+                        Icon(Icons.mic_off, size: 14, color: palette.tertiary),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        p.displayName,
+                        style: TextStyle(color: palette.text),
                       ),
-                      const SizedBox(width: 4),
-                    ] else if (p.serverMuted ||
-                        voice.micOff.contains(p.session)) ...[
-                      Icon(Icons.mic_off, size: 14, color: palette.tertiary),
-                      const SizedBox(width: 4),
+                      if (p.session != voice.gateway.sessionId)
+                        QualityMark(quality: voice.qualities.of(p.session)),
                     ],
-                    Text(p.displayName, style: TextStyle(color: palette.text)),
-                    if (p.session != voice.gateway.sessionId)
-                      QualityMark(quality: voice.qualities.of(p.session)),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
         ],
       ),
@@ -355,6 +381,7 @@ class _VideoGrid extends StatelessWidget {
   const _VideoGrid({
     required this.view,
     required this.voice,
+    required this.onPerson,
     required this.focused,
     required this.onTap,
     required this.onFullScreen,
@@ -363,6 +390,7 @@ class _VideoGrid extends StatelessWidget {
 
   final ChannelView view;
   final Voice voice;
+  final PersonMenu onPerson;
   final String? focused;
   final void Function(VideoTile) onTap;
   final void Function(VideoTile) onFullScreen;
@@ -370,6 +398,12 @@ class _VideoGrid extends StatelessWidget {
   /// Puts someone's screen into the small window, where there is one to ask
   /// for.
   final void Function(VideoTile)? onFloat;
+
+  void _tileMenu(BuildContext context, Offset at, VideoTile tile) {
+    for (final p in view.participants) {
+      if (p.session == tile.session) return onPerson(context, at, view, p);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -406,35 +440,42 @@ class _VideoGrid extends StatelessWidget {
                   SizedBox.fromSize(
                     key: ValueKey(tile.id),
                     size: size,
-                    child: _VideoTileView(
-                      tile: tile,
-                      away: view.participants.any(
-                        (p) => p.session == tile.session && voice.isAway(p),
+                    child: MenuArea(
+                      onMenu: (at) => _tileMenu(context, at, tile),
+                      child: _VideoTileView(
+                        tile: tile,
+                        away: view.participants.any(
+                          (p) => p.session == tile.session && voice.isAway(p),
+                        ),
+                        quality: tile.local
+                            ? null
+                            : voice.qualities.of(tile.session),
+                        focused: tile.id == focused,
+                        onTap: () => onTap(tile),
+                        onFullScreen: () => onFullScreen(tile),
+                        onFloat: tile.screen && !tile.local && onFloat != null
+                            ? () => onFloat!(tile)
+                            : null,
                       ),
-                      quality: tile.local
-                          ? null
-                          : voice.qualities.of(tile.session),
-                      focused: tile.id == focused,
-                      onTap: () => onTap(tile),
-                      onFullScreen: () => onFullScreen(tile),
-                      onFloat: tile.screen && !tile.local && onFloat != null
-                          ? () => onFloat!(tile)
-                          : null,
                     ),
                   ),
                 for (final p in cameraless)
                   SizedBox.fromSize(
                     key: ValueKey('person:${p.session}'),
                     size: size,
-                    child: _PersonTile(
-                      participant: p,
-                      quality: p.session == voice.gateway.sessionId
-                          ? null
-                          : voice.qualities.of(p.session),
-                      image: voice.gateway.avatar(p.account, p.avatar),
-                      speaking: voice.speaking.contains(p.session),
-                      away: voice.isAway(p),
-                      size: size,
+                    child: MenuArea(
+                      focusable: true,
+                      onMenu: (at) => onPerson(context, at, view, p),
+                      child: _PersonTile(
+                        participant: p,
+                        quality: p.session == voice.gateway.sessionId
+                            ? null
+                            : voice.qualities.of(p.session),
+                        image: voice.gateway.avatar(p.account, p.avatar),
+                        speaking: voice.speaking.contains(p.session),
+                        away: voice.isAway(p),
+                        size: size,
+                      ),
                     ),
                   ),
               ],

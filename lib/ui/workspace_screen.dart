@@ -13,6 +13,7 @@ import '../data/api.dart';
 import '../data/chat.dart';
 import '../data/connection.dart';
 import '../data/gateway.dart';
+import '../data/links.dart';
 import '../data/notifications.dart';
 import '../data/preferences.dart';
 import '../data/protocol.dart';
@@ -32,6 +33,7 @@ import 'manage.dart';
 import 'settings_dialog.dart';
 import 'settings_sheet.dart';
 import 'common.dart';
+import 'menus.dart';
 
 class WorkspaceScreen extends ConsumerWidget {
   const WorkspaceScreen({super.key});
@@ -117,6 +119,32 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       notifications.clicks.listen(_clicked),
       if (_voice.trust case final trust?) trust.notices.listen(_toast),
     ]);
+    // A link followed while connected, or before signing in here.
+    ref.listenManual(pendingChannelProvider, (_, link) {
+      if (link != null) unawaited(Future(_followLink));
+    });
+    unawaited(Future(_followLink));
+  }
+
+  /// Joins the channel a wisetalk: link leads into, the microphone off, once
+  /// this is its server and the channel list is here.
+  void _followLink() {
+    if (!mounted || _gateway.status != GatewayStatus.ready) return;
+    final link = ref.read(pendingChannelProvider);
+    if (link == null || link.server != widget.session.server.origin) return;
+    ref.read(pendingChannelProvider.notifier).set(null);
+    if (_voice.channel == link.channel) return;
+    final view = _gateway.channel(link.channel);
+    if (view != null && !view.locked) {
+      _voice.join(link.channel, muted: true);
+      _toast(_texts.inviteJoined(view.channel.name));
+    } else if (link.invite != null) {
+      // The list may not show the channel until the invitation lets us in.
+      _voice.join(link.channel, muted: true, invite: link.invite);
+      _toast(_texts.inviteJoining);
+    } else {
+      _toast(_texts.channelNotOpen);
+    }
   }
 
   /// Then follows the tap that started Wisetalk, or a summons to this
@@ -182,10 +210,11 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
 
   void _event(GatewayEvent event) {
     if (!mounted) return;
-    if (event.type == 'ready' && _joinOnReady != null) {
-      final channel = _joinOnReady!;
+    if (event.type == 'ready') {
+      final channel = _joinOnReady;
       _joinOnReady = null;
-      _voice.join(channel);
+      if (channel != null) _voice.join(channel);
+      _followLink();
     }
     final texts = _texts;
     if (event.type == 'summon_sent') {
@@ -370,6 +399,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       chats: _chats,
       gateway: _gateway,
       view: chat,
+      toast: _toast,
       onClose: _chats.hide,
     );
   }
@@ -457,6 +487,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                     voice: _voice,
                     pip: widget.connection.pip,
                     showName: false,
+                    onPerson: _manager.personMenu,
                     actions: _callActions(call),
                   ),
             ),
@@ -496,6 +527,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
               gateway: _gateway,
               voice: _voice,
               pip: widget.connection.pip,
+              onPerson: _manager.personMenu,
               actions: _callActions(_gateway.channel(_voice.channel ?? '')),
             ),
           ),
@@ -850,9 +882,8 @@ class _SpaceHeader extends StatelessWidget {
         // A channel goes into the space; a space goes before it.
         target: (moving) =>
             moving.space ? DropBefore(space.id) : DropInto(space.id),
-        child: GestureDetector(
-          onSecondaryTapUp: (d) => onMenu(d.globalPosition),
-          onLongPressStart: (d) => onMenu(d.globalPosition),
+        child: MenuArea(
+          onMenu: onMenu,
           child: Semantics(
             button: true,
             expanded: !folded,
@@ -950,11 +981,8 @@ class _ChannelRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            GestureDetector(
-              onSecondaryTapUp: (d) =>
-                  manager.channelMenu(context, d.globalPosition, view),
-              onLongPressStart: (d) =>
-                  manager.channelMenu(context, d.globalPosition, view),
+            MenuArea(
+              onMenu: (at) => manager.channelMenu(context, at, view),
               child: Material(
                 color: here
                     ? palette.accent.withValues(alpha: 0.22)
@@ -1019,76 +1047,84 @@ class _ChannelRow extends StatelessWidget {
               ),
             ),
             for (final p in view.participants)
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTapUp: (d) =>
-                    manager.personMenu(context, d.globalPosition, view, p),
-                onTap: () {},
-                onSecondaryTapUp: (d) =>
-                    manager.personMenu(context, d.globalPosition, view, p),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(34, 4, 8, 4),
-                  child: Row(
-                    children: [
-                      Avatar(
-                        name: p.displayName,
-                        size: 20,
-                        image: gateway.avatar(p.account, p.avatar),
-                        speaking: voice.speaking.contains(p.session),
-                        dimmed: voice.isAway(p),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          p.displayName,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: palette.muted, fontSize: 13),
+              MenuArea(
+                onMenu: (at) => manager.personMenu(context, at, view, p),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTapUp: (d) =>
+                      manager.personMenu(context, d.globalPosition, view, p),
+                  onTap: () {},
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(34, 4, 8, 4),
+                    child: Row(
+                      children: [
+                        Avatar(
+                          name: p.displayName,
+                          size: 20,
+                          image: gateway.avatar(p.account, p.avatar),
+                          speaking: voice.speaking.contains(p.session),
+                          dimmed: voice.isAway(p),
                         ),
-                      ),
-                      // LiveKit rates only who is in our own call.
-                      if (here && p.session != gateway.sessionId)
-                        QualityMark(quality: voice.qualities.of(p.session)),
-                      if (here && voice.keyChanged(p))
-                        Tooltip(
-                          message: texts.personKeyChanged,
-                          child: Icon(
-                            Icons.key_outlined,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            p.displayName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: palette.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        // LiveKit rates only who is in our own call.
+                        if (here && p.session != gateway.sessionId)
+                          QualityMark(quality: voice.qualities.of(p.session)),
+                        if (here && voice.keyChanged(p))
+                          Tooltip(
+                            message: texts.personKeyChanged,
+                            child: Icon(
+                              Icons.key_outlined,
+                              size: 14,
+                              color: palette.tertiary,
+                            ),
+                          ),
+                        if (silenced.contains(personKey(p)))
+                          Tooltip(
+                            message: texts.personMutedForYou,
+                            child: Icon(
+                              Icons.volume_off,
+                              size: 14,
+                              color: palette.tertiary,
+                            ),
+                          ),
+                        if (voice.isAway(p))
+                          Tooltip(
+                            message: texts.awayTitle,
+                            child: Icon(
+                              Icons.headset_off,
+                              size: 14,
+                              color: palette.tertiary,
+                            ),
+                          ),
+                        if (p.serverMuted)
+                          Tooltip(
+                            message: texts.callMutedByModerator,
+                            child: Icon(
+                              Icons.shield_outlined,
+                              size: 14,
+                              color: palette.error,
+                            ),
+                          )
+                        // Away says the microphone is off already.
+                        else if (voice.micOff.contains(p.session) &&
+                            !voice.isAway(p))
+                          Icon(
+                            Icons.mic_off,
                             size: 14,
                             color: palette.tertiary,
                           ),
-                        ),
-                      if (silenced.contains(personKey(p)))
-                        Tooltip(
-                          message: texts.personMutedForYou,
-                          child: Icon(
-                            Icons.volume_off,
-                            size: 14,
-                            color: palette.tertiary,
-                          ),
-                        ),
-                      if (voice.isAway(p))
-                        Tooltip(
-                          message: texts.awayTitle,
-                          child: Icon(
-                            Icons.headset_off,
-                            size: 14,
-                            color: palette.tertiary,
-                          ),
-                        ),
-                      if (p.serverMuted)
-                        Tooltip(
-                          message: texts.callMutedByModerator,
-                          child: Icon(
-                            Icons.shield_outlined,
-                            size: 14,
-                            color: palette.error,
-                          ),
-                        )
-                      // Away says the microphone is off already.
-                      else if (voice.micOff.contains(p.session) &&
-                          !voice.isAway(p))
-                        Icon(Icons.mic_off, size: 14, color: palette.tertiary),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

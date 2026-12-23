@@ -170,6 +170,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatDeleteMessage => 'メッセージを削除';
 
   @override
+  String chatMessageOptions(String name) {
+    return '$name のメッセージの操作';
+  }
+
+  @override
+  String get chatReply => '返信';
+
+  @override
+  String get chatCopyText => 'テキストをコピー';
+
+  @override
+  String get chatOpenLink => 'リンクを開く';
+
+  @override
+  String get chatCopyLink => 'リンクをコピー';
+
+  @override
+  String get chatCopied => 'コピーしました。';
+
+  @override
+  String get chatPictureQuoted => '画像';
+
+  @override
+  String get chatSavePicture => '画像を保存';
+
+  @override
+  String get chatPictureSaved => '画像を保存しました。';
+
+  @override
+  String get chatPictureNotSaved => '画像を保存できませんでした。';
+
+  @override
   String get chatPictures => '画像';
 
   @override
@@ -482,6 +514,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get channelOpenSettings => 'チャンネル設定…';
 
   @override
+  String get channelCopyLink => 'チャンネルのリンクをコピー';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return '$channel のリンクをコピーしました。';
+  }
+
+  @override
+  String get channelNotOpen => 'そのチャンネルには参加できません。';
+
+  @override
   String get inviteCopyLink => '招待リンクをコピー';
 
   @override
@@ -501,6 +544,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => '招待を作成できませんでした。';
+
+  @override
+  String get inviteJoining => '招待で参加しています（マイクオフ）。';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'マイクをオフにして $channel に参加しました。';
+  }
 
   @override
   String get spaceNewChannel => 'スペースに新規チャンネル…';

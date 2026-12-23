@@ -60,8 +60,8 @@ Then type your server's address and sign in through your browser, or as a guest 
 ## What it does
 
 - Calls with camera and screen sharing, with a fresh key for every call. On Windows and macOS 13 or newer a shared window brings its app's sound along. On Linux and Windows a microphone goes out in stereo when voice processing is off.
-- Channel chats with pictures, and notifications for summons and messages. On Android a foreground service keeps calls alive, and summons arrive with the app closed, without Google or a push app.
-- Several servers one click apart. `wisetalk://` links from a server's page add one or open it.
+- Channel chats with pictures, a menu on every message for replying, copying, saving a picture and deleting, and notifications for summons and messages. On Android a foreground service keeps calls alive, and summons arrive with the app closed, without Google or a push app.
+- Several servers one click apart. `wisetalk://` links from a server's page add one or open it, right in the channel you were in.
 - Away, which turns your microphone and everyone's sound off with one click. Others see a crossed-out headphone, and a sleepy owl hoots.
 - Connection bars with ping and loss, so you can tell whose network it is.
 - Ctrl+Shift+M and Ctrl+Shift+A (⌘ on a Mac) while the window is in front, and global hotkeys on Windows, macOS and Linux (on Wayland, where the desktop has the GlobalShortcuts portal).

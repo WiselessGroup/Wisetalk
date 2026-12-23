@@ -127,6 +127,27 @@
     "description": "Next to the name of a guest who wrote a message."
   },
   "chatDeleteMessage": "Delete Message",
+  "chatMessageOptions": "Options for the message from {name}",
+  "@chatMessageOptions": {
+    "description": "The button that opens the menu of a message; name is who wrote it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReply": "Reply",
+  "chatCopyText": "Copy Text",
+  "chatOpenLink": "Open Link",
+  "chatCopyLink": "Copy Link",
+  "chatCopied": "Copied.",
+  "chatPictureQuoted": "a picture",
+  "@chatPictureQuoted": {
+    "description": "In a reply, in place of the words of a message that has only a picture."
+  },
+  "chatSavePicture": "Save Picture",
+  "chatPictureSaved": "Picture saved.",
+  "chatPictureNotSaved": "The picture could not be saved.",
   "chatPictures": "Pictures",
   "@chatPictures": {
     "description": "The file type filter in the dialog for picking a picture to send."
@@ -469,6 +490,19 @@
   "channelJoin": "Join",
   "channelOpenChat": "Open Chat",
   "channelOpenSettings": "Channel Settings…",
+  "channelCopyLink": "Copy Channel Link",
+  "channelLinkCopied": "Link to {channel} copied.",
+  "@channelLinkCopied": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
+  "channelNotOpen": "That channel is not open to you.",
+  "@channelNotOpen": {
+    "description": "After following a link to a channel this person may not enter."
+  },
   "inviteCopyLink": "Copy Invite Link",
   "inviteCopied": "Invite link to {channel} copied.",
   "@inviteCopied": {
@@ -495,6 +529,15 @@
     }
   },
   "inviteCannotCreate": "Cannot create an invite.",
+  "inviteJoining": "Joining with your invite, microphone off.",
+  "inviteJoined": "You joined {channel} with your microphone off.",
+  "@inviteJoined": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "spaceNewChannel": "New Channel in Space…",
   "spaceOpenSettings": "Space Settings…",
   "spaceDelete": "Delete Space…",

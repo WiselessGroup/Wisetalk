@@ -173,6 +173,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatDeleteMessage => 'Delete Message';
 
   @override
+  String chatMessageOptions(String name) {
+    return 'Options for the message from $name';
+  }
+
+  @override
+  String get chatReply => 'Reply';
+
+  @override
+  String get chatCopyText => 'Copy Text';
+
+  @override
+  String get chatOpenLink => 'Open Link';
+
+  @override
+  String get chatCopyLink => 'Copy Link';
+
+  @override
+  String get chatCopied => 'Copied.';
+
+  @override
+  String get chatPictureQuoted => 'a picture';
+
+  @override
+  String get chatSavePicture => 'Save Picture';
+
+  @override
+  String get chatPictureSaved => 'Picture saved.';
+
+  @override
+  String get chatPictureNotSaved => 'The picture could not be saved.';
+
+  @override
   String get chatPictures => 'Pictures';
 
   @override
@@ -496,6 +528,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get channelOpenSettings => 'Channel Settings…';
 
   @override
+  String get channelCopyLink => 'Copy Channel Link';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return 'Link to $channel copied.';
+  }
+
+  @override
+  String get channelNotOpen => 'That channel is not open to you.';
+
+  @override
   String get inviteCopyLink => 'Copy Invite Link';
 
   @override
@@ -515,6 +558,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Cannot create an invite.';
+
+  @override
+  String get inviteJoining => 'Joining with your invite, microphone off.';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'You joined $channel with your microphone off.';
+  }
 
   @override
   String get spaceNewChannel => 'New Channel in Space…';

@@ -42,6 +42,17 @@ class ChatRoom {
 /// Something typed (and maybe a picture) waiting for the chat key.
 typedef _Outgoing = ({String body, Picture? picture});
 
+/// As much of a message as a reply repeats.
+const _quoted = 140;
+
+/// The start of a reply: who is answered, their words cut short, and an
+/// empty line to write on. The same as the web client's lib/quote.ts.
+String quote(String name, String text) {
+  final words = text.replaceAll(RegExp(r'\s+'), ' ').trim().runes;
+  final cut = String.fromCharCodes(words.take(_quoted));
+  return '> $name: $cut${words.length > _quoted ? '…' : ''}\n';
+}
+
 /// How long a key request may go unanswered before starting a new key.
 const _requestTimeout = Duration(seconds: 8);
 

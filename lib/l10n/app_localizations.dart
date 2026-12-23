@@ -411,6 +411,66 @@ abstract class AppLocalizations {
   /// **'Delete Message'**
   String get chatDeleteMessage;
 
+  /// The button that opens the menu of a message; name is who wrote it.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for the message from {name}'**
+  String chatMessageOptions(String name);
+
+  /// No description provided for @chatReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get chatReply;
+
+  /// No description provided for @chatCopyText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Text'**
+  String get chatCopyText;
+
+  /// No description provided for @chatOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Link'**
+  String get chatOpenLink;
+
+  /// No description provided for @chatCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Link'**
+  String get chatCopyLink;
+
+  /// No description provided for @chatCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get chatCopied;
+
+  /// In a reply, in place of the words of a message that has only a picture.
+  ///
+  /// In en, this message translates to:
+  /// **'a picture'**
+  String get chatPictureQuoted;
+
+  /// No description provided for @chatSavePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Picture'**
+  String get chatSavePicture;
+
+  /// No description provided for @chatPictureSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture saved.'**
+  String get chatPictureSaved;
+
+  /// No description provided for @chatPictureNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture could not be saved.'**
+  String get chatPictureNotSaved;
+
   /// The file type filter in the dialog for picking a picture to send.
   ///
   /// In en, this message translates to:
@@ -897,6 +957,24 @@ abstract class AppLocalizations {
   /// **'Channel Settings…'**
   String get channelOpenSettings;
 
+  /// No description provided for @channelCopyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Channel Link'**
+  String get channelCopyLink;
+
+  /// No description provided for @channelLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to {channel} copied.'**
+  String channelLinkCopied(String channel);
+
+  /// After following a link to a channel this person may not enter.
+  ///
+  /// In en, this message translates to:
+  /// **'That channel is not open to you.'**
+  String get channelNotOpen;
+
   /// No description provided for @inviteCopyLink.
   ///
   /// In en, this message translates to:
@@ -926,6 +1004,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cannot create an invite.'**
   String get inviteCannotCreate;
+
+  /// No description provided for @inviteJoining.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining with your invite, microphone off.'**
+  String get inviteJoining;
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined {channel} with your microphone off.'**
+  String inviteJoined(String channel);
 
   /// No description provided for @spaceNewChannel.
   ///

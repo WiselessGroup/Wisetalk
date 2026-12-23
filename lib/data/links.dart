@@ -2,6 +2,9 @@
 // ("Add to Client") and `wisetalk://open?server=<address>` ("Open in
 // Client"). Both make that server the current one, adding it if new; when
 // it can't be reached, the server list opens with its address filled in.
+// `open` may also name a channel, `&channel=<id>`, and carry an invitation's
+// key, `&invite=<key>`: the workspace joins it with the microphone off,
+// after signing in if need be.
 
 import 'dart:async';
 import 'dart:io';
@@ -33,6 +36,53 @@ class PendingAddressNotifier extends Notifier<PendingAddress?> {
   void set(PendingAddress? value) => state = value;
 }
 
+/// A channel a link leads into, on the server the link named.
+typedef ChannelLink = ({Uri server, String channel, String? invite});
+
+/// The channel to join once signed in and connected to its server.
+final pendingChannelProvider =
+    NotifierProvider<PendingChannelNotifier, ChannelLink?>(
+      PendingChannelNotifier.new,
+    );
+
+class PendingChannelNotifier extends Notifier<ChannelLink?> {
+  @override
+  ChannelLink? build() => null;
+
+  void set(ChannelLink? value) => state = value;
+}
+
+typedef ServerLink = ({Uri server, ChannelLink? channel});
+
+final _channelId = RegExp(
+  r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
+/// What a wisetalk: link asks for; `null` when it isn't one we know. One
+/// with a channel that can't be read still opens its server.
+ServerLink? parseLink(Uri link) {
+  if (link.scheme != 'wisetalk' || !{'add', 'open'}.contains(link.host)) {
+    return null;
+  }
+  final query = link.queryParameters;
+  final server = parseServerAddress(query['server'] ?? '');
+  if (server == null) return null;
+  final channel = query['channel'] ?? '';
+  if (link.host != 'open' || !_channelId.hasMatch(channel)) {
+    return (server: server, channel: null);
+  }
+  final invite = query['invite'] ?? '';
+  return (
+    server: server,
+    channel: (
+      server: server,
+      channel: channel.toLowerCase(),
+      invite: invite.isEmpty ? null : invite,
+    ),
+  );
+}
+
 /// Follows one link; what [linksProvider] does with each that comes in.
 final openLinkProvider = Provider<Future<void> Function(Uri)>(
   (ref) =>
@@ -49,12 +99,12 @@ final linksProvider = Provider<void>((ref) {
 });
 
 Future<void> _open(Ref ref, Uri link) async {
-  if (link.scheme != 'wisetalk' || !{'add', 'open'}.contains(link.host)) {
-    return;
-  }
-  final address = link.queryParameters['server'] ?? '';
-  final origin = parseServerAddress(address);
-  if (origin == null) return;
+  final asked = parseLink(link);
+  if (asked == null) return;
+  final origin = asked.server;
+  // Whatever an earlier link still waited for, this one is the person's last
+  // word.
+  final pending = ref.read(pendingChannelProvider.notifier)..set(null);
   // Elsewhere the second launch that carries the link brings the window up.
   if (Platform.isMacOS) unawaited(showWindow());
   final servers = ref.read(serversProvider.notifier);
@@ -72,6 +122,7 @@ Future<void> _open(Ref ref, Uri link) async {
         name: info.branding.community ?? displayAddress(origin),
       ),
     );
+    pending.set(asked.channel);
     // On to signing in there, or straight in with a session kept from before.
     ref.read(routerProvider).go('/');
   } on ApiException catch (e) {

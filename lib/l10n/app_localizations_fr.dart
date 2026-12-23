@@ -175,6 +175,38 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatDeleteMessage => 'Supprimer le message';
 
   @override
+  String chatMessageOptions(String name) {
+    return 'Options du message de $name';
+  }
+
+  @override
+  String get chatReply => 'Répondre';
+
+  @override
+  String get chatCopyText => 'Copier le texte';
+
+  @override
+  String get chatOpenLink => 'Ouvrir le lien';
+
+  @override
+  String get chatCopyLink => 'Copier le lien';
+
+  @override
+  String get chatCopied => 'Copié.';
+
+  @override
+  String get chatPictureQuoted => 'une image';
+
+  @override
+  String get chatSavePicture => 'Enregistrer l’image';
+
+  @override
+  String get chatPictureSaved => 'Image enregistrée.';
+
+  @override
+  String get chatPictureNotSaved => 'L’image n’a pas pu être enregistrée.';
+
+  @override
   String get chatPictures => 'Images';
 
   @override
@@ -503,6 +535,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get channelOpenSettings => 'Paramètres du salon…';
 
   @override
+  String get channelCopyLink => 'Copier le lien du salon';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return 'Lien vers $channel copié.';
+  }
+
+  @override
+  String get channelNotOpen => 'Ce salon ne vous est pas ouvert.';
+
+  @override
   String get inviteCopyLink => 'Copier le lien d’invitation';
 
   @override
@@ -522,6 +565,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Impossible de créer une invitation.';
+
+  @override
+  String get inviteJoining => 'Connexion avec votre invitation, micro coupé.';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'Vous avez rejoint $channel avec le micro coupé.';
+  }
 
   @override
   String get spaceNewChannel => 'Nouveau salon dans l’espace…';

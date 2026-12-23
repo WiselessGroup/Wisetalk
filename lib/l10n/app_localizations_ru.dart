@@ -173,6 +173,38 @@ class AppLocalizationsRu extends AppLocalizations {
   String get chatDeleteMessage => 'Удалить сообщение';
 
   @override
+  String chatMessageOptions(String name) {
+    return 'Действия с сообщением от $name';
+  }
+
+  @override
+  String get chatReply => 'Ответить';
+
+  @override
+  String get chatCopyText => 'Скопировать текст';
+
+  @override
+  String get chatOpenLink => 'Открыть ссылку';
+
+  @override
+  String get chatCopyLink => 'Скопировать ссылку';
+
+  @override
+  String get chatCopied => 'Скопировано.';
+
+  @override
+  String get chatPictureQuoted => 'картинка';
+
+  @override
+  String get chatSavePicture => 'Сохранить картинку';
+
+  @override
+  String get chatPictureSaved => 'Картинка сохранена.';
+
+  @override
+  String get chatPictureNotSaved => 'Не удалось сохранить картинку.';
+
+  @override
   String get chatPictures => 'Картинки';
 
   @override
@@ -502,6 +534,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get channelOpenSettings => 'Настройки канала…';
 
   @override
+  String get channelCopyLink => 'Скопировать ссылку на канал';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return 'Ссылка на канал «$channel» скопирована.';
+  }
+
+  @override
+  String get channelNotOpen => 'Этот канал вам недоступен.';
+
+  @override
   String get inviteCopyLink => 'Скопировать ссылку-приглашение';
 
   @override
@@ -521,6 +564,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Не удалось создать приглашение.';
+
+  @override
+  String get inviteJoining => 'Входим по приглашению, микрофон выключен.';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'Вы вошли в «$channel» с выключенным микрофоном.';
+  }
 
   @override
   String get spaceNewChannel => 'Новый канал в пространстве…';

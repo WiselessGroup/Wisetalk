@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../data/address.dart';
 import '../data/api.dart';
 import '../data/browser_sign_in.dart';
+import '../data/links.dart';
 import '../data/servers.dart';
 import '../data/session.dart';
 import '../l10n/app_localizations.dart';
@@ -141,6 +142,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Future<void> _changeServer() async {
     _browser?.cancel();
+    ref.read(pendingChannelProvider.notifier).set(null);
     await ref.read(serversProvider.notifier).leave();
     if (mounted) context.go('/servers');
   }

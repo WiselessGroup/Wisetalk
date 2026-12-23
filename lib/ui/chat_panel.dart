@@ -10,15 +10,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/app_window.dart';
 import '../data/chat.dart';
 import '../data/gateway.dart';
+import '../data/pictures.dart';
 import '../data/protocol.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/picture.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'menus.dart';
 
 const _maxChars = 2000;
+final _links = RegExp(r'https?://[^\s<>"]+');
+
+void _openLink(String url) => unawaited(
+  launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+);
 
 class ChatPanel extends StatefulWidget {
   const ChatPanel({
@@ -26,12 +34,14 @@ class ChatPanel extends StatefulWidget {
     required this.chats,
     required this.gateway,
     required this.view,
+    required this.toast,
     required this.onClose,
   });
 
   final Chats chats;
   final Gateway gateway;
   final ChannelView view;
+  final void Function(String) toast;
   final VoidCallback onClose;
 
   @override
@@ -106,6 +116,23 @@ class _ChatPanelState extends State<ChatPanel> {
     _chats.send(_channel, body, picture: picture);
     _draft.clear();
     setState(() => _picture = null);
+  }
+
+  /// Words of [message] go into the field: a reply is a message like any
+  /// other.
+  void _reply(ChatMessage message) {
+    if (!mounted) return;
+    final words = message.text ?? '';
+    final start = quote(
+      message.authorName,
+      words.isEmpty ? AppLocalizations.of(context).chatPictureQuoted : words,
+    );
+    // Too long to send with the quote: what was written stays as it is.
+    if (start.length + _draft.text.length <= _maxChars) {
+      _draft.text = '$start${_draft.text}';
+    }
+    _draft.selection = TextSelection.collapsed(offset: _draft.text.length);
+    _input.requestFocus();
   }
 
   Future<void> _attach() async {
@@ -238,6 +265,8 @@ class _ChatPanelState extends State<ChatPanel> {
                       continues: _continues(messages, i),
                       avatar: widget.gateway.avatar(m.author, m.avatar),
                       canDelete: moderator || (me != null && m.author == me),
+                      onReply: () => _reply(m),
+                      toast: widget.toast,
                     );
                   },
                 ),
@@ -369,6 +398,8 @@ class _MessageTile extends StatefulWidget {
     required this.continues,
     required this.avatar,
     required this.canDelete,
+    required this.onReply,
+    required this.toast,
   });
 
   final Chats chats;
@@ -376,13 +407,87 @@ class _MessageTile extends StatefulWidget {
   final bool continues;
   final Uri? avatar;
   final bool canDelete;
+  final VoidCallback onReply;
+  final void Function(String) toast;
 
   @override
   State<_MessageTile> createState() => _MessageTileState();
 }
 
 class _MessageTileState extends State<_MessageTile> {
+  final _text = GlobalKey<_MessageTextState>();
   bool _hovered = false;
+
+  /// The button of the menu has the keyboard's focus.
+  bool _reached = false;
+
+  /// One that never decrypted offers nothing but deleting it.
+  bool get _hasMenu => widget.message.text != null || widget.canDelete;
+
+  /// The link at [at], or without one there the only link of the message,
+  /// which is how the keyboard gets to it.
+  String? _linkAt(Offset at) {
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hit, at, View.of(context).viewId);
+    for (final entry in hit.path) {
+      if (entry.target case TextSpan(recognizer: _?, :final text)) return text;
+    }
+    final links = _links.allMatches(widget.message.text ?? '').toList();
+    return links.length == 1 ? links.single[0] : null;
+  }
+
+  void _menu(Offset at) {
+    if (!_hasMenu) return;
+    final texts = AppLocalizations.of(context);
+    // A new message takes this tile's place while the menu is open.
+    final _MessageTile(message: m, :chats, :toast, :onReply) = widget;
+    void remove() => chats.remove(m.channel, m.id);
+    Future<void> copy(String text) async {
+      await Clipboard.setData(ClipboardData(text: text));
+      toast(texts.chatCopied);
+    }
+
+    final text = m.text;
+    final link = _linkAt(at);
+    final image = m.image;
+    final picture = image == null ? null : chats.pictures[image.id];
+    unawaited(
+      showActions(context, at, [
+        if (link != null) ...[
+          menuAction(context, texts.chatOpenLink, () => _openLink(link)),
+          menuAction(context, texts.chatCopyLink, () => copy(link)),
+          const PopupMenuDivider(),
+        ],
+        if (text != null) menuAction(context, texts.chatReply, onReply),
+        if (text != null && text.isNotEmpty)
+          menuAction(context, texts.chatCopyText, () => copy(text)),
+        if (picture != null && canSavePictures)
+          menuAction(
+            context,
+            texts.chatSavePicture,
+            () => _save(picture, m.sentAt, image!.type, toast, texts),
+          ),
+        if (widget.canDelete)
+          menuAction(context, texts.chatDeleteMessage, remove, danger: true),
+      ]),
+    );
+  }
+
+  static Future<void> _save(
+    Uint8List bytes,
+    DateTime sentAt,
+    String type,
+    void Function(String) toast,
+    AppLocalizations texts,
+  ) async {
+    try {
+      final saved = await savePicture(bytes, pictureName(sentAt, type), type);
+      if (saved) toast(texts.chatPictureSaved);
+    } on Exception catch (e) {
+      debugPrint('a chat picture was not saved: $e');
+      toast(texts.chatPictureNotSaved);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -400,7 +505,7 @@ class _MessageTileState extends State<_MessageTile> {
           ),
         )
       else if (m.text!.isNotEmpty)
-        _MessageText(m.text!),
+        _MessageText(m.text!, key: _text),
       if (m.image != null && m.text != null)
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -411,83 +516,146 @@ class _MessageTileState extends State<_MessageTile> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Container(
-        color: _hovered ? palette.fill.withValues(alpha: 0.5) : null,
-        padding: EdgeInsets.fromLTRB(12, widget.continues ? 1 : 8, 8, 1),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 32,
-              child: widget.continues
-                  ? null
-                  : Avatar(name: m.authorName, size: 32, image: widget.avatar),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!widget.continues)
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            m.authorName,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: palette.text,
+      child: MenuArea(
+        onMenu: _menu,
+        leaves: (press) => _text.currentState?.answers(press) ?? false,
+        child: Container(
+          color: _hovered ? palette.fill.withValues(alpha: 0.5) : null,
+          padding: EdgeInsets.fromLTRB(12, widget.continues ? 1 : 8, 8, 1),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 32,
+                child: widget.continues
+                    ? null
+                    : Avatar(
+                        name: m.authorName,
+                        size: 32,
+                        image: widget.avatar,
+                      ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!widget.continues)
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              m.authorName,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: palette.text,
+                              ),
                             ),
                           ),
-                        ),
-                        if (m.author == null) ...[
+                          if (m.author == null) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              texts.chatGuest,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: palette.muted,
+                              ),
+                            ),
+                          ],
                           const SizedBox(width: 6),
                           Text(
-                            texts.chatGuest,
+                            TimeOfDay.fromDateTime(m.sentAt).format(context),
                             style: TextStyle(
                               fontSize: 12,
                               color: palette.muted,
                             ),
                           ),
                         ],
-                        const SizedBox(width: 6),
-                        Text(
-                          TimeOfDay.fromDateTime(m.sentAt).format(context),
-                          style: TextStyle(fontSize: 12, color: palette.muted),
-                        ),
-                      ],
-                    ),
-                  ...body,
-                ],
-              ),
-            ),
-            SizedBox(
-              width: 28,
-              child: widget.canDelete && _hovered
-                  ? IconButton(
-                      tooltip: texts.chatDeleteMessage,
-                      padding: EdgeInsets.zero,
-                      iconSize: 16,
-                      constraints: const BoxConstraints.tightFor(
-                        width: 28,
-                        height: 28,
                       ),
-                      icon: Icon(Icons.delete_outline, color: palette.muted),
-                      onPressed: () => widget.chats.remove(m.channel, m.id),
-                    )
-                  : null,
-            ),
-          ],
+                    ...body,
+                  ],
+                ),
+              ),
+              // Without a mouse there is no pointing at a message: the menu
+              // alone, always in sight.
+              if (isDesktop && widget.canDelete)
+                SizedBox(
+                  width: 28,
+                  child: _hovered
+                      ? _Tool(
+                          icon: Icons.delete_outline,
+                          label: texts.chatDeleteMessage,
+                          onPressed: (_) =>
+                              widget.chats.remove(m.channel, m.id),
+                        )
+                      : null,
+                ),
+              SizedBox(
+                width: 28,
+                child: _hasMenu
+                    ? Focus(
+                        canRequestFocus: false,
+                        skipTraversal: true,
+                        onFocusChange: (reached) =>
+                            setState(() => _reached = reached),
+                        child: Opacity(
+                          opacity: _hovered || _reached
+                              ? 1
+                              : isDesktop
+                              ? 0
+                              : 0.6,
+                          alwaysIncludeSemantics: true,
+                          child: _Tool(
+                            icon: Icons.more_horiz,
+                            label: texts.chatMessageOptions(m.authorName),
+                            onPressed: _menu,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// A small button of a message; [onPressed] gets the point under it.
+class _Tool extends StatelessWidget {
+  const _Tool({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final void Function(Offset under) onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: label,
+    padding: EdgeInsets.zero,
+    iconSize: 16,
+    // No taller than a line of text: messages under one name stay close.
+    constraints: const BoxConstraints.tightFor(width: 28, height: 20),
+    style: IconButton.styleFrom(
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    ),
+    icon: Icon(icon, color: context.palette.muted),
+    onPressed: () {
+      final box = context.findRenderObject()! as RenderBox;
+      onPressed(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
+    },
+  );
+}
+
 /// Plain text with links made clickable, and selectable.
 class _MessageText extends StatefulWidget {
-  const _MessageText(this.text);
+  const _MessageText(this.text, {super.key});
 
   final String text;
 
@@ -496,11 +664,29 @@ class _MessageText extends StatefulWidget {
 }
 
 class _MessageTextState extends State<_MessageText> {
-  static final _link = RegExp(r'https?://[^\s<>"]+');
   final List<TapGestureRecognizer> _taps = [];
+  // Skipped by the Tab key, as SelectableText's own is.
+  final _focus = FocusNode(skipTraversal: true);
+  TextSelection _selection = const TextSelection.collapsed(offset: 0);
+
+  /// Whether the last press may bring up the text's own menu.
+  bool _ownMenu = true;
+
+  /// The right button on selected text belongs to the text; everywhere else
+  /// it opens the message's menu, and the text's stays away.
+  bool answers(PointerDownEvent press) {
+    final box = context.findRenderObject()! as RenderBox;
+    final selected =
+        _focus.hasFocus &&
+        !_selection.isCollapsed &&
+        box.size.contains(box.globalToLocal(press.position));
+    _ownMenu = press.buttons != kSecondaryButton || selected;
+    return selected;
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     for (final tap in _taps) {
       tap.dispose();
     }
@@ -516,14 +702,12 @@ class _MessageTextState extends State<_MessageText> {
     _taps.clear();
     final spans = <TextSpan>[];
     var at = 0;
-    for (final match in _link.allMatches(widget.text)) {
+    for (final match in _links.allMatches(widget.text)) {
       if (match.start > at) {
         spans.add(TextSpan(text: widget.text.substring(at, match.start)));
       }
       final url = match.group(0)!;
-      final tap = TapGestureRecognizer()
-        ..onTap = () =>
-            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      final tap = TapGestureRecognizer()..onTap = () => _openLink(url);
       _taps.add(tap);
       spans.add(
         TextSpan(
@@ -546,6 +730,11 @@ class _MessageTextState extends State<_MessageText> {
         style: TextStyle(color: palette.text, height: 1.35),
         children: spans,
       ),
+      focusNode: _focus,
+      onSelectionChanged: (selection, _) => _selection = selection,
+      contextMenuBuilder: (context, text) => _ownMenu
+          ? AdaptiveTextSelectionToolbar.editableText(editableTextState: text)
+          : const SizedBox.shrink(),
     );
   }
 }

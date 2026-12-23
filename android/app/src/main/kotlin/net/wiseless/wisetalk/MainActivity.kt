@@ -1,6 +1,7 @@
 package net.wiseless.wisetalk
 
 import android.app.PictureInPictureParams
+import android.content.ContentValues
 import android.content.Context
 import android.content.res.Configuration
 import android.media.AudioAttributes
@@ -9,11 +10,14 @@ import android.media.AudioTrack
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Log
 import android.util.Rational
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.IOException
 
 class MainActivity : FlutterActivity() {
     // The process's engine, which may already run for Stay Connected.
@@ -117,6 +121,42 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // lib/data/pictures.dart
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "net.wiseless.wisetalk/pictures")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "save" -> try {
+                        savePicture(
+                            call.argument<ByteArray>("bytes")!!,
+                            call.argument<String>("name")!!,
+                            call.argument<String>("type")!!,
+                        )
+                        result.success(null)
+                    } catch (e: Exception) {
+                        Log.w("Pictures", "a picture was not saved: $e")
+                        result.error("save", e.message, null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Into the gallery's Wisetalk album; an app's own pictures need no permission. */
+    private fun savePicture(bytes: ByteArray, name: String, type: String) {
+        val about = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, type)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Wisetalk")
+        }
+        val place = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, about)
+            ?: throw IOException("the gallery took no picture")
+        try {
+            val file = contentResolver.openOutputStream(place) ?: throw IOException("no file to write to")
+            file.use { it.write(bytes) }
+        } catch (e: Exception) {
+            contentResolver.delete(place, null, null)
+            throw e
+        }
     }
 
     /**

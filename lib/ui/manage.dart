@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import '../src/rust/api/text.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'menus.dart';
 import 'settings_sheet.dart';
 
 /// Where the menus act, and how they tell the person what happened.
@@ -70,38 +71,10 @@ class Manager {
 
   // --- Menus ---------------------------------------------------------------
 
-  Future<void> _menu(
-    BuildContext context,
-    Offset at,
-    List<PopupMenuEntry<VoidCallback>> items,
-  ) async {
-    final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
-    final action = await showMenu<VoidCallback>(
-      context: context,
-      position: RelativeRect.fromRect(
-        at & const Size(1, 1),
-        Offset.zero & overlay.size,
-      ),
-      items: items,
-    );
-    action?.call();
-  }
-
   PopupMenuEntry<VoidCallback> _header(String title, [String? detail]) =>
       _HeaderEntry(title: title, detail: detail);
 
-  PopupMenuEntry<VoidCallback> _item(
-    BuildContext context,
-    String label,
-    VoidCallback action, {
-    bool danger = false,
-  }) => PopupMenuItem(
-    value: action,
-    child: Text(
-      label,
-      style: danger ? TextStyle(color: context.palette.error) : null,
-    ),
-  );
+  final _item = menuAction;
 
   /// Someone in a channel: how loud they are for me, and what moderators
   /// and admins may do to them.
@@ -233,7 +206,7 @@ class Manager {
       const PopupMenuDivider(),
       _header(texts.manageDeviceKey, fingerprint(publicKey: person.publicKey)),
     ];
-    await _menu(context, at, items);
+    await showActions(context, at, items);
   }
 
   /// Makes [account] the owner of a channel or a space, or takes that away;
@@ -261,7 +234,7 @@ class Manager {
     final audio = channel.audio;
     final kbps = audio.bitrate ~/ 1000;
     final texts = AppLocalizations.of(context);
-    await _menu(context, at, [
+    await showActions(context, at, [
       _header(
         channel.name,
         audio.stereo
@@ -279,6 +252,7 @@ class Manager {
           texts.channelOpenChat,
           () => unawaited(chats.show(channel.id)),
         ),
+      _item(context, texts.channelCopyLink, () => copyLink(channel)),
       if (view.can('MANAGE'))
         _item(
           context,
@@ -295,7 +269,7 @@ class Manager {
   Future<void> spaceMenu(BuildContext context, Offset at, Space space) async {
     if (!gateway.managesSpace(space)) return;
     final texts = AppLocalizations.of(context);
-    await _menu(context, at, [
+    await showActions(context, at, [
       _header(space.name),
       _item(
         context,
@@ -457,7 +431,18 @@ class Manager {
     await _save(items);
   }
 
-  // --- Inviting ------------------------------------------------------------
+  // --- Links ---------------------------------------------------------------
+
+  /// Copies the channel's address for good, which lets in only those who may
+  /// enter anyway.
+  Future<void> copyLink(Channel channel) async {
+    final url = serverUrl(
+      gateway.session.server.origin,
+      '/channel/${channel.id}',
+    );
+    await Clipboard.setData(ClipboardData(text: url.toString()));
+    toast(_texts.channelLinkCopied(channel.name));
+  }
 
   /// Copies a link to [view]. Restricted channels get a one-time key from
   /// those who may moderate them.

@@ -26,7 +26,7 @@ Uri? parseServerAddress(String raw) {
 /// What comes before the server's own routes in a pasted link.
 List<String> _basePath(List<String> segments) {
   final path = segments.where((s) => s.isNotEmpty).toList();
-  final route = path.lastIndexWhere({'api', 'invite', 'admin'}.contains);
+  final route = path.lastIndexWhere({'api', 'invite', 'channel', 'admin'}.contains);
   return route < 0 ? path : path.sublist(0, route);
 }
 

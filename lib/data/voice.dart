@@ -316,8 +316,13 @@ class Voice extends ChangeNotifier {
   /// `join_voice` for the way back is sent and not answered yet.
   bool _asked = false;
 
-  /// The microphone was off before the drop: it stays off after.
+  /// The microphone was off before the drop, or a link brought us in: it
+  /// stays off once we're there.
   bool _stayMuted = false;
+
+  /// How [channel] was asked for, to ask the same way again: with the
+  /// microphone off, with an invitation's key.
+  ({bool muted, String? invite}) _entry = (muted: false, invite: null);
 
   /// Android takes the camera from an app out of sight: the call service
   /// has no camera type, and a camera on behind a dark screen shows nobody
@@ -344,24 +349,40 @@ class Voice extends ChangeNotifier {
   DateTime? _connectedAt;
   Timer? _retry;
 
-  void join(String id, {bool takeOver = false}) {
+  void join(
+    String id, {
+    bool takeOver = false,
+    bool muted = false,
+    String? invite,
+  }) {
     if (channel == id) return;
     leave();
+    _entry = (muted: muted, invite: invite);
+    _stayMuted = muted;
     _retries = 0;
     channel = id;
     state = VoiceState.joining;
     error = null;
     elsewhere = null;
-    gateway.send('join_voice', {
-      'channel': id,
-      if (takeOver) 'take_over': true,
-    });
+    _askForSeat(takeOver: takeOver);
     notifyListeners();
   }
 
+  void _askForSeat({bool takeOver = false}) => gateway.send('join_voice', {
+    'channel': channel,
+    'invite': ?_entry.invite,
+    if (takeOver) 'take_over': true,
+  });
+
   void takeOver() {
     final asked = elsewhere;
-    if (asked != null) join(asked.$1, takeOver: true);
+    if (asked == null) return;
+    join(
+      asked.$1,
+      takeOver: true,
+      muted: _entry.muted,
+      invite: _entry.invite,
+    );
   }
 
   void leave() {
@@ -386,7 +407,7 @@ class Voice extends ChangeNotifier {
   void _suspend() {
     final id = channel;
     if (id == null) return;
-    final wasMuted = muted;
+    final wasMuted = muted || _stayMuted;
     _reset(keepService: true);
     channel = id;
     state = VoiceState.joining;
@@ -397,11 +418,10 @@ class Voice extends ChangeNotifier {
 
   /// Asks for the seat again, once the gateway can carry the request.
   void _comeBackIn() {
-    final id = channel;
-    if (!_returning || _asked || id == null) return;
+    if (!_returning || _asked || channel == null) return;
     if (gateway.status != GatewayStatus.ready || _room != null) return;
     _asked = true;
-    gateway.send('join_voice', {'channel': id});
+    _askForSeat();
   }
 
   /// The room fell apart while the gateway held, or never came together
@@ -1264,7 +1284,7 @@ class Voice extends ChangeNotifier {
           if (_returning && asked['elsewhere'] == channel) {
             // Our own seat from before the drop, most likely, which the
             // server hasn't noticed is gone yet.
-            gateway.send('join_voice', {'channel': channel, 'take_over': true});
+            _askForSeat(takeOver: true);
             return;
           }
           final here = asked['channel'] as String;

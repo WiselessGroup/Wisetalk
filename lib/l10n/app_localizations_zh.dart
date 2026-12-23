@@ -173,6 +173,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatDeleteMessage => 'Delete Message';
 
   @override
+  String chatMessageOptions(String name) {
+    return 'Options for the message from $name';
+  }
+
+  @override
+  String get chatReply => 'Reply';
+
+  @override
+  String get chatCopyText => 'Copy Text';
+
+  @override
+  String get chatOpenLink => 'Open Link';
+
+  @override
+  String get chatCopyLink => 'Copy Link';
+
+  @override
+  String get chatCopied => 'Copied.';
+
+  @override
+  String get chatPictureQuoted => 'a picture';
+
+  @override
+  String get chatSavePicture => 'Save Picture';
+
+  @override
+  String get chatPictureSaved => 'Picture saved.';
+
+  @override
+  String get chatPictureNotSaved => 'The picture could not be saved.';
+
+  @override
   String get chatPictures => 'Pictures';
 
   @override
@@ -496,6 +528,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get channelOpenSettings => 'Channel Settings…';
 
   @override
+  String get channelCopyLink => 'Copy Channel Link';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return 'Link to $channel copied.';
+  }
+
+  @override
+  String get channelNotOpen => 'That channel is not open to you.';
+
+  @override
   String get inviteCopyLink => 'Copy Invite Link';
 
   @override
@@ -515,6 +558,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get inviteCannotCreate => 'Cannot create an invite.';
+
+  @override
+  String get inviteJoining => 'Joining with your invite, microphone off.';
+
+  @override
+  String inviteJoined(String channel) {
+    return 'You joined $channel with your microphone off.';
+  }
 
   @override
   String get spaceNewChannel => 'New Channel in Space…';
@@ -1865,6 +1916,38 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get chatDeleteMessage => '刪除訊息';
 
   @override
+  String chatMessageOptions(String name) {
+    return '$name 訊息的選項';
+  }
+
+  @override
+  String get chatReply => '回覆';
+
+  @override
+  String get chatCopyText => '複製文字';
+
+  @override
+  String get chatOpenLink => '開啟連結';
+
+  @override
+  String get chatCopyLink => '複製連結';
+
+  @override
+  String get chatCopied => '已複製。';
+
+  @override
+  String get chatPictureQuoted => '一張圖片';
+
+  @override
+  String get chatSavePicture => '儲存圖片';
+
+  @override
+  String get chatPictureSaved => '圖片已儲存。';
+
+  @override
+  String get chatPictureNotSaved => '無法儲存圖片。';
+
+  @override
   String get chatPictures => '圖片';
 
   @override
@@ -2173,6 +2256,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get channelOpenSettings => '頻道設定…';
 
   @override
+  String get channelCopyLink => '複製頻道連結';
+
+  @override
+  String channelLinkCopied(String channel) {
+    return '已複製 $channel 的連結。';
+  }
+
+  @override
+  String get channelNotOpen => '你無法進入這個頻道。';
+
+  @override
   String get inviteCopyLink => '複製邀請連結';
 
   @override
@@ -2192,6 +2286,14 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get inviteCannotCreate => '無法建立邀請。';
+
+  @override
+  String get inviteJoining => '正在使用邀請加入，麥克風已關閉。';
+
+  @override
+  String inviteJoined(String channel) {
+    return '你已加入 $channel，麥克風為關閉狀態。';
+  }
 
   @override
   String get spaceNewChannel => '在空間中新增頻道…';
