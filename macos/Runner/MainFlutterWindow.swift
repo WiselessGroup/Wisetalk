@@ -12,9 +12,27 @@ class MainFlutterWindow: NSWindow {
   /// Where the window was before it became the small one.
   private var dockedFrame: NSRect?
 
+  /// What waits for the window to come out of full screen, which is animated.
+  private var afterFullScreen: (() -> Void)?
+
+  private func leaveFullScreen(then action: @escaping () -> Void) {
+    let leaving = afterFullScreen != nil
+    afterFullScreen = action
+    if !leaving { toggleFullScreen(nil) }
+  }
+
+  @objc private func runAfterFullScreen(_ notification: Notification) {
+    let action = afterFullScreen
+    afterFullScreen = nil
+    action?()
+  }
+
   /// A small window over the others for a shared screen, or back (WLK-65).
   private func setFloating(_ on: Bool) {
-    if on == (dockedFrame != nil) { return }
+    if on == (dockedFrame != nil) {
+      if !on { afterFullScreen = nil }
+      return
+    }
     if !on {
       level = .normal
       setFrame(dockedFrame!, display: true)
@@ -22,16 +40,7 @@ class MainFlutterWindow: NSWindow {
       return
     }
     if styleMask.contains(.fullScreen) {
-      var observer: NSObjectProtocol?
-      observer = NotificationCenter.default.addObserver(
-        forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main
-      ) { [weak self] _ in
-        if let observer = observer {
-          NotificationCenter.default.removeObserver(observer)
-        }
-        self?.setFloating(true)
-      }
-      toggleFullScreen(nil)
+      leaveFullScreen { [weak self] in self?.setFloating(true) }
       return
     }
     dockedFrame = frame
@@ -48,7 +57,7 @@ class MainFlutterWindow: NSWindow {
   override func close() {
     if keepRunning && styleMask.contains(.fullScreen) {
       // Hidden, its space would stay behind, black.
-      toggleFullScreen(nil)
+      leaveFullScreen { [weak self] in self?.orderOut(nil) }
     } else if keepRunning {
       orderOut(nil)
     } else {
@@ -71,6 +80,10 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(runAfterFullScreen),
+      name: NSWindow.didExitFullScreenNotification, object: self)
+
     // net.wiseless.wisetalk/window: "present", "fullScreen" on or off for a
     // video, "floating" on or off for the small window, and "keepRunning" on
     // or off for closing (lib/data/app_window.dart).
@@ -91,6 +104,7 @@ class MainFlutterWindow: NSWindow {
         window.keepRunning = on
       case "present":
         NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
       default:
         return result(FlutterMethodNotImplemented)
