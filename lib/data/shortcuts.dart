@@ -134,6 +134,20 @@ class KeyCombo {
     ].join('+');
   }
 
+  /// How the GlobalShortcuts portal takes a suggestion: `CTRL+SHIFT+m`, the
+  /// key by its xkb name (the freedesktop shortcuts specification).
+  String? get portalTrigger {
+    final name = _keysyms[key.usbHidUsage];
+    if (name == null) return null;
+    return [
+      if (control) 'CTRL',
+      if (alt) 'ALT',
+      if (shift) 'SHIFT',
+      if (meta) 'LOGO',
+      name,
+    ].join('+');
+  }
+
   /// Whether [keyboard] holds exactly these modifiers.
   bool heldIn(HardwareKeyboard keyboard) =>
       keyboard.isControlPressed == control &&
@@ -257,6 +271,52 @@ final Map<int, String> _keyNames = {
   for (var i = 0; i < 9; i++) 0x00070059 + i: 'Num ${i + 1}',
   0x00070062: 'Num 0',
   0x00070063: 'Num .',
+  for (var i = 0; i < 12; i++) 0x00070068 + i: 'F${i + 13}',
+};
+
+/// The same keys as xkb names them.
+final Map<int, String> _keysyms = {
+  for (var i = 0; i < 26; i++) 0x00070004 + i: String.fromCharCode(97 + i),
+  for (var i = 0; i < 9; i++) 0x0007001e + i: '${i + 1}',
+  0x00070027: '0',
+  0x00070028: 'Return',
+  0x00070029: 'Escape',
+  0x0007002a: 'BackSpace',
+  0x0007002b: 'Tab',
+  0x0007002c: 'space',
+  0x0007002d: 'minus',
+  0x0007002e: 'equal',
+  0x0007002f: 'bracketleft',
+  0x00070030: 'bracketright',
+  0x00070031: 'backslash',
+  0x00070033: 'semicolon',
+  0x00070034: 'apostrophe',
+  0x00070035: 'grave',
+  0x00070036: 'comma',
+  0x00070037: 'period',
+  0x00070038: 'slash',
+  for (var i = 0; i < 12; i++) 0x0007003a + i: 'F${i + 1}',
+  0x00070046: 'Print',
+  0x00070047: 'Scroll_Lock',
+  0x00070048: 'Pause',
+  0x00070049: 'Insert',
+  0x0007004a: 'Home',
+  0x0007004b: 'Prior',
+  0x0007004c: 'Delete',
+  0x0007004d: 'End',
+  0x0007004e: 'Next',
+  0x0007004f: 'Right',
+  0x00070050: 'Left',
+  0x00070051: 'Down',
+  0x00070052: 'Up',
+  0x00070054: 'KP_Divide',
+  0x00070055: 'KP_Multiply',
+  0x00070056: 'KP_Subtract',
+  0x00070057: 'KP_Add',
+  0x00070058: 'KP_Enter',
+  for (var i = 0; i < 9; i++) 0x00070059 + i: 'KP_${i + 1}',
+  0x00070062: 'KP_0',
+  0x00070063: 'KP_Decimal',
   for (var i = 0; i < 12; i++) 0x00070068 + i: 'F${i + 13}',
 };
 

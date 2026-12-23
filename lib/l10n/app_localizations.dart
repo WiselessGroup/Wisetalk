@@ -1563,6 +1563,30 @@ abstract class AppLocalizations {
   /// **'{keys} is already {action}.'**
   String settingsShortcutTaken(String keys, String action);
 
+  /// Header, Linux on Wayland: shortcuts the desktop delivers whatever app is in front.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcuts in Any App'**
+  String get settingsSystemShortcuts;
+
+  /// No description provided for @settingsSystemShortcutsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'In a call they work whatever app is in front. Your system assigns the keys and keeps them in its own settings.'**
+  String get settingsSystemShortcutsHint;
+
+  /// Opens the desktop's own dialog that binds keys to the call's actions.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Up…'**
+  String get settingsSystemShortcutsSetUp;
+
+  /// No description provided for @settingsSystemShortcutsChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change in System Settings…'**
+  String get settingsSystemShortcutsChange;
+
   /// A keyboard shortcut action.
   ///
   /// In en, this message translates to:

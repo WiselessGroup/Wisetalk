@@ -52,6 +52,10 @@ class Preferences extends ChangeNotifier {
   /// none at all. See [shortcut].
   Map<CallAction, KeyCombo?> shortcutChanges = {};
 
+  /// Wayland: the actions the person let the desktop bind to keys; which
+  /// keys, only the desktop knows (lib/data/portal_shortcuts.dart).
+  Set<CallAction> portalShortcuts = {};
+
   /// System notifications while Wisetalk is in the background.
   bool notifyMessages = true;
   bool notifySummons = true;
@@ -140,6 +144,10 @@ class Preferences extends ChangeNotifier {
               ? null
               : KeyCombo.parse(value as String),
       };
+      portalShortcuts = {
+        for (final name in json['portal_shortcuts'] as List<dynamic>? ?? [])
+          ?CallAction.values.asNameMap()[name],
+      };
       crashReports = json['crash_reports'] as bool? ?? false;
       showPingAndLoss = json['show_ping_and_loss'] as bool? ?? false;
       notifyMessages = json['notify_messages'] as bool? ?? true;
@@ -183,6 +191,7 @@ class Preferences extends ChangeNotifier {
             for (final MapEntry(:key, :value) in shortcutChanges.entries)
               key.name: value?.toString(),
           },
+          'portal_shortcuts': [for (final a in portalShortcuts) a.name],
           'crash_reports': crashReports,
           'show_ping_and_loss': showPingAndLoss,
           'notify_messages': notifyMessages,

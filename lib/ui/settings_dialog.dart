@@ -19,6 +19,7 @@ import '../data/gateway.dart';
 import '../data/global_shortcuts.dart';
 import '../data/input_filters.dart';
 import '../data/language.dart';
+import '../data/portal_shortcuts.dart';
 import '../data/preferences.dart';
 import '../data/shortcuts.dart';
 import '../data/stay_connected.dart';
@@ -330,6 +331,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ],
         ),
         if (hasShortcuts) _ShortcutsGroup(preferences: _prefs),
+        if (portalShortcuts case final portal?)
+          _PortalShortcutsGroup(portal: portal, preferences: _prefs),
         if (_account && _allowSummons != null)
           SettingsGroup(
             header: texts.summonsHeader,
@@ -504,6 +507,70 @@ class _ShortcutsGroupState extends State<_ShortcutsGroup> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Wayland: the shortcuts that work from any app, with the keys the desktop
+/// gave them. Its own dialog picks them, not a row here.
+class _PortalShortcutsGroup extends StatefulWidget {
+  const _PortalShortcutsGroup({
+    required this.portal,
+    required this.preferences,
+  });
+
+  final PortalShortcuts portal;
+  final Preferences preferences;
+
+  @override
+  State<_PortalShortcutsGroup> createState() => _PortalShortcutsGroupState();
+}
+
+class _PortalShortcutsGroupState extends State<_PortalShortcutsGroup> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(widget.portal.prepare());
+    // Bound while Settings show: the desktop tells keys only then.
+    unawaited(widget.portal.hold(this, widget.preferences));
+  }
+
+  @override
+  void dispose() {
+    unawaited(widget.portal.release(this));
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final portal = widget.portal;
+    return ListenableBuilder(
+      listenable: portal,
+      builder: (context, _) {
+        if (!portal.available) return const SizedBox.shrink();
+        return SettingsGroup(
+          header: texts.settingsSystemShortcuts,
+          footer: texts.settingsSystemShortcutsHint,
+          children: [
+            for (final MapEntry(:key, :value) in portal.keys.entries)
+              SettingsRow(
+                label: key.label(texts),
+                value: value.isEmpty ? texts.settingsShortcutNone : value,
+              ),
+            if (portal.keys.isEmpty)
+              ButtonRow(
+                label: texts.settingsSystemShortcutsSetUp,
+                onTap: () => portal.choose(this, widget.preferences),
+              )
+            else if (portal.canConfigure)
+              ButtonRow(
+                label: texts.settingsSystemShortcutsChange,
+                onTap: portal.configure,
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -876,6 +876,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Shortcuts in Any App';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'In a call they work whatever app is in front. Your system assigns the keys and keeps them in its own settings.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Set Up…';
+
+  @override
+  String get settingsSystemShortcutsChange => 'Change in System Settings…';
+
+  @override
   String get shortcutToggleMute => 'Microphone On or Off';
 
   @override
@@ -2500,6 +2513,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String settingsShortcutTaken(String keys, String action) {
     return '$keys 已用於「$action」。';
   }
+
+  @override
+  String get settingsSystemShortcuts => '在任何 App 中的快捷鍵';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      '通話中，無論哪個 App 在前景都能使用。按鍵由系統指派，並保存在系統設定中。';
+
+  @override
+  String get settingsSystemShortcutsSetUp => '設定…';
+
+  @override
+  String get settingsSystemShortcutsChange => '在系統設定中更改…';
 
   @override
   String get shortcutToggleMute => '開啟或關閉麥克風';

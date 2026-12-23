@@ -886,6 +886,20 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Atajos en cualquier app';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'En una llamada funcionan sea cual sea la app en primer plano. El sistema asigna las teclas y las guarda en sus ajustes.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Configurar…';
+
+  @override
+  String get settingsSystemShortcutsChange =>
+      'Cambiar en los ajustes del sistema…';
+
+  @override
   String get shortcutToggleMute => 'Activar o silenciar micrófono';
 
   @override

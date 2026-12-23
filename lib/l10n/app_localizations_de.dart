@@ -885,6 +885,20 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Kürzel in jeder App';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'Im Anruf funktionieren sie, egal welche App vorne ist. Dein System vergibt die Tasten und verwaltet sie in seinen Einstellungen.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Einrichten…';
+
+  @override
+  String get settingsSystemShortcutsChange =>
+      'In den Systemeinstellungen ändern…';
+
+  @override
   String get shortcutToggleMute => 'Mikrofon an oder aus';
 
   @override

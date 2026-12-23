@@ -64,7 +64,7 @@ Then type your server's address and sign in through your browser, or as a guest 
 - Several servers one click apart. `wisetalk://` links from a server's page add one or open it.
 - Away, which turns your microphone and everyone's sound off with one click. Others see a crossed-out headphone, and a sleepy owl hoots.
 - Connection bars with ping and loss, so you can tell whose network it is.
-- Ctrl+Shift+M and Ctrl+Shift+A (⌘ on a Mac) while the window is in front, and global hotkeys on Windows, macOS and X11.
+- Ctrl+Shift+M and Ctrl+Shift+A (⌘ on a Mac) while the window is in front, and global hotkeys on Windows, macOS and Linux (on Wayland, where the desktop has the GlobalShortcuts portal).
 - Guest passports: a guest the server knows and never kicked isn't held back by the limits of a shared address.
 - Moderation and everyday admin: mutes, kicks, bans, owners, channel and space settings, creating and reordering. Whitelists, per-role permissions and setting channel icons stay in the web client, which gets every admin feature first.
 - Settings for devices, voice processing, sounds, summons and notifications. Phones get a one-column layout and full-screen sheets.

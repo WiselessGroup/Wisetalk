@@ -850,6 +850,19 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'どのアプリでも使えるショートカット';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      '通話中はどのアプリが前面にあっても使えます。キーはシステムが割り当て、システムの設定で管理します。';
+
+  @override
+  String get settingsSystemShortcutsSetUp => '設定…';
+
+  @override
+  String get settingsSystemShortcutsChange => 'システム設定で変更…';
+
+  @override
   String get shortcutToggleMute => 'マイクのオン／オフ';
 
   @override

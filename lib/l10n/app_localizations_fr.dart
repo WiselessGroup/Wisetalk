@@ -884,6 +884,20 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Raccourcis dans toutes les apps';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'Pendant un appel, ils marchent quelle que soit l’app au premier plan. Votre système attribue les touches et les garde dans ses réglages.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Configurer…';
+
+  @override
+  String get settingsSystemShortcutsChange =>
+      'Modifier dans les réglages du système…';
+
+  @override
   String get shortcutToggleMute => 'Activer ou couper le micro';
 
   @override

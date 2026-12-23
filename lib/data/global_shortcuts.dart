@@ -1,14 +1,15 @@
 // Shortcuts that work while another app is in front (WLK-30, ADR-0027):
 // the same bindings as in the window, registered through the Rust bridge
 // only while in a call, so Ctrl+Shift+A stays the browser's the rest of the
-// time. Wayland gives apps no such thing (WLK-31); there the window's own
-// shortcuts are all there is.
+// time. Wayland gives apps no such thing; there the desktop holds the keys,
+// once the person set them up in Settings (portal_shortcuts.dart).
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
 import '../src/rust/api/hotkeys.dart';
+import 'portal_shortcuts.dart';
 import 'preferences.dart';
 import 'shortcuts.dart';
 import 'voice.dart';
@@ -39,6 +40,13 @@ List<GlobalHotkey> wantedHotkeys({
 
 class GlobalShortcuts {
   GlobalShortcuts(this.voice, this.preferences) {
+    if (portalShortcuts case final portal?) {
+      _portalEvents = portal.pressed.listen(
+        (action) => unawaited(voice.perform(action)),
+      );
+      voice.addListener(_followCall);
+      return;
+    }
     if (!globalShortcutsAvailable) return;
     _events = watchGlobalHotkeys().listen(_pressed);
     voice.addListener(_update);
@@ -50,6 +58,19 @@ class GlobalShortcuts {
 
   StreamSubscription<String>? _events;
   List<GlobalHotkey> _registered = const [];
+  StreamSubscription<CallAction>? _portalEvents;
+  bool _held = false;
+
+  void _followCall() {
+    final inCall = voice.state == VoiceState.connected;
+    if (inCall == _held) return;
+    _held = inCall;
+    unawaited(
+      inCall
+          ? portalShortcuts!.hold(this, preferences)
+          : portalShortcuts!.release(this),
+    );
+  }
 
   void _update() {
     final wanted = wantedHotkeys(
@@ -77,6 +98,12 @@ class GlobalShortcuts {
   }
 
   void dispose() {
+    if (portalShortcuts case final portal?) {
+      voice.removeListener(_followCall);
+      unawaited(_portalEvents?.cancel());
+      if (_held) unawaited(portal.release(this));
+      return;
+    }
     if (!globalShortcutsAvailable) return;
     voice.removeListener(_update);
     preferences.removeListener(_update);

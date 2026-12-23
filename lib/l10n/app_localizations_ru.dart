@@ -880,6 +880,19 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Сочетания в любом приложении';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'Во время звонка они работают, какое бы приложение ни было впереди. Клавиши назначает система, и хранятся они в её настройках.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Настроить…';
+
+  @override
+  String get settingsSystemShortcutsChange => 'Изменить в настройках системы…';
+
+  @override
   String get shortcutToggleMute => 'Включить или выключить микрофон';
 
   @override

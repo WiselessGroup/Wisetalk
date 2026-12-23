@@ -12,6 +12,10 @@ GitHub.
   already. Without it Wisetalk shares one whole screen, as before.
 - Linux: stopping a share from the desktop's own button, or closing the
   shared window, ends it in the call too.
+- Linux on Wayland: shortcuts for the microphone and Away can work from any
+  app during a call. Set them up in Settings, Shortcuts in Any App; your
+  desktop asks which keys to give them. Needs GNOME 48 or KDE Plasma 5.27,
+  or newer.
 
 ## 0.10.0
 

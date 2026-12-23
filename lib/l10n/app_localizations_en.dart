@@ -876,6 +876,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get settingsSystemShortcuts => 'Shortcuts in Any App';
+
+  @override
+  String get settingsSystemShortcutsHint =>
+      'In a call they work whatever app is in front. Your system assigns the keys and keeps them in its own settings.';
+
+  @override
+  String get settingsSystemShortcutsSetUp => 'Set Up…';
+
+  @override
+  String get settingsSystemShortcutsChange => 'Change in System Settings…';
+
+  @override
   String get shortcutToggleMute => 'Microphone On or Off';
 
   @override
