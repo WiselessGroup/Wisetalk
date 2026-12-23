@@ -121,10 +121,15 @@ void FlutterWindow::SetFloating(bool on) {
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     // The share may end while the window is hidden or minimized: it keeps
     // its old place and stays out of sight.
+    const bool maximized = docked_placement_.showCmd == SW_SHOWMAXIMIZED;
     if (!IsWindowVisible(hwnd)) {
       docked_placement_.showCmd = SW_HIDE;
+      maximize_when_shown_ = maximized;
     } else if (IsIconic(hwnd)) {
       docked_placement_.showCmd = SW_SHOWMINNOACTIVE;
+      if (maximized) {
+        docked_placement_.flags |= WPF_RESTORETOMAXIMIZED;
+      }
     } else if (docked_placement_.showCmd == SW_SHOWNORMAL) {
       docked_placement_.showCmd = SW_SHOWNOACTIVATE;
     }
@@ -159,6 +164,11 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_CLOSE && keep_running_) {
     ShowWindow(hwnd, SW_HIDE);
     return 0;
+  }
+
+  if (message == WM_SHOWWINDOW && wparam && maximize_when_shown_) {
+    maximize_when_shown_ = false;
+    PostMessage(hwnd, WM_SYSCOMMAND, SC_MAXIMIZE, 0);
   }
 
   // Give Flutter, including plugins, an opportunity to handle window messages.

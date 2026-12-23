@@ -46,6 +46,8 @@ class FlutterWindow : public Win32Window {
 
   bool floating_ = false;
   WINDOWPLACEMENT docked_placement_{sizeof(WINDOWPLACEMENT)};
+  // It was maximized before, and hidden when it stopped being the small one.
+  bool maximize_when_shown_ = false;
 
   // Shows the window, hidden or minimized, and brings it forward.
   void Present();
