@@ -12,6 +12,9 @@ GitHub.
   already. Without it Wisetalk shares one whole screen, as before.
 - Linux: stopping a share from the desktop's own button, or closing the
   shared window, ends it in the call too.
+- macOS 13 and newer: a screen share can carry its sound, without the call in
+  it. A shared window brings its own app's sound, a screen everything you
+  hear.
 - Closing the window on the desktop no longer hangs up: Wisetalk stays in
   the tray (the menu bar on a Mac) with the call and notifications going on.
   Quit from the icon's menu or from Settings, where this can be turned off.

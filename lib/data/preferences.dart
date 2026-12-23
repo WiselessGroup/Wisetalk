@@ -74,7 +74,7 @@ class Preferences extends ChangeNotifier {
   /// second while the window shows. Off: the icon alone costs nothing.
   bool showPingAndLoss = false;
 
-  /// Share the sound with a screen or window, where the app can (Windows).
+  /// Share the sound with a screen or window, where the app can.
   bool screenSound = true;
 
   /// What the last screen share was tuned for: a ScreenQuality by name.

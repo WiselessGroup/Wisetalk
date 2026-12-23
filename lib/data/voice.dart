@@ -144,10 +144,22 @@ enum ScreenQuality {
 /// Wisetalk, so the call's voices stay out. On Android ScreenSound.kt
 /// records everything the phone plays but Wisetalk. On Linux libwebrtc
 /// records the speakers, the call included, so the Rust side mixes every
-/// other app's sound and hands the plugin that instead (screen_sound.rs);
-/// on macOS it records nothing (WLK-3).
+/// other app's sound and hands the plugin that instead (screen_sound.rs).
+/// On macOS it records nothing, and ScreenSound.swift does what ScreenSound.kt
+/// does: the shared window's app, or everything but Wisetalk.
 bool get screenSoundAvailable =>
-    Platform.isWindows || Platform.isAndroid || Platform.isLinux;
+    Platform.isWindows ||
+    Platform.isAndroid ||
+    Platform.isLinux ||
+    (Platform.isMacOS && recordsMacSound(Platform.operatingSystemVersion));
+
+/// Whether this macOS lets an app record the others' sound: 13 and newer do.
+/// [version] as Dart tells it, `Version 14.5 (Build 23F79)`.
+@visibleForTesting
+bool recordsMacSound(String version) {
+  final major = RegExp(r'\d+').firstMatch(version)?.group(0);
+  return major != null && int.parse(major) >= 13;
+}
 
 /// Screen sound is music and films more than speech: no pauses in the quiet
 /// parts (DTX), a music bitrate. Mono: LiveKit's Flutter SDK publishes no
@@ -227,10 +239,10 @@ class Voice extends ChangeNotifier {
   final _audio = StereoAudio();
   final _service = CallService();
 
-  /// Android: the screen's sound, mixed into what the microphone records
-  /// (see [_phoneSoundFollows]); whether it runs.
-  final _phoneSound = ScreenSound();
-  bool _phoneSoundOn = false;
+  /// Android and macOS: the screen's sound, mixed into what the microphone
+  /// records (see [_mixedSoundFollows]); whether it runs.
+  final _mixedSound = ScreenSound();
+  bool _mixedSoundOn = false;
 
   /// Wayland: what the person picked in the system's dialog.
   late final _portal = PortalScreen(
@@ -717,25 +729,25 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  /// Turns the microphone off; a screen's sound from the phone goes on
+  /// Turns the microphone off; a screen's sound mixed into it goes on
   /// alone.
   Future<void> _microphoneOff() async {
     muted = true;
     // Silent at once, before the track goes.
-    if (_phoneSoundOn) await _phoneSound.microphone(on: false);
+    if (_mixedSoundOn) await _mixedSound.microphone(on: false);
     await _unpublish(lk.TrackSource.microphone);
-    await _phoneSoundFollows();
+    await _mixedSoundFollows();
   }
 
-  /// Android, sharing with sound: every audio track there carries what the
-  /// microphone records, the screen's sound mixed in (ScreenSound.kt). With
+  /// Android and macOS, sharing with sound: every audio track there carries
+  /// what the microphone records, the screen's sound mixed in. With
   /// the microphone on the sound rides on its track. With it off the voice
   /// is silenced and the sound goes on a track of its own, published as the
   /// screen's, so the others see the microphone off and still hear it.
-  Future<void> _phoneSoundFollows() async {
+  Future<void> _mixedSoundFollows() async {
     final local = _room?.localParticipant;
-    if (!_phoneSoundOn || local == null) return;
-    await _phoneSound.microphone(on: !muted);
+    if (!_mixedSoundOn || local == null) return;
+    await _mixedSound.microphone(on: !muted);
     final alone = local.getTrackPublicationBySource(
       lk.TrackSource.screenShareAudio,
     );
@@ -762,11 +774,11 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  /// Android: the screen's sound ends with the screen share.
-  Future<void> _stopPhoneSound() async {
-    if (!_phoneSoundOn) return;
-    _phoneSoundOn = false;
-    await _phoneSound.stop();
+  /// The mixed-in sound ends with the screen share.
+  Future<void> _stopMixedSound() async {
+    if (!_mixedSoundOn) return;
+    _mixedSoundOn = false;
+    await _mixedSound.stop();
     await _unpublish(lk.TrackSource.screenShareAudio);
   }
 
@@ -811,7 +823,7 @@ class Voice extends ChangeNotifier {
           await video.stop();
           rethrow;
         }
-        if (sound && Platform.isAndroid) await _startPhoneSound(local);
+        if (sound) await _startMixedSound(local, source);
       }
     } catch (e) {
       // Cancelling the system's share dialog lands here too.
@@ -851,7 +863,7 @@ class Voice extends ChangeNotifier {
       await stream.getMediaTracks();
       final audio = stream.getAudioTracks().firstOrNull;
       // livekit_client makes tracks only from captures it starts itself, see
-      // [_phoneSoundFollows].
+      // [_mixedSoundFollows].
       await _publishWithSound(
         local,
         // ignore: invalid_use_of_internal_member
@@ -955,15 +967,29 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  /// Android: the screen's sound for the share just started. Without it
-  /// (no microphone permission, say), the picture alone.
-  Future<void> _startPhoneSound(lk.LocalParticipant local) async {
-    final track = local
+  /// Android and macOS: the sound for the share just started of [source].
+  /// Without it (no microphone permission, say), the picture alone.
+  Future<void> _startMixedSound(
+    lk.LocalParticipant local,
+    String? source,
+  ) async {
+    if (!Platform.isAndroid && !Platform.isMacOS) return;
+    lk.Track? shared() => local
         .getTrackPublicationBySource(lk.TrackSource.screenShareVideo)
         ?.track;
+    final track = shared();
     if (track == null) return;
-    _phoneSoundOn = await _phoneSound.start(track.mediaStreamTrack.id!);
-    await _phoneSoundFollows();
+    final runs = await _mixedSound.start(
+      track.mediaStreamTrack.id!,
+      source: source,
+    );
+    if (shared() != track) {
+      // The share ended while the system was asked.
+      if (runs) await _mixedSound.stop();
+      return;
+    }
+    _mixedSoundOn = runs;
+    await _mixedSoundFollows();
   }
 
   /// Linux: the mix of other apps' sound goes once nothing records it.
@@ -975,7 +1001,7 @@ class Voice extends ChangeNotifier {
   Future<void> stopScreen() async {
     final local = _room?.localParticipant;
     if (local == null) return;
-    await _stopPhoneSound();
+    await _stopMixedSound();
     unawaited(_portal.stop());
     try {
       // Takes the screen's sound down with it.
@@ -1022,9 +1048,9 @@ class Voice extends ChangeNotifier {
     _retry?.cancel();
     _retry = null;
     _cameraWhenBack = false;
-    if (_phoneSoundOn) {
-      _phoneSoundOn = false;
-      unawaited(_phoneSound.stop());
+    if (_mixedSoundOn) {
+      _mixedSoundOn = false;
+      unawaited(_mixedSound.stop());
     }
     unawaited(_portal.stop());
     _stopDesktopSound();
@@ -1209,7 +1235,7 @@ class Voice extends ChangeNotifier {
         if (serverMuted) {
           muted = true;
           // The server takes the microphone down itself.
-          unawaited(_phoneSoundFollows());
+          unawaited(_mixedSoundFollows());
           error = _texts.voiceServerMuted;
         } else {
           error = _texts.voiceServerUnmuted;
@@ -1355,8 +1381,8 @@ class Voice extends ChangeNotifier {
             screen = false;
             unawaited(_portal.stop());
             unawaited(
-              _phoneSoundOn
-                  ? _stopPhoneSound()
+              _mixedSoundOn
+                  ? _stopMixedSound()
                   : _unpublish(lk.TrackSource.screenShareAudio)
                         .then((_) => _stopDesktopSound()),
             );
@@ -1456,7 +1482,7 @@ class Voice extends ChangeNotifier {
       _stayMuted = false;
       muted = true;
       unawaited(_syncService());
-      await _phoneSoundFollows();
+      await _mixedSoundFollows();
       notifyListeners();
       return;
     }
@@ -1466,7 +1492,7 @@ class Voice extends ChangeNotifier {
       await _selectMicrophone();
       // The microphone's track takes the screen's sound over: a moment of
       // nothing rather than the sound twice.
-      if (_phoneSoundOn) await _unpublish(lk.TrackSource.screenShareAudio);
+      if (_mixedSoundOn) await _unpublish(lk.TrackSource.screenShareAudio);
       // Low bitrates may pause in silence (DTX), RED repeats packets
       // against loss.
       final quality = _quality();
@@ -1488,7 +1514,7 @@ class Voice extends ChangeNotifier {
       muted = true;
       error = _texts.voiceMicrophoneUnavailable;
     }
-    await _phoneSoundFollows();
+    await _mixedSoundFollows();
     // After the microphone permission: the service needs it.
     unawaited(_syncService());
     _refreshMicStates();

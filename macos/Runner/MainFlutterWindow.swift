@@ -4,6 +4,7 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   private var dockIcon: DarkDockIcon?
   private var windowChannel: FlutterMethodChannel?
+  private var screenSound: ScreenSoundChannel?
 
   /// Closing the window only hides it.
   private(set) var keepRunning = false
@@ -25,7 +26,9 @@ class MainFlutterWindow: NSWindow {
       observer = NotificationCenter.default.addObserver(
         forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main
       ) { [weak self] _ in
-        observer.map(NotificationCenter.default.removeObserver)
+        if let observer = observer {
+          NotificationCenter.default.removeObserver(observer)
+        }
         self?.setFloating(true)
       }
       toggleFullScreen(nil)
@@ -95,6 +98,8 @@ class MainFlutterWindow: NSWindow {
       result(nil)
     }
     windowChannel = channel
+    screenSound = ScreenSoundChannel(
+      messenger: flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }
