@@ -23,6 +23,7 @@ struct _MyApplication {
   // How the window was before it became the small one.
   gboolean floating;
   gboolean was_maximized;
+  gboolean size_drawn;
   gint saved_width;
   gint saved_height;
 };
@@ -83,6 +84,20 @@ static gboolean window_state_cb(GtkWidget* window, GdkEventWindowState* event,
   return FALSE;
 }
 
+// Wayland: the compositor remembers the size last drawn for when the window
+// is unmaximized, so the first frame draws the normal one.
+static gboolean maximize_again_cb(GtkWidget* window, GdkFrameClock* clock,
+                                  gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (self->floating) return G_SOURCE_REMOVE;
+  if (!self->size_drawn) {
+    self->size_drawn = TRUE;
+    return G_SOURCE_CONTINUE;
+  }
+  gtk_window_maximize(self->window);
+  return G_SOURCE_REMOVE;
+}
+
 // A small window over the others for a shared screen, or back (WLK-65). Only
 // X11 lets an app put itself on top; on Wayland the person does it from the
 // window's menu.
@@ -103,7 +118,11 @@ static void set_floating(MyApplication* self, gboolean on) {
     if (self->saved_width > 0) {
       gtk_window_resize(self->window, self->saved_width, self->saved_height);
     }
-    if (self->was_maximized) gtk_window_maximize(self->window);
+    if (self->was_maximized) {
+      self->size_drawn = FALSE;
+      gtk_widget_add_tick_callback(GTK_WIDGET(self->window), maximize_again_cb,
+                                   self, nullptr);
+    }
   }
 }
 
