@@ -1218,7 +1218,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get screenShareWaylandHint =>
-      'The first time, your system asks which screen to share. Later shares reuse that screen until Wisetalk restarts. Whole screens only, without sound, for now.';
+      'Your system asks which screen or window to share.';
 
   @override
   String get screenShareText => 'Text and Slides';
@@ -1261,7 +1261,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get screenShareChooseHint =>
-      'Pick the screen to share in your system\'s window.';
+      'Pick the screen to share in your system\'s window. Wisetalk will keep using it until it restarts. To be asked every time and to share single windows, install the PipeWire plugin for GStreamer.';
 
   @override
   String get problemNotSignedIn => 'You’re not signed in.';
@@ -2833,8 +2833,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get screenShareAndroidHint => '接下來 Android 會詢問要分享整個螢幕還是單一應用程式。';
 
   @override
-  String get screenShareWaylandHint =>
-      '第一次分享時，系統會詢問要分享哪個螢幕。之後會沿用同一個螢幕，直到 Wisetalk 重新啟動。目前只能分享整個螢幕，且沒有聲音。';
+  String get screenShareWaylandHint => '系統會詢問要分享哪個螢幕或視窗。';
 
   @override
   String get screenShareText => '文字與投影片';
@@ -2873,7 +2872,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get screenShareChooseTitle => '選擇螢幕';
 
   @override
-  String get screenShareChooseHint => '請在系統視窗中選擇要分享的螢幕。';
+  String get screenShareChooseHint =>
+      '請在系統視窗中選擇要分享的螢幕。Wisetalk 會沿用這個螢幕，直到重新啟動。若要每次都詢問並可分享單一視窗，請安裝 GStreamer 的 PipeWire 外掛程式。';
 
   @override
   String get problemNotSignedIn => '你尚未登入。';

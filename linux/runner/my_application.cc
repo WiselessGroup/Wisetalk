@@ -10,6 +10,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "screen_share.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -324,6 +325,8 @@ static void my_application_activate(GApplication* application) {
       "net.wiseless.wisetalk/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(
       self->window_channel, window_method_cb, window, nullptr);
+  screen_share_register(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

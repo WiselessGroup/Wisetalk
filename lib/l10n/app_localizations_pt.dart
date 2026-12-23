@@ -1232,7 +1232,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get screenShareWaylandHint =>
-      'Na primeira vez, o sistema pergunta qual tela compartilhar. Depois, a mesma tela é usada até o Wisetalk reiniciar. Por enquanto, só telas inteiras e sem som.';
+      'O sistema pergunta qual tela ou janela compartilhar.';
 
   @override
   String get screenShareText => 'Texto e slides';
@@ -1277,7 +1277,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get screenShareChooseHint =>
-      'Escolha a tela para compartilhar na janela do sistema.';
+      'Escolha a tela para compartilhar na janela do sistema. O Wisetalk continua usando essa tela até reiniciar. Para escolher sempre e compartilhar só uma janela, instale o plugin PipeWire para GStreamer.';
 
   @override
   String get problemNotSignedIn => 'Você não fez login.';

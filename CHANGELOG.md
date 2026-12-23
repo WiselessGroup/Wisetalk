@@ -3,6 +3,16 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
+## Unreleased
+
+- Linux on Wayland: the system asks what to share every time, and a single
+  window can be shared as well as a whole screen, with sound if you want it.
+  This needs GStreamer's PipeWire plugin (`pipewire-gstreamer` on Fedora,
+  `gstreamer1.0-pipewire` on Debian and Ubuntu), which most desktops have
+  already. Without it Wisetalk shares one whole screen, as before.
+- Linux: stopping a share from the desktop's own button, or closing the
+  shared window, ends it in the call too.
+
 ## 0.10.0
 
 - Sharing a screen as Video and Games now really sends 30 frames a second

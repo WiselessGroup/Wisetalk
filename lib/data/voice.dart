@@ -33,6 +33,7 @@ import 'input_filters.dart';
 import 'language.dart';
 import 'link.dart';
 import 'link_stats.dart';
+import 'portal_screen.dart';
 import 'preferences.dart';
 import 'problem.dart';
 import 'protocol.dart';
@@ -230,6 +231,14 @@ class Voice extends ChangeNotifier {
   /// (see [_phoneSoundFollows]); whether it runs.
   final _phoneSound = ScreenSound();
   bool _phoneSoundOn = false;
+
+  /// Wayland: what the person picked in the system's dialog.
+  late final _portal = PortalScreen(
+    onEnded: ({required failed}) {
+      if (failed) error = _texts.voiceScreenUnavailable;
+      unawaited(stopScreen());
+    },
+  );
   late final StreamSubscription<GatewayEvent> _subscription;
 
   String? channel;
@@ -762,8 +771,8 @@ class Voice extends ChangeNotifier {
   }
 
   /// Shares a screen or a window: [source] from the desktop source list,
-  /// or `null` for whatever the system lets the person pick (Wayland asks
-  /// through its own dialog). With [sound] where [screenSoundAvailable].
+  /// or `null` for whatever the system lets the person pick (Android). With
+  /// [sound] where [screenSoundAvailable].
   Future<void> startScreen({
     String? source,
     ScreenQuality quality = ScreenQuality.text,
@@ -813,6 +822,71 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Wayland: shares the screen or window picked in the system's dialog,
+  /// which comes up for every share. `false` when only libwebrtc's own
+  /// capture can do it here ([startScreen] with a source).
+  Future<bool> startPortalScreen({
+    ScreenQuality quality = ScreenQuality.text,
+    bool sound = false,
+  }) async {
+    final room = _room;
+    final local = room?.localParticipant;
+    if (local == null) return true;
+    final fps = quality.parameters.encoding!.maxFramerate;
+    try {
+      final stream = await rtc.createLocalMediaStream('local');
+      final answer = await _portal.start(stream, fps: fps);
+      // Left the call with the dialog open.
+      final left = _room != room;
+      if (left || answer != PortalAnswer.shared) {
+        if (left) await _portal.stop();
+        await stream.dispose();
+        if (answer == PortalAnswer.failed && !left) {
+          error = _texts.voiceScreenUnavailable;
+          notifyListeners();
+        }
+        return answer != PortalAnswer.noPlugin;
+      }
+      if (sound && await screenSoundStart()) await _portal.addSound();
+      await stream.getMediaTracks();
+      final audio = stream.getAudioTracks().firstOrNull;
+      // livekit_client makes tracks only from captures it starts itself, see
+      // [_phoneSoundFollows].
+      await _publishWithSound(
+        local,
+        // ignore: invalid_use_of_internal_member
+        lk.LocalVideoTrack(
+          lk.TrackSource.screenShareVideo,
+          stream,
+          stream.getVideoTracks().first,
+          lk.ScreenShareCaptureOptions(
+            maxFrameRate: fps.toDouble(),
+            params: quality.parameters,
+          ),
+        ),
+        audio == null
+            ? null
+            // ignore: invalid_use_of_internal_member
+            : lk.LocalAudioTrack(
+                lk.TrackSource.screenShareAudio,
+                stream,
+                audio,
+                const lk.AudioCaptureOptions(),
+              ),
+        quality,
+      );
+    } catch (e) {
+      debugPrint('screen share failed: $e');
+      await _portal.stop();
+      _stopDesktopSound();
+      error = _texts.voiceScreenUnavailable;
+    }
+    screen = _room?.localParticipant?.isScreenShareEnabled() ?? false;
+    unawaited(_syncService());
+    notifyListeners();
+    return true;
+  }
+
   /// setScreenShareEnabled publishes with the room's options and takes none
   /// of its own, so the choice of quality would stop at the capture.
   Future<void> _publishScreen(
@@ -838,24 +912,37 @@ class Voice extends ChangeNotifier {
     final tracks = await lk.LocalVideoTrack.createScreenShareTracksWithAudio(
       options,
     );
-    final video = tracks.whereType<lk.LocalVideoTrack>().first;
-    var audio = tracks.whereType<lk.LocalAudioTrack>().firstOrNull;
+    await _publishWithSound(
+      local,
+      tracks.whereType<lk.LocalVideoTrack>().first,
+      tracks.whereType<lk.LocalAudioTrack>().firstOrNull,
+      quality,
+    );
+  }
+
+  Future<void> _publishWithSound(
+    lk.LocalParticipant local,
+    lk.LocalVideoTrack video,
+    lk.LocalAudioTrack? audio,
+    ScreenQuality quality,
+  ) async {
     // Linux: the plugin's recording starts on the speakers and is moved
     // onto the mix right away; if it isn't, it stays home.
     if (Platform.isLinux &&
         audio != null &&
         !await screenSoundAttached(timeoutMs: 2000)) {
       debugPrint('sharing without sound: the call would be in it');
-      await audio.stop();
+      // The track alone: LocalTrack.stop takes the stream down, and the
+      // picture with it.
+      await audio.mediaStreamTrack.stop();
       audio = null;
     }
     if (audio == null) _stopDesktopSound();
     try {
       await _publishScreen(local, video, quality);
     } catch (_) {
-      for (final track in tracks) {
-        await track.stop();
-      }
+      await video.stop();
+      await audio?.stop();
       _stopDesktopSound();
       rethrow;
     }
@@ -864,7 +951,7 @@ class Voice extends ChangeNotifier {
       await local.publishAudioTrack(audio, publishOptions: _screenSound);
     } catch (e) {
       debugPrint('sharing without sound: $e');
-      await audio.stop();
+      await audio.mediaStreamTrack.stop();
     }
   }
 
@@ -889,6 +976,7 @@ class Voice extends ChangeNotifier {
     final local = _room?.localParticipant;
     if (local == null) return;
     await _stopPhoneSound();
+    unawaited(_portal.stop());
     try {
       // Takes the screen's sound down with it.
       await local.setScreenShareEnabled(false);
@@ -938,6 +1026,7 @@ class Voice extends ChangeNotifier {
       _phoneSoundOn = false;
       unawaited(_phoneSound.stop());
     }
+    unawaited(_portal.stop());
     _stopDesktopSound();
     _awayPeople.clear();
     _roomEvents?.dispose();
@@ -1234,6 +1323,7 @@ class Voice extends ChangeNotifier {
           // published, silent.
           if (e.publication.source == lk.TrackSource.screenShareVideo) {
             screen = false;
+            unawaited(_portal.stop());
             unawaited(
               _phoneSoundOn
                   ? _stopPhoneSound()

@@ -24,8 +24,6 @@ typedef ScreenShareChoice = ({
 });
 
 /// On Wayland apps can't list screens or windows: a system dialog picks.
-/// This libwebrtc offers whole screens only there, and its window capture
-/// would crash, so the app never lists windows.
 bool get systemPicksScreen =>
     Platform.isLinux && Platform.environment['XDG_SESSION_TYPE'] == 'wayland';
 
@@ -135,6 +133,8 @@ class _ScreenShareDialogState extends State<ScreenShareDialog> {
           SettingsGroup(
             footer: Platform.isAndroid
                 ? texts.screenShareSoundPhone
+                : Platform.isLinux
+                ? texts.screenShareSoundScreen
                 : switch (_source?.type) {
                     rtc.SourceType.Window => texts.screenShareSoundWindow,
                     rtc.SourceType.Screen => texts.screenShareSoundScreen,
@@ -266,8 +266,9 @@ class _SourceTile extends StatelessWidget {
   }
 }
 
-/// Has the system ask which screen to share, and waits for the answer:
-/// the source to share, or `null` if the person backed out.
+/// Where GStreamer can't read PipeWire ([Voice.startPortalScreen]): has the
+/// system ask libwebrtc which screen to share, and waits for the answer: the
+/// source to share, or `null` if the person backed out.
 ///
 /// Sharing on Wayland goes through a portal session twice: once for the
 /// source list, once for the capture. Asked at once, the system shows two
@@ -276,8 +277,8 @@ class _SourceTile extends StatelessWidget {
 /// first frame before handing the source over.
 ///
 /// libwebrtc keeps that list, and its answer, for the life of the app:
-/// later shares return at once with the same screen. Asking every time
-/// needs a libwebrtc that makes a fresh list per share.
+/// later shares return at once with the same screen, and its window capture
+/// would crash there.
 Future<String?> askSystemForScreen(BuildContext context) => showDialog<String>(
   context: context,
   barrierDismissible: false,

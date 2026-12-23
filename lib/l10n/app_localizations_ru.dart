@@ -1227,7 +1227,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get screenShareWaylandHint =>
-      'В первый раз система спросит, какой экран показать. Дальше будет тот же экран, пока Wisetalk не перезапустится. Пока только весь экран и без звука.';
+      'Система спросит, какой экран или окно показать.';
 
   @override
   String get screenShareText => 'Текст и слайды';
@@ -1271,7 +1271,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get screenShareChooseTitle => 'Выберите экран';
 
   @override
-  String get screenShareChooseHint => 'Выберите экран в окне системы.';
+  String get screenShareChooseHint =>
+      'Выберите экран в окне системы. Wisetalk будет показывать его до перезапуска. Чтобы система спрашивала каждый раз и давала выбрать отдельное окно, установите плагин PipeWire для GStreamer.';
 
   @override
   String get problemNotSignedIn => 'Вы не вошли.';

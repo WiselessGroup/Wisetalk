@@ -2148,7 +2148,7 @@ abstract class AppLocalizations {
   /// Linux on Wayland, where the system picks the screen.
   ///
   /// In en, this message translates to:
-  /// **'The first time, your system asks which screen to share. Later shares reuse that screen until Wisetalk restarts. Whole screens only, without sound, for now.'**
+  /// **'Your system asks which screen or window to share.'**
   String get screenShareWaylandHint;
 
   /// No description provided for @screenShareText.
@@ -2226,7 +2226,7 @@ abstract class AppLocalizations {
   /// No description provided for @screenShareChooseHint.
   ///
   /// In en, this message translates to:
-  /// **'Pick the screen to share in your system\'s window.'**
+  /// **'Pick the screen to share in your system\'s window. Wisetalk will keep using it until it restarts. To be asked every time and to share single windows, install the PipeWire plugin for GStreamer.'**
   String get screenShareChooseHint;
 
   /// No description provided for @problemNotSignedIn.

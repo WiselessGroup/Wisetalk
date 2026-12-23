@@ -188,9 +188,18 @@ class CallControls extends StatelessWidget {
         sound: choice.sound,
       );
     }
+    final done = await voice.startPortalScreen(
+      quality: choice.quality,
+      sound: choice.sound,
+    );
+    if (done || !context.mounted) return;
     final source = await askSystemForScreen(context);
     if (source != null) {
-      await voice.startScreen(source: source, quality: choice.quality);
+      await voice.startScreen(
+        source: source,
+        quality: choice.quality,
+        sound: choice.sound,
+      );
     }
   }
 

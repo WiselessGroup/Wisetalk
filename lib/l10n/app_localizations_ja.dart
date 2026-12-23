@@ -1185,8 +1185,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '次に Android が、画面全体と 1 つのアプリのどちらを共有するか尋ねます。';
 
   @override
-  String get screenShareWaylandHint =>
-      '初回は、共有する画面をシステムが尋ねます。以降は Wisetalk を再起動するまで同じ画面を使います。今のところ画面全体のみで、音声はありません。';
+  String get screenShareWaylandHint => '共有する画面またはウィンドウをシステムが尋ねます。';
 
   @override
   String get screenShareText => 'テキストとスライド';
@@ -1226,7 +1225,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get screenShareChooseTitle => '画面を選択';
 
   @override
-  String get screenShareChooseHint => 'システムのウィンドウで共有する画面を選んでください。';
+  String get screenShareChooseHint =>
+      'システムのウィンドウで共有する画面を選んでください。Wisetalk は再起動するまで同じ画面を使います。毎回選んだりウィンドウ単位で共有したりするには、GStreamer 用の PipeWire プラグインをインストールしてください。';
 
   @override
   String get problemNotSignedIn => 'サインインしていません。';

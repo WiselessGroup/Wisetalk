@@ -1129,7 +1129,7 @@
     "description": "Header over the choice between text and motion."
   },
   "screenShareAndroidHint": "Android asks next whether to share the entire screen or one app.",
-  "screenShareWaylandHint": "The first time, your system asks which screen to share. Later shares reuse that screen until Wisetalk restarts. Whole screens only, without sound, for now.",
+  "screenShareWaylandHint": "Your system asks which screen or window to share.",
   "@screenShareWaylandHint": {
     "description": "Linux on Wayland, where the system picks the screen."
   },
@@ -1163,7 +1163,7 @@
   "@screenShareChooseTitle": {
     "description": "Linux on Wayland: waiting while the system asks which screen to share."
   },
-  "screenShareChooseHint": "Pick the screen to share in your system's window.",
+  "screenShareChooseHint": "Pick the screen to share in your system's window. Wisetalk will keep using it until it restarts. To be asked every time and to share single windows, install the PipeWire plugin for GStreamer.",
   "problemNotSignedIn": "You’re not signed in.",
   "problemAccountRequired": "Sign in with an account first.",
   "problemAccountBanned": "This account is banned.",

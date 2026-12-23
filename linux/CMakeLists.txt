@@ -83,6 +83,33 @@ if(HAS_UNUSED_BUT_SET_GLOBAL)
     -Wno-unused-but-set-global)
 endif()
 
+# Screen sharing on Wayland, in a library of its own: it needs the plugin's
+# headers, and its recorder of the system's sound, which the plugin doesn't
+# export. GStreamer is here for audioplayers already.
+set(WEBRTC_PLUGIN_DIR
+  "${CMAKE_CURRENT_SOURCE_DIR}/flutter/ephemeral/.plugin_symlinks/flutter_webrtc/linux")
+pkg_check_modules(SCREEN_SHARE REQUIRED IMPORTED_TARGET
+  gio-unix-2.0 gstreamer-1.0 gstreamer-app-1.0 gstreamer-video-1.0)
+pkg_check_modules(SCREEN_SOUND IMPORTED_TARGET libpulse libpulse-simple)
+add_library(screen_share STATIC
+  "runner/screen_share.cc"
+  "${WEBRTC_PLUGIN_DIR}/loopback_capturer_factory.cc"
+  "${WEBRTC_PLUGIN_DIR}/pulse_loopback_capturer.cc")
+apply_standard_settings(screen_share)
+target_compile_features(screen_share PRIVATE cxx_std_17)
+# As the plugin builds itself: its classes change shape without the first.
+target_compile_definitions(screen_share PRIVATE RTC_DESKTOP_DEVICE)
+target_compile_options(screen_share PRIVATE -include cstdint)
+target_include_directories(screen_share PRIVATE
+  "${WEBRTC_PLUGIN_DIR}/flutter/include")
+target_link_libraries(screen_share PRIVATE flutter flutter_webrtc_plugin
+  PkgConfig::SCREEN_SHARE ${flutter_webrtc_bundled_libraries})
+if(TARGET PkgConfig::SCREEN_SOUND)
+  target_compile_definitions(screen_share PRIVATE HAVE_LIBPULSE)
+  target_link_libraries(screen_share PRIVATE PkgConfig::SCREEN_SOUND)
+endif()
+target_link_libraries(${BINARY_NAME} PRIVATE screen_share)
+
 # Ship a libwebrtc that keeps call keys out of the logs; see the file.
 if(FLUTTER_TARGET_PLATFORM MATCHES "arm64")
   set(WISETALK_LIBWEBRTC_ARCH "arm64")
