@@ -94,6 +94,10 @@ class Manager {
     final target = _accounts.where((a) => a.id == person.account).firstOrNull;
     final myRank = roleRank[gateway.role] ?? 0;
     final name = person.displayName;
+    final theirRank = person.account == null ? 0 : roleRank[target?.role] ?? 1;
+    final places = !self && person.movable && myRank > theirRank
+        ? moveTargets(gateway.channels, view)
+        : const <ChannelView>[];
     final items = <PopupMenuEntry<VoidCallback>>[
       _header(self ? texts.personYou(name) : name),
       if (self) ...[
@@ -119,6 +123,28 @@ class Manager {
             }
             preferences.changed();
           },
+        ),
+      ],
+      if (places.isNotEmpty) ...[
+        const PopupMenuDivider(),
+        _item(
+          context,
+          texts.moderationMove,
+          () => unawaited(
+            showActions(context, at, [
+              _header(texts.moderationMoveTitle(name)),
+              for (final place in places)
+                _item(
+                  context,
+                  place.channel.name,
+                  () => voice.movePerson(
+                    person.session,
+                    from: channel.id,
+                    to: place.channel.id,
+                  ),
+                ),
+            ]),
+          ),
         ),
       ],
       if (!self && voice.channel == channel.id && view.can('MODERATE')) ...[

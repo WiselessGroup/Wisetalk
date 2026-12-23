@@ -424,6 +424,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String get moderationLiftServerMute => 'Remover silêncio do servidor';
 
   @override
+  String get moderationMove => 'Mover para…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return 'Mover $name para';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by moveu você para $channel.';
+  }
+
+  @override
   String get moderationKick => 'Expulsar do canal';
 
   @override
@@ -1776,6 +1789,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get problemPersonNotInYourChannel =>
       'Essa pessoa não está no seu canal.';
+
+  @override
+  String get problemPersonNotInCall =>
+      'Essa pessoa não está na chamada deste canal.';
+
+  @override
+  String get problemMoveUnsupported =>
+      'O aplicativo dessa pessoa não permite movê-la: ele precisa ser atualizado antes.';
 
   @override
   String get problemDeviceNotInChannel => 'Esse dispositivo não está no canal.';

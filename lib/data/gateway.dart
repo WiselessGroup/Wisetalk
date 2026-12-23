@@ -245,6 +245,7 @@ class Gateway extends ChangeNotifier {
         'protocol': protocolVersion(),
         'device': device.id,
         'public_key': device.keys.publicKey,
+        'moves': true,
       });
       socket.listen(
         (message) => _receive(message as String),

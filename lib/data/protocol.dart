@@ -141,6 +141,7 @@ class Participant {
     required this.serverMuted,
     this.away = false,
     this.handRaisedAt,
+    this.movable = false,
     this.account,
     this.avatar,
   });
@@ -153,6 +154,7 @@ class Participant {
     serverMuted: json['server_muted'] as bool? ?? false,
     away: json['away'] as bool? ?? false,
     handRaisedAt: json['hand_raised_at'] as int?,
+    movable: json['movable'] as bool? ?? false,
     account: json['account'] as String?,
     avatar: json['avatar'] as int?,
   );
@@ -169,6 +171,10 @@ class Participant {
 
   /// When their hand went up, Unix milliseconds; `null` while it is down.
   final int? handRaisedAt;
+
+  /// A moderator can move them to another channel: the server and their
+  /// client both know how.
+  final bool movable;
 
   /// `null` for guests.
   final String? account;
@@ -215,6 +221,17 @@ class ChannelView {
   bool can(String permission) =>
       permissions.split('|').any((p) => p.trim() == permission);
 }
+
+/// Where someone in [from] may be moved by us: the other channels we moderate.
+/// The server checks whether they may enter.
+List<ChannelView> moveTargets(List<ChannelView> channels, ChannelView from) => [
+  if (from.can('MODERATE'))
+    for (final view in channels)
+      if (view.channel.id != from.channel.id &&
+          !view.locked &&
+          view.can('MODERATE'))
+        view,
+];
 
 /// A device and its public key.
 class DeviceKey {

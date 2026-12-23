@@ -53,6 +53,10 @@ GitHub.
   top, and one soft hoot tells the others. Those who may moderate the channel
   lower anyone's hand from that person's menu (needs a server newer than
   1.12.1).
+- Moderators can move someone to another channel: Move to… in that person's
+  menu. You see who moved you, and your microphone stays as it was; the
+  camera and a shared screen stop. It takes the right to moderate both
+  channels (needs a server newer than 1.12.1).
 
 ## 0.10.0
 

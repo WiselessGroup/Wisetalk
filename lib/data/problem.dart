@@ -112,6 +112,8 @@ String problemText(
     'not_in_voice' => texts.problemNotInVoice,
     'not_in_that_channel' => texts.problemNotInThatChannel,
     'person_not_in_your_channel' => texts.problemPersonNotInYourChannel,
+    'person_not_in_call' => texts.problemPersonNotInCall,
+    'move_unsupported' => texts.problemMoveUnsupported,
     'device_not_in_channel' => texts.problemDeviceNotInChannel,
     'device_not_online' => texts.problemDeviceNotOnline,
     'voice_not_configured' => texts.problemVoiceNotConfigured,

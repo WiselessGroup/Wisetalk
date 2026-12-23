@@ -422,6 +422,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get moderationLiftServerMute => 'Разрешить микрофон';
 
   @override
+  String get moderationMove => 'Перевести в…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return '$name: перевести в';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by переводит вас в канал «$channel».';
+  }
+
+  @override
   String get moderationKick => 'Выгнать из канала';
 
   @override
@@ -1773,6 +1786,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get problemPersonNotInYourChannel =>
       'Этого человека нет в вашем канале.';
+
+  @override
+  String get problemPersonNotInCall =>
+      'Этого человека нет в звонке этого канала.';
+
+  @override
+  String get problemMoveUnsupported =>
+      'Приложение этого человека не умеет переходить в другой канал, сначала его нужно обновить.';
 
   @override
   String get problemDeviceNotInChannel => 'Этого устройства нет в канале.';

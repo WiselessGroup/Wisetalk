@@ -416,6 +416,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get moderationLiftServerMute => 'Lift Server Mute';
 
   @override
+  String get moderationMove => 'Move to…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return 'Move $name to';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by moved you to $channel.';
+  }
+
+  @override
   String get moderationKick => 'Kick from Channel';
 
   @override
@@ -1758,6 +1771,14 @@ class AppLocalizationsZh extends AppLocalizations {
       'That person isn’t in your channel.';
 
   @override
+  String get problemPersonNotInCall =>
+      'That person isn’t in this channel’s call.';
+
+  @override
+  String get problemMoveUnsupported =>
+      'Their app can’t be moved, it needs an update first.';
+
+  @override
   String get problemDeviceNotInChannel => 'That device isn’t in the channel.';
 
   @override
@@ -2263,6 +2284,19 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get moderationLiftServerMute => '解除伺服器靜音';
+
+  @override
+  String get moderationMove => '移動到…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return '將 $name 移動到';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by 已將你移動到 $channel。';
+  }
 
   @override
   String get moderationKick => '踢出頻道';
@@ -3523,6 +3557,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get problemPersonNotInYourChannel => '對方不在你的頻道中。';
+
+  @override
+  String get problemPersonNotInCall => '對方不在這個頻道的通話中。';
+
+  @override
+  String get problemMoveUnsupported => '對方的應用程式不支援移動，需要先更新。';
 
   @override
   String get problemDeviceNotInChannel => '那個裝置不在頻道中。';

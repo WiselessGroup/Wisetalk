@@ -801,6 +801,24 @@ abstract class AppLocalizations {
   /// **'Lift Server Mute'**
   String get moderationLiftServerMute;
 
+  /// No description provided for @moderationMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to…'**
+  String get moderationMove;
+
+  /// No description provided for @moderationMoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {name} to'**
+  String moderationMoveTitle(String name);
+
+  /// No description provided for @moderationMovedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{by} moved you to {channel}.'**
+  String moderationMovedYou(String by, String channel);
+
   /// No description provided for @moderationKick.
   ///
   /// In en, this message translates to:
@@ -3068,6 +3086,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That person isn’t in your channel.'**
   String get problemPersonNotInYourChannel;
+
+  /// No description provided for @problemPersonNotInCall.
+  ///
+  /// In en, this message translates to:
+  /// **'That person isn’t in this channel’s call.'**
+  String get problemPersonNotInCall;
+
+  /// No description provided for @problemMoveUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Their app can’t be moved, it needs an update first.'**
+  String get problemMoveUnsupported;
 
   /// No description provided for @problemDeviceNotInChannel.
   ///

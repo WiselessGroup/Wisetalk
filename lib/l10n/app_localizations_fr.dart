@@ -423,6 +423,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get moderationLiftServerMute => 'Rétablir le micro';
 
   @override
+  String get moderationMove => 'Déplacer vers…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return 'Déplacer $name vers';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by vous a déplacé vers $channel.';
+  }
+
+  @override
   String get moderationKick => 'Expulser du salon';
 
   @override
@@ -1788,6 +1801,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get problemPersonNotInYourChannel =>
       'Cette personne n’est pas dans votre salon.';
+
+  @override
+  String get problemPersonNotInCall =>
+      'Cette personne n’est pas dans l’appel de ce salon.';
+
+  @override
+  String get problemMoveUnsupported =>
+      'L’application de cette personne ne permet pas de la déplacer : il faut d’abord la mettre à jour.';
 
   @override
   String get problemDeviceNotInChannel =>

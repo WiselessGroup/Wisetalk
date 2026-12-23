@@ -328,9 +328,9 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       if (_listOpen && mounted) setState(() => _listOpen = false);
     }
     final error = _voice.error;
-    if (error != null && error != _shownError && mounted) {
+    if (error != _shownError && mounted) {
       _shownError = error;
-      _toast(error);
+      if (error != null) _toast(error);
     }
     final asked = _voice.elsewhere;
     if (asked != null && mounted) {

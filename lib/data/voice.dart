@@ -340,6 +340,10 @@ class Voice extends ChangeNotifier {
   /// stays off once we're there.
   bool _stayMuted = false;
 
+  /// Moved to another channel while away: step away again once in, with the
+  /// microphone as it was before.
+  bool? _mutedBeforeMove;
+
   /// How [channel] was asked for, to ask the same way again: with the
   /// microphone off, with an invitation's key.
   ({bool muted, String? invite}) _entry = (muted: false, invite: null);
@@ -409,6 +413,23 @@ class Voice extends ChangeNotifier {
     if (channel == null) return;
     gateway.send('leave_voice');
     _reset();
+  }
+
+  /// A moderator took us to another channel: the server moved the seat
+  /// already and its grant follows, so nothing is asked and the microphone
+  /// stays as it was. The call service keeps running, see [_suspend].
+  void _follow(String to) {
+    final before = away ? _mutedBeforeAway : _mutedBeforeMove;
+    final stayMuted = before != null || muted || _stayMuted;
+    error = null;
+    _reset(keepService: true);
+    _retries = 0;
+    _mutedBeforeMove = before;
+    _stayMuted = stayMuted;
+    _entry = (muted: stayMuted, invite: null);
+    channel = to;
+    state = VoiceState.joining;
+    notifyListeners();
   }
 
   void _gatewayChanged() {
@@ -493,6 +514,11 @@ class Voice extends ChangeNotifier {
   /// Moderators: lowers someone's hand.
   void lowerHand(String session) =>
       gateway.send('lower_hand', {'session': session});
+
+  /// Moderators: takes someone from one channel to another; we may be in
+  /// neither.
+  void movePerson(String session, {required String from, required String to}) =>
+      gateway.send('move', {'session': session, 'from': from, 'to': to});
 
   /// Moderators: takes someone out of the call.
   void kick(String session) => gateway.send('kick', {'session': session});
@@ -1106,6 +1132,7 @@ class Voice extends ChangeNotifier {
     _returning = false;
     _asked = false;
     _stayMuted = false;
+    _mutedBeforeMove = null;
     _connectedAt = null;
     _retry?.cancel();
     _retry = null;
@@ -1260,6 +1287,17 @@ class Voice extends ChangeNotifier {
             first: (granted['peers'] as List<dynamic>).isEmpty,
           ),
         );
+      case 'moved':
+        final moved = data as Map<String, dynamic>;
+        // Gone from there by now: the grant is not for this call.
+        if (moved['from'] != channel) return;
+        final to = moved['to'] as String;
+        _follow(to);
+        error = _texts.moderationMovedYou(
+          moved['by'] as String,
+          gateway.channel(to)?.channel.name ?? _texts.channelSomeChannel,
+        );
+        notifyListeners();
       case 'key_envelope':
         final envelope = data as Map<String, dynamic>;
         unawaited(
@@ -1276,7 +1314,13 @@ class Voice extends ChangeNotifier {
         );
         _reviewKeys([newcomer]);
         _welcome(newcomer);
-        if (newcomer.session != gateway.sessionId) _cue(Cue.join);
+        if (newcomer.session == gateway.sessionId) {
+          // A server mute comes along, and the grant arrives before our own
+          // seat does.
+          serverMuted = newcomer.serverMuted;
+        } else {
+          _cue(Cue.join);
+        }
       case 'voice_left':
         final left = data as Map<String, dynamic>;
         if (left['channel'] != channel) return;
@@ -1556,6 +1600,12 @@ class Voice extends ChangeNotifier {
       muted = true;
       unawaited(_syncService());
       await _mixedSoundFollows();
+      final before = _mutedBeforeMove;
+      if (before != null) {
+        _mutedBeforeMove = null;
+        await toggleAway();
+        _mutedBeforeAway = before;
+      }
       notifyListeners();
       return;
     }

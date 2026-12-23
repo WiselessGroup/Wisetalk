@@ -334,6 +334,26 @@
   "personUnmuteForMe": "Unmute for Me",
   "moderationServerMute": "Server Mute",
   "moderationLiftServerMute": "Lift Server Mute",
+  "moderationMove": "Move to…",
+  "moderationMoveTitle": "Move {name} to",
+  "@moderationMoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moderationMovedYou": "{by} moved you to {channel}.",
+  "@moderationMovedYou": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "moderationKick": "Kick from Channel",
   "personMakeServerAdmin": "Make Server Admin",
   "personRemoveServerAdmin": "Remove Server Admin",
@@ -1389,6 +1409,8 @@
   "problemNotInVoice": "You’re not in a voice channel.",
   "problemNotInThatChannel": "You’re not in that channel.",
   "problemPersonNotInYourChannel": "That person isn’t in your channel.",
+  "problemPersonNotInCall": "That person isn’t in this channel’s call.",
+  "problemMoveUnsupported": "Their app can’t be moved, it needs an update first.",
   "problemDeviceNotInChannel": "That device isn’t in the channel.",
   "problemDeviceNotOnline": "That device isn’t online or may not enter.",
   "problemVoiceNotConfigured": "Voice isn’t set up on this server.",

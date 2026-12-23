@@ -403,6 +403,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get moderationLiftServerMute => 'サーバーミュートを解除';
 
   @override
+  String get moderationMove => '移動先を選ぶ…';
+
+  @override
+  String moderationMoveTitle(String name) {
+    return '$name の移動先';
+  }
+
+  @override
+  String moderationMovedYou(String by, String channel) {
+    return '$by があなたを $channel に移動しました。';
+  }
+
+  @override
   String get moderationKick => 'チャンネルからキック';
 
   @override
@@ -1688,6 +1701,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get problemPersonNotInYourChannel => 'その人はあなたのチャンネルにいません。';
+
+  @override
+  String get problemPersonNotInCall => 'その人はこのチャンネルの通話にいません。';
+
+  @override
+  String get problemMoveUnsupported => 'その人のアプリは移動に対応していません。先にアップデートが必要です。';
 
   @override
   String get problemDeviceNotInChannel => 'そのデバイスはチャンネルにいません。';
