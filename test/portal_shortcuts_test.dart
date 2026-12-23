@@ -200,4 +200,11 @@ void main() {
     expect(trigger(0x00070062), 'ALT+LOGO+KP_0');
     expect(trigger(0x000c00e9), isNull);
   });
+
+  test("GNOME's keys the way people read them", () {
+    expect(readableTrigger('Press <Shift><Control>m'), 'Ctrl+Shift+M');
+    expect(readableTrigger('Press <Alt><Super>Page_Up'), 'Alt+Super+Page_Up');
+    expect(readableTrigger('Ctrl+Shift+M'), 'Ctrl+Shift+M');
+    expect(readableTrigger(''), '');
+  });
 }

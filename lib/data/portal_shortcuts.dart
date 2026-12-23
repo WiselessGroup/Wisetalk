@@ -175,9 +175,10 @@ class PortalShortcuts extends ChangeNotifier {
     keys = {
       for (final shortcut in shortcuts.asArray())
         if (shortcut.asStruct() case [final id, final about])
-          ?names[id.asString()]:
-              about.asStringVariantDict()['trigger_description']?.asString() ??
-              '',
+          ?names[id.asString()]: readableTrigger(
+            about.asStringVariantDict()['trigger_description']?.asString() ??
+                '',
+          ),
     };
     notifyListeners();
   }
@@ -225,6 +226,23 @@ class PortalShortcuts extends ChangeNotifier {
         _read(values[1]);
     }
   }
+}
+
+/// GNOME describes keys as `Press <Shift><Control>m`: Ctrl+Shift+M instead,
+/// and any other description as it is.
+@visibleForTesting
+String readableTrigger(String description) {
+  final keys = RegExp(r'((?:<\w+>)+)(\w+)').firstMatch(description);
+  if (keys == null) return description;
+  final held = keys[1]!;
+  final key = keys[2]!;
+  return [
+    if (held.contains('<Control>') || held.contains('<Primary>')) 'Ctrl',
+    if (held.contains('<Alt>')) 'Alt',
+    if (held.contains('<Shift>')) 'Shift',
+    if (held.contains('<Super>')) 'Super',
+    key.length == 1 ? key.toUpperCase() : key,
+  ].join('+');
 }
 
 /// Wayland's, for the whole app; `null` where apps grab keys themselves.
