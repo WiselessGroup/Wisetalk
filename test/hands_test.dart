@@ -18,7 +18,12 @@ void main() {
 
   test('raised hands come on top in the order they went up', () {
     expect(
-      order([person('d'), person('late', 20), person('a'), person('early', 10)]),
+      order([
+        person('d'),
+        person('late', 20),
+        person('a'),
+        person('early', 10),
+      ]),
       ['early', 'late', 'd', 'a'],
     );
   });

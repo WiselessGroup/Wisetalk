@@ -89,14 +89,15 @@ class MicrophoneTest {
     final event = await received.future.timeout(const Duration(seconds: 5));
     // Measured, not heard: it would howl.
     await rtc.Helper.setVolume(0, event.track);
-    _unlisten = lk.RemoteAudioTrack(
-      lk.TrackSource.microphone,
-      event.streams.first,
-      event.track,
-    ).addAudioRenderer(
-      options: const lk.AudioRendererOptions(sampleRate: Sounds.rate),
-      onFrame: (frame) => _hear(frame.data),
-    );
+    _unlisten =
+        lk.RemoteAudioTrack(
+          lk.TrackSource.microphone,
+          event.streams.first,
+          event.track,
+        ).addAudioRenderer(
+          options: const lk.AudioRendererOptions(sampleRate: Sounds.rate),
+          onFrame: (frame) => _hear(frame.data),
+        );
   }
 
   void _pass(rtc.RTCIceCandidate candidate, rtc.RTCPeerConnection to) =>

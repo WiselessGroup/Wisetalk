@@ -401,12 +401,7 @@ class Voice extends ChangeNotifier {
   void takeOver() {
     final asked = elsewhere;
     if (asked == null) return;
-    join(
-      asked.$1,
-      takeOver: true,
-      muted: _entry.muted,
-      invite: _entry.invite,
-    );
+    join(asked.$1, takeOver: true, muted: _entry.muted, invite: _entry.invite);
   }
 
   void leave() {

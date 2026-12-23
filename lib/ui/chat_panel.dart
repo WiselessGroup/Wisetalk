@@ -24,9 +24,8 @@ import 'menus.dart';
 const _maxChars = 2000;
 final _links = RegExp(r'https?://[^\s<>"]+');
 
-void _openLink(String url) => unawaited(
-  launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-);
+void _openLink(String url) =>
+    unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
 
 class ChatPanel extends StatefulWidget {
   const ChatPanel({

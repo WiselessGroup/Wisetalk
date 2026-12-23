@@ -24,13 +24,12 @@ import 'screen_share_dialog.dart';
 import 'settings_sheet.dart';
 
 /// Opens the menu of someone in the call, as the channel list does.
-typedef PersonMenu =
-    void Function(
-      BuildContext context,
-      Offset at,
-      ChannelView view,
-      Participant person,
-    );
+typedef PersonMenu = void Function(
+  BuildContext context,
+  Offset at,
+  ChannelView view,
+  Participant person,
+);
 
 const _gap = 8.0;
 const _stagePadding = 16.0;
@@ -244,11 +243,8 @@ class CallControls extends StatelessWidget {
             44.0,
             _RoundButton.fullSize,
           );
-          final gap =
-              ((constraints.maxWidth - 32 - count * size) / (count - 1)).clamp(
-                8.0,
-                16.0,
-              );
+          final gap = ((constraints.maxWidth - 32 - count * size) / (count - 1))
+              .clamp(8.0, 16.0);
           return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: gap,
@@ -998,12 +994,7 @@ class _PersonTile extends StatelessWidget {
 }
 
 class _Label extends StatelessWidget {
-  const _Label(
-    this.text, {
-    this.away = false,
-    this.hand = false,
-    this.quality,
-  });
+  const _Label(this.text, {this.away = false, this.hand = false, this.quality});
 
   final String text;
 

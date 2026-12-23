@@ -103,10 +103,8 @@ class Sounds {
   }
 
   /// The sound for trying an output out.
-  Future<void> playTest({String? output}) => playRecording(
-    _pcm[Cue.join] ??= _synthesize(Cue.join),
-    output: output,
-  );
+  Future<void> playTest({String? output}) =>
+      playRecording(_pcm[Cue.join] ??= _synthesize(Cue.join), output: output);
 
   /// Plays 16-bit mono [pcm] at [rate] on [output] until it ends or [stop]
   /// is called. Unlike a cue it throws when it can't.

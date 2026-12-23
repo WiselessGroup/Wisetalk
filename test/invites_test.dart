@@ -26,9 +26,9 @@ void main() {
   });
 
   test('a server without the list has no options either', () async {
-    Future<bool> asked(int status, String body) => answering(
-      (_) async => http.Response(body, status),
-    ).takesInviteOptions('c1');
+    Future<bool> asked(int status, String body) =>
+        answering((_) async => http.Response(body, status))
+            .takesInviteOptions('c1');
     expect(await asked(405, ''), isFalse);
     expect(await asked(200, '[]'), isTrue);
     expect(await asked(500, ''), isTrue);

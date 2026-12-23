@@ -16,7 +16,9 @@ pub(crate) fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
         return true;
     }
     let before = STOPS.load(Ordering::Relaxed);
-    imp::play(pcm, rate, device, &|| STOPS.load(Ordering::Relaxed) != before)
+    imp::play(pcm, rate, device, &|| {
+        STOPS.load(Ordering::Relaxed) != before
+    })
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
@@ -314,8 +316,7 @@ mod imp {
                 if !written || stopped() {
                     break;
                 }
-                written =
-                    (pulse.write)(stream, part.as_ptr().cast(), part.len(), &mut error) == 0;
+                written = (pulse.write)(stream, part.as_ptr().cast(), part.len(), &mut error) == 0;
             }
             if written && !stopped() {
                 written = (pulse.drain)(stream, &mut error) == 0;

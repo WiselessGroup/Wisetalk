@@ -1320,7 +1320,7 @@ abstract class AppLocalizations {
   /// No description provided for @accessAccountsOnlyDetail.
   ///
   /// In en, this message translates to:
-  /// **'No guests'**
+  /// **'Everyone with an account, guests who have one too. To keep them out, use Whitelist Only.'**
   String get accessAccountsOnlyDetail;
 
   /// No description provided for @accessWhitelistOnly.
