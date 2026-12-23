@@ -74,6 +74,15 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# flutter_webrtc sets a global that only its Windows code reads. Clang 23
+# warns about that, and plugins build with -Werror.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wunused-but-set-global HAS_UNUSED_BUT_SET_GLOBAL)
+if(HAS_UNUSED_BUT_SET_GLOBAL)
+  target_compile_options(flutter_webrtc_plugin PRIVATE
+    -Wno-unused-but-set-global)
+endif()
+
 # Ship a libwebrtc that keeps call keys out of the logs; see the file.
 if(FLUTTER_TARGET_PLATFORM MATCHES "arm64")
   set(WISETALK_LIBWEBRTC_ARCH "arm64")
