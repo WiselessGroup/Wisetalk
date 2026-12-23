@@ -6,6 +6,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tray_manager/tray_manager.dart' as native;
@@ -23,8 +24,7 @@ class Tray {
     _preferences.language.addListener(_follow);
     _updates.addListener(_follow);
     _sight = AppLifecycleListener(
-      onStateChange: (state) =>
-          _connection?.voice.outOfSight = awayFrom(state),
+      onStateChange: (state) => _connection?.voice.outOfSight = awayFrom(state),
     );
   }
 

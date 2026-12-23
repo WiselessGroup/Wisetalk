@@ -860,7 +860,7 @@ class Voice extends ChangeNotifier {
         return answer != PortalAnswer.noPlugin;
       }
       if (sound && await screenSoundStart()) await _portal.addSound();
-      await stream.getMediaTracks();
+      await _portal.addTracks(stream);
       final audio = stream.getAudioTracks().firstOrNull;
       // livekit_client makes tracks only from captures it starts itself, see
       // [_mixedSoundFollows].
