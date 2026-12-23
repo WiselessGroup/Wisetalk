@@ -891,9 +891,12 @@ class Voice extends ChangeNotifier {
       if (!_portal.active) await stopScreen();
     } catch (e) {
       debugPrint('screen share failed: $e');
-      await _portal.stop();
-      _stopDesktopSound();
-      error = _texts.voiceScreenUnavailable;
+      // Leaving the call cleaned up already, and is no failure to tell of.
+      if (_room == room) {
+        await _portal.stop();
+        _stopDesktopSound();
+        error = _texts.voiceScreenUnavailable;
+      }
     }
     screen = _room?.localParticipant?.isScreenShareEnabled() ?? false;
     unawaited(_syncService());
@@ -985,8 +988,8 @@ class Voice extends ChangeNotifier {
       track.mediaStreamTrack.id!,
       source: source,
     );
-    if (shared() != track) {
-      // The share ended while the system was asked.
+    if (shared() != track || _room?.localParticipant != local) {
+      // The share or the call ended while the system was asked.
       if (runs) await _mixedSound.stop();
       return;
     }
