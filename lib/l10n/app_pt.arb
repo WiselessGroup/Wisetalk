@@ -538,5 +538,6 @@
   "problemInternal": "Algo deu errado no servidor.",
   "problemTooLarge": "Isso é grande demais para enviar.",
   "problemUnavailable": "O servidor não está respondendo. Tente de novo em um minuto.",
-  "secretsUnavailable": "O Wisetalk não consegue abrir o armazenamento de senhas do seu sistema, onde ficam seus servidores e chaves. Desbloqueie-o ou reinicie o dispositivo e tente de novo."
+  "secretsUnavailable": "O Wisetalk não consegue abrir o armazenamento de senhas do seu sistema, onde ficam seus servidores e chaves. Desbloqueie-o ou reinicie o dispositivo e tente de novo.",
+  "signOutFailed": "Sua conta ainda está conectada aqui. O Wisetalk não consegue acessar o servidor nem abrir o armazenamento de senhas do seu sistema. Verifique a conexão ou desbloqueie o armazenamento e tente de novo."
 }

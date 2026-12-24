@@ -1966,4 +1966,8 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get secretsUnavailable =>
       'Wisetalk ne peut pas ouvrir le stockage des mots de passe de votre système, où sont conservés vos serveurs et vos clés. Déverrouillez-le ou redémarrez votre appareil, puis réessayez.';
+
+  @override
+  String get signOutFailed =>
+      'Vous êtes toujours connecté ici. Wisetalk ne peut ni joindre le serveur ni ouvrir le stockage des mots de passe de votre système. Vérifiez votre connexion ou déverrouillez le stockage, puis réessayez.';
 }

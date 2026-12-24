@@ -96,6 +96,38 @@ void main() {
     expect(container.read(serversProvider).value!.current, server.origin);
   });
 
+  test('signing out that left the token behind says so', () async {
+    final secrets = MemorySecrets();
+    final container = ProviderContainer(
+      overrides: [secretsProvider.overrideWithValue(secrets)],
+    );
+    addTearDown(container.dispose);
+    // Nobody answers there.
+    final server = SavedServer(
+      origin: Uri.parse('http://localhost:1'),
+      name: 'A',
+    );
+    await container.read(serversProvider.notifier).add(server);
+    await container.read(sessionProvider.future);
+    final session = container.read(sessionProvider.notifier);
+    await session.start(
+      server,
+      const SignedIn(
+        token: 'token-a',
+        me: Me(displayName: 'owl', id: 'owl'),
+      ),
+    );
+
+    secrets.available = false;
+    await expectLater(session.signOut(), throwsA(isA<SecretsUnavailable>()));
+    expect(container.read(sessionProvider).value?.token, 'token-a');
+
+    secrets.available = true;
+    await session.signOut();
+    expect(container.read(sessionProvider).value, isNull);
+    expect(secrets.values.containsKey(tokenKey(server.origin)), isFalse);
+  });
+
   testWidgets('a first start asks for a server, with nothing filled in', (
     tester,
   ) async {

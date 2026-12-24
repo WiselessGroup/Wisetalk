@@ -1962,4 +1962,8 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get secretsUnavailable =>
       'Wisetalk no puede abrir el almacén de contraseñas de tu sistema, donde guarda tus servidores y claves. Desbloquéalo o reinicia el dispositivo y vuelve a intentarlo.';
+
+  @override
+  String get signOutFailed =>
+      'Tu sesión sigue abierta aquí. Wisetalk no puede conectar con el servidor ni abrir el almacén de contraseñas de tu sistema. Revisa la conexión o desbloquea el almacén y vuelve a intentarlo.';
 }

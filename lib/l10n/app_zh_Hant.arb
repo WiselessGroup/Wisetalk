@@ -538,5 +538,6 @@
   "problemInternal": "伺服器發生錯誤。",
   "problemTooLarge": "內容太大，無法傳送。",
   "problemUnavailable": "伺服器沒有回應，請一分鐘後再試。",
-  "secretsUnavailable": "Wisetalk 無法開啟系統的密碼儲存區，你的伺服器和金鑰都存放在那裡。請解鎖它或重新啟動裝置，然後再試一次。"
+  "secretsUnavailable": "Wisetalk 無法開啟系統的密碼儲存區，你的伺服器和金鑰都存放在那裡。請解鎖它或重新啟動裝置，然後再試一次。",
+  "signOutFailed": "你在這裡仍處於登入狀態。Wisetalk 無法連線到伺服器，也無法開啟系統的密碼儲存區。請檢查網路連線或解鎖儲存區，然後再試一次。"
 }

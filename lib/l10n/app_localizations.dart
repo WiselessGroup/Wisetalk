@@ -3344,6 +3344,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.'**
   String get secretsUnavailable;
+
+  /// In a message with a Try Again button, when signing out neither reached the server nor removed the session from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re still signed in here. Wisetalk can’t reach the server or open your system’s password storage. Check your connection or unlock the storage, then try again.'**
+  String get signOutFailed;
 }
 
 class _AppLocalizationsDelegate

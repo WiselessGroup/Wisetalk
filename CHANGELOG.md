@@ -13,6 +13,9 @@ GitHub.
 - When everybody in a call lost the connection at once, as during an update of
   the server, the call could stay on “Waiting for the call key…”, for newcomers
   too. Now it recovers by itself within seconds.
+- Signing out with the server out of reach and the password storage locked only
+  looked done, and the next start signed you in again. Now Wisetalk says that
+  you are still signed in and lets you try again.
 
 ## 1.0.0
 

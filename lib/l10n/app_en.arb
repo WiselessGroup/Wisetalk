@@ -1504,5 +1504,9 @@
   "secretsUnavailable": "Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.",
   "@secretsUnavailable": {
     "description": "Instead of the app, or in a message, when the system's key store (GNOME Keyring, Keychain, Keystore) doesn't answer."
+  },
+  "signOutFailed": "You’re still signed in here. Wisetalk can’t reach the server or open your system’s password storage. Check your connection or unlock the storage, then try again.",
+  "@signOutFailed": {
+    "description": "In a message with a Try Again button, when signing out neither reached the server nor removed the session from this device."
   }
 }

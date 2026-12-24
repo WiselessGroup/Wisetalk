@@ -1964,4 +1964,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get secretsUnavailable =>
       'Wisetalk kann den Passwortspeicher deines Systems nicht öffnen, in dem deine Server und Schlüssel liegen. Entsperre ihn oder starte dein Gerät neu und versuch es dann noch einmal.';
+
+  @override
+  String get signOutFailed =>
+      'Du bist hier noch angemeldet. Wisetalk erreicht weder den Server noch den Passwortspeicher deines Systems. Prüfe deine Verbindung oder entsperre den Speicher und versuch es dann noch einmal.';
 }

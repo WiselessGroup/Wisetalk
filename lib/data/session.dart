@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
 import 'api.dart';
+import 'secrets.dart';
 import 'servers.dart';
 
 class Session {
@@ -84,15 +85,24 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     state = const AsyncData(null);
   }
 
+  /// Throws [SecretsUnavailable] and stays signed in when the token neither
+  /// ended on the server nor went from the store: it would sign in again at
+  /// the next start.
   Future<void> signOut() async {
     final session = state.value;
     if (session == null) return;
+    var ended = true;
     try {
       await session.api.signOut();
-    } on ApiException {
-      // Gone from the server already, or unreachable: forget it here anyway.
+    } on ApiException catch (error) {
+      ended = error.unauthorized;
     }
-    await ref.read(secretsProvider).delete(tokenKey(session.server.origin));
+    final secrets = ref.read(secretsProvider);
+    final key = tokenKey(session.server.origin);
+    await secrets.delete(key);
+    if (!ended && await secrets.read(key) != null) {
+      throw const SecretsUnavailable('the token is still there');
+    }
     state = const AsyncData(null);
   }
 }

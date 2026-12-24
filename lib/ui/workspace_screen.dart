@@ -751,6 +751,26 @@ class _Sidebar extends ConsumerWidget {
   Gateway get gateway => manager.gateway;
   Voice get voice => manager.voice;
 
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(sessionProvider.notifier).signOut();
+    } on SecretsUnavailable {
+      if (!context.mounted) return;
+      final texts = AppLocalizations.of(context);
+      toastOver(
+        context,
+        texts.signOutFailed,
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: texts.tryAgain,
+          onPressed: () {
+            if (context.mounted) unawaited(_signOut(context, ref));
+          },
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
@@ -936,7 +956,7 @@ class _Sidebar extends ConsumerWidget {
                       PopupMenuItem(
                         onTap: () {
                           voice.leave();
-                          ref.read(sessionProvider.notifier).signOut();
+                          unawaited(_signOut(context, ref));
                         },
                         child: Text(
                           texts.workspaceSignOut,

@@ -1928,4 +1928,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get secretsUnavailable =>
       'Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.';
+
+  @override
+  String get signOutFailed =>
+      'You’re still signed in here. Wisetalk can’t reach the server or open your system’s password storage. Check your connection or unlock the storage, then try again.';
 }
