@@ -66,7 +66,11 @@ def licences(text):
 
 def notices(name, package):
     for path in sorted(package.rglob("*")):
-        if NOTICE.fullmatch(path.relative_to(package).as_posix()) and path.is_file():
+        file = path.relative_to(package).as_posix()
+        # A build unpacks libwebrtc there; its texts are in libwebrtc.txt.
+        if file.startswith("third_party/libwebrtc/"):
+            continue
+        if NOTICE.fullmatch(file) and path.is_file():
             text = "\n".join(line.rstrip() for line in path.read_text(errors="replace").splitlines()).strip("\n")
             if SEPARATOR in f"\n{text}\n":
                 sys.exit(f"{path}: has the line that divides licences")
