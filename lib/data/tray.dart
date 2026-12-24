@@ -112,15 +112,16 @@ class Tray {
     if (icon == null) return null;
     icon.icon = native.ImageAsset.fromAsset('assets/tray.png');
     icon.setTooltip('Wisetalk');
-    if (defaultTargetPlatform != TargetPlatform.macOS) {
-      icon.addListener((event) {
-        // GNOME's extension tells only of double clicks.
-        if (event is native.TrayIconClickedEvent ||
-            event is native.TrayIconDoubleClickedEvent) {
-          unawaited(showWindow());
-        }
-      });
-    }
+    // On macOS as well: the package opens the menu only for an icon somebody
+    // listens to, and without this the release build crashes the compiler.
+    icon.addListener((event) {
+      if (defaultTargetPlatform == TargetPlatform.macOS) return;
+      // GNOME's extension tells only of double clicks.
+      if (event is native.TrayIconClickedEvent ||
+          event is native.TrayIconDoubleClickedEvent) {
+        unawaited(showWindow());
+      }
+    });
     return icon;
   }
 
