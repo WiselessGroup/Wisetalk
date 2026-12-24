@@ -7,6 +7,7 @@
 // only.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -298,12 +299,20 @@ class _SettingsDialogState extends State<SettingsDialog> {
               _prefs.camera,
               (id) => _prefs.camera = id,
             ),
-            _device(
-              texts.settingsOutput,
-              'audiooutput',
-              _prefs.speaker,
-              (id) => _prefs.speaker = id,
-            ),
+            if (Platform.isAndroid)
+              SwitchRow(
+                label: texts.settingsSpeakerphone,
+                detail: texts.settingsSpeakerphoneDetail,
+                value: _prefs.speakerphone,
+                onChanged: (on) => _change(() => _prefs.speakerphone = on),
+              )
+            else
+              _device(
+                texts.settingsOutput,
+                'audiooutput',
+                _prefs.speaker,
+                (id) => _prefs.speaker = id,
+              ),
           ],
         ),
         DeviceTests(

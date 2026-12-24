@@ -900,6 +900,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsOutput => 'Вывод звука';
 
   @override
+  String get settingsSpeakerphone => 'Громкая связь';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'Если выключить, звонок слышно в разговорном динамике. Подключённая гарнитура всегда важнее.';
+
+  @override
   String get settingsVoiceProcessing => 'Обработка голоса';
 
   @override

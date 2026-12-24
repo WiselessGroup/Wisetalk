@@ -16,6 +16,9 @@ GitHub.
 - Signing out with the server out of reach and the password storage locked only
   looked done, and the next start signed you in again. Now Wisetalk says that
   you are still signed in and lets you try again.
+- Android: Speakerphone in Settings, in place of a list of outputs that was
+  always empty. When it is off, calls play in the earpiece. A connected headset
+  keeps the sound either way.
 
 ## 1.0.0
 

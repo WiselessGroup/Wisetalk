@@ -1557,6 +1557,18 @@ abstract class AppLocalizations {
   /// **'Output'**
   String get settingsOutput;
 
+  /// On Android in place of the output list: a switch between the loudspeaker and the earpiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Speakerphone'**
+  String get settingsSpeakerphone;
+
+  /// Under settingsSpeakerphone.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, calls play in the earpiece. A connected headset always comes first.'**
+  String get settingsSpeakerphoneDetail;
+
   /// No description provided for @settingsVoiceProcessing.
   ///
   /// In en, this message translates to:

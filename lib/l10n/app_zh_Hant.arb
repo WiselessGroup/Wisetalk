@@ -241,6 +241,8 @@
   "settingsMicrophone": "麥克風",
   "settingsCamera": "攝影機",
   "settingsOutput": "輸出",
+  "settingsSpeakerphone": "擴音",
+  "settingsSpeakerphoneDetail": "關閉後，通話會從聽筒播放。已連接的耳機一律優先。",
   "settingsVoiceProcessing": "語音處理",
   "settingsVoiceProcessingDetail": "降噪與回音消除",
   "settingsVoiceProcessingHint": "關閉可獲得最佳音質，但請戴上耳機：沒有回音消除，其他人會從你的喇叭聽到自己的聲音。",

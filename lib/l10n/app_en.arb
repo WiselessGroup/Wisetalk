@@ -806,6 +806,14 @@
   "@settingsOutput": {
     "description": "Which speakers or headphones the sound goes to."
   },
+  "settingsSpeakerphone": "Speakerphone",
+  "@settingsSpeakerphone": {
+    "description": "On Android in place of the output list: a switch between the loudspeaker and the earpiece."
+  },
+  "settingsSpeakerphoneDetail": "When off, calls play in the earpiece. A connected headset always comes first.",
+  "@settingsSpeakerphoneDetail": {
+    "description": "Under settingsSpeakerphone."
+  },
   "settingsVoiceProcessing": "Voice Processing",
   "settingsVoiceProcessingDetail": "Noise suppression and echo cancellation",
   "settingsVoiceProcessingHint": "Turn it off for the best sound, and wear headphones then: without echo cancellation others hear themselves through your speakers.",

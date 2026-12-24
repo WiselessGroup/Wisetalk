@@ -891,6 +891,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOutput => 'Output';
 
   @override
+  String get settingsSpeakerphone => 'Speakerphone';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'When off, calls play in the earpiece. A connected headset always comes first.';
+
+  @override
   String get settingsVoiceProcessing => 'Voice Processing';
 
   @override

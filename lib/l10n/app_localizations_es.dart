@@ -901,6 +901,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsOutput => 'Salida';
 
   @override
+  String get settingsSpeakerphone => 'Altavoz';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'Desactivado, las llamadas suenan por el auricular del teléfono. Unos cascos conectados siempre tienen prioridad.';
+
+  @override
   String get settingsVoiceProcessing => 'Procesamiento de voz';
 
   @override

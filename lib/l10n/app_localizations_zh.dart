@@ -891,6 +891,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsOutput => 'Output';
 
   @override
+  String get settingsSpeakerphone => 'Speakerphone';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'When off, calls play in the earpiece. A connected headset always comes first.';
+
+  @override
   String get settingsVoiceProcessing => 'Voice Processing';
 
   @override
@@ -2789,6 +2796,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsOutput => '輸出';
+
+  @override
+  String get settingsSpeakerphone => '擴音';
+
+  @override
+  String get settingsSpeakerphoneDetail => '關閉後，通話會從聽筒播放。已連接的耳機一律優先。';
 
   @override
   String get settingsVoiceProcessing => '語音處理';

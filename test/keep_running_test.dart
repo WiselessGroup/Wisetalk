@@ -37,6 +37,21 @@ void main() {
     expect(older.keepRunning, isTrue);
   });
 
+  test('calls play on the loudspeaker unless the person said no', () async {
+    final secrets = _Secrets()..saved = '{}';
+    final preferences = Preferences(secrets);
+    await preferences.load();
+    expect(preferences.speakerphone, isTrue);
+    preferences
+      ..speakerphone = false
+      ..changed();
+    await pumpEventQueue();
+
+    final again = Preferences(secrets);
+    await again.load();
+    expect(again.speakerphone, isFalse);
+  });
+
   test('settings that could not be read are not written over', () async {
     const saved = '{"keep_running": false}';
     final secrets = MemorySecrets()

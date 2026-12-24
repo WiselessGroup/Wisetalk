@@ -241,6 +241,8 @@
   "settingsMicrophone": "Microfone",
   "settingsCamera": "Câmera",
   "settingsOutput": "Saída",
+  "settingsSpeakerphone": "Viva-voz",
+  "settingsSpeakerphoneDetail": "Desativado, as chamadas saem pelo alto-falante de ouvido. Um headset conectado sempre tem prioridade.",
   "settingsVoiceProcessing": "Processamento de voz",
   "settingsVoiceProcessingDetail": "Supressão de ruído e cancelamento de eco",
   "settingsVoiceProcessingHint": "Desative para ter o melhor som, mas use fones de ouvido: sem cancelamento de eco, os outros ouvem a própria voz pelos seus alto-falantes.",

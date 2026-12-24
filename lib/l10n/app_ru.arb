@@ -241,6 +241,8 @@
   "settingsMicrophone": "Микрофон",
   "settingsCamera": "Камера",
   "settingsOutput": "Вывод звука",
+  "settingsSpeakerphone": "Громкая связь",
+  "settingsSpeakerphoneDetail": "Если выключить, звонок слышно в разговорном динамике. Подключённая гарнитура всегда важнее.",
   "settingsVoiceProcessing": "Обработка голоса",
   "settingsVoiceProcessingDetail": "Шумоподавление и эхоподавление",
   "settingsVoiceProcessingHint": "Выключите её для лучшего звука, но тогда наденьте наушники: без эхоподавления другие будут слышать себя через ваши колонки.",

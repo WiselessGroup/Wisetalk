@@ -761,12 +761,25 @@ class Voice extends ChangeNotifier {
   }
 
   Future<void> _applyOutput() async {
+    if (Platform.isAndroid) return _applySpeakerphone();
     final device = await _device('audiooutput', preferences.speaker);
     if (device == null) return;
     try {
       await lk.Hardware.instance.selectAudioOutput(device);
     } catch (e) {
       debugPrint('cannot select the speakers: $e');
+    }
+  }
+
+  /// LiveKit chooses the output on Android, flutter_webrtc lists none there.
+  Future<void> _applySpeakerphone() async {
+    final audio = lk.AudioManager.instance;
+    final on = preferences.speakerphone;
+    if (audio.isSpeakerOutputPreferred == on) return;
+    try {
+      await audio.setSpeakerOutputPreferred(on);
+    } catch (e) {
+      debugPrint('cannot switch the speakerphone: $e');
     }
   }
 

@@ -241,6 +241,8 @@
   "settingsMicrophone": "Mikrofon",
   "settingsCamera": "Kamera",
   "settingsOutput": "Ausgabe",
+  "settingsSpeakerphone": "Lautsprecher",
+  "settingsSpeakerphoneDetail": "Ausgeschaltet kommen Anrufe aus der Hörmuschel. Ein verbundenes Headset hat immer Vorrang.",
   "settingsVoiceProcessing": "Sprachverarbeitung",
   "settingsVoiceProcessingDetail": "Rausch- und Echounterdrückung",
   "settingsVoiceProcessingHint": "Schalte sie für den besten Klang aus und trag dann Kopfhörer: Ohne Echounterdrückung hören sich die anderen über deine Lautsprecher selbst.",

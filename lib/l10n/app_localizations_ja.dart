@@ -873,6 +873,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsOutput => '出力';
 
   @override
+  String get settingsSpeakerphone => 'スピーカーフォン';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'オフにすると、通話は受話口から聞こえます。接続中のヘッドセットが常に優先されます。';
+
+  @override
   String get settingsVoiceProcessing => '音声処理';
 
   @override

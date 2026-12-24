@@ -34,6 +34,10 @@ class Preferences extends ChangeNotifier {
   String? camera;
   String? speaker;
 
+  /// Android, which has no list of outputs: calls play on the loudspeaker
+  /// rather than in the earpiece. A connected headset comes before both.
+  bool speakerphone = true;
+
   /// Noise suppression, echo cancellation and automatic gain. Needs
   /// headphones when off.
   bool processing = true;
@@ -136,6 +140,7 @@ class Preferences extends ChangeNotifier {
       microphone = json['microphone'] as String?;
       camera = json['camera'] as String?;
       speaker = json['speaker'] as String?;
+      speakerphone = json['speakerphone'] as bool? ?? true;
       processing = json['processing'] as bool? ?? true;
       volumes = {
         for (final MapEntry(:key, :value)
@@ -196,6 +201,7 @@ class Preferences extends ChangeNotifier {
           'microphone': microphone,
           'camera': camera,
           'speaker': speaker,
+          'speakerphone': speakerphone,
           'processing': processing,
           'volumes': volumes,
           'silenced': silenced.toList(),

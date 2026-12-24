@@ -898,6 +898,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsOutput => 'Saída';
 
   @override
+  String get settingsSpeakerphone => 'Viva-voz';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'Desativado, as chamadas saem pelo alto-falante de ouvido. Um headset conectado sempre tem prioridade.';
+
+  @override
   String get settingsVoiceProcessing => 'Processamento de voz';
 
   @override

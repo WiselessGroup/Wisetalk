@@ -241,6 +241,8 @@
   "settingsMicrophone": "Micrófono",
   "settingsCamera": "Cámara",
   "settingsOutput": "Salida",
+  "settingsSpeakerphone": "Altavoz",
+  "settingsSpeakerphoneDetail": "Desactivado, las llamadas suenan por el auricular del teléfono. Unos cascos conectados siempre tienen prioridad.",
   "settingsVoiceProcessing": "Procesamiento de voz",
   "settingsVoiceProcessingDetail": "Supresión de ruido y cancelación de eco",
   "settingsVoiceProcessingHint": "Desactívalo para el mejor sonido y usa auriculares: sin cancelación de eco, los demás se oyen a sí mismos por tus altavoces.",

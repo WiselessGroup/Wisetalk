@@ -241,6 +241,8 @@
   "settingsMicrophone": "マイク",
   "settingsCamera": "カメラ",
   "settingsOutput": "出力",
+  "settingsSpeakerphone": "スピーカーフォン",
+  "settingsSpeakerphoneDetail": "オフにすると、通話は受話口から聞こえます。接続中のヘッドセットが常に優先されます。",
   "settingsVoiceProcessing": "音声処理",
   "settingsVoiceProcessingDetail": "ノイズ抑制とエコーキャンセル",
   "settingsVoiceProcessingHint": "オフにすると音質が最も良くなりますが、その場合はヘッドホンを使ってください。エコーキャンセルがないと、相手の声があなたのスピーカーから戻って聞こえてしまいます。",

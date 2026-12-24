@@ -241,6 +241,8 @@
   "settingsMicrophone": "Micro",
   "settingsCamera": "Caméra",
   "settingsOutput": "Sortie",
+  "settingsSpeakerphone": "Haut-parleur",
+  "settingsSpeakerphoneDetail": "Désactivé, les appels passent par l’écouteur du téléphone. Un casque connecté reste toujours prioritaire.",
   "settingsVoiceProcessing": "Traitement de la voix",
   "settingsVoiceProcessingDetail": "Réduction du bruit et annulation d’écho",
   "settingsVoiceProcessingHint": "Désactivez-le pour un meilleur son, et portez alors un casque : sans annulation d’écho, les autres s’entendent dans vos haut-parleurs.",

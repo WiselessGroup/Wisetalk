@@ -899,6 +899,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsOutput => 'Sortie';
 
   @override
+  String get settingsSpeakerphone => 'Haut-parleur';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'Désactivé, les appels passent par l’écouteur du téléphone. Un casque connecté reste toujours prioritaire.';
+
+  @override
   String get settingsVoiceProcessing => 'Traitement de la voix';
 
   @override

@@ -901,6 +901,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsOutput => 'Ausgabe';
 
   @override
+  String get settingsSpeakerphone => 'Lautsprecher';
+
+  @override
+  String get settingsSpeakerphoneDetail =>
+      'Ausgeschaltet kommen Anrufe aus der Hörmuschel. Ein verbundenes Headset hat immer Vorrang.';
+
+  @override
   String get settingsVoiceProcessing => 'Sprachverarbeitung';
 
   @override
