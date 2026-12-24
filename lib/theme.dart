@@ -23,6 +23,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.speaking,
     required this.warning,
     required this.error,
+    required this.onError,
   });
 
   final Color bg;
@@ -44,6 +45,7 @@ class Palette extends ThemeExtension<Palette> {
   /// Yellow, between the green of [speaking] and [error]'s red.
   final Color warning;
   final Color error;
+  final Color onError;
 
   static const dark = Palette(
     bg: Color(0xFF1E1E2E),
@@ -61,6 +63,7 @@ class Palette extends ThemeExtension<Palette> {
     speaking: Color(0xFFA6E3A1),
     warning: Color(0xFFF9E2AF),
     error: Color(0xFFF38BA8),
+    onError: Color(0xFF11111B),
   );
 
   static const light = Palette(
@@ -79,6 +82,7 @@ class Palette extends ThemeExtension<Palette> {
     speaking: Color(0xFF40A02B),
     warning: Color(0xFFDF8E1D),
     error: Color(0xFFD20F39),
+    onError: Color(0xFFFFFFFF),
   );
 
   @override
@@ -111,6 +115,7 @@ ThemeData themeFor(Brightness brightness) {
       outline: palette.tertiary,
       outlineVariant: palette.separator,
       error: palette.error,
+      onError: palette.onError,
     ),
     // No ink splashes: HIG controls highlight, they don't ripple.
     splashFactory: NoSplash.splashFactory,

@@ -211,7 +211,10 @@ Future<bool> confirm(
           child: Text(back),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: palette.error),
+          style: FilledButton.styleFrom(
+            backgroundColor: palette.error,
+            foregroundColor: palette.onError,
+          ),
           onPressed: () => Navigator.pop(context, true),
           child: Text(action),
         ),

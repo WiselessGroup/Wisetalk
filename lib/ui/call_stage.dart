@@ -260,7 +260,7 @@ class CallControls extends StatelessWidget {
                     ? texts.callUnmute
                     : texts.callMute,
                 background: silent
-                    ? palette.error.withValues(alpha: 0.25)
+                    ? palette.error.withValues(alpha: 0.12)
                     : palette.fill,
                 foreground: silent ? palette.error : palette.text,
                 onPressed: connected && canSpeak ? voice.toggleMute : null,
@@ -272,7 +272,7 @@ class CallControls extends StatelessWidget {
                 semanticLabel: texts.awayDescription,
                 toggled: voice.away,
                 background: voice.away
-                    ? palette.error.withValues(alpha: 0.25)
+                    ? palette.error.withValues(alpha: 0.12)
                     : palette.fill,
                 foreground: voice.away ? palette.error : palette.text,
                 onPressed: connected ? voice.toggleAway : null,
@@ -284,10 +284,8 @@ class CallControls extends StatelessWidget {
                   label: voice.handRaised ? texts.handLower : texts.handRaise,
                   semanticLabel: texts.handRaise,
                   toggled: voice.handRaised,
-                  background: voice.handRaised
-                      ? palette.accent.withValues(alpha: 0.25)
-                      : palette.fill,
-                  foreground: voice.handRaised ? palette.accent : palette.text,
+                  background: voice.handRaised ? palette.text : palette.fill,
+                  foreground: voice.handRaised ? palette.bg : palette.text,
                   onPressed: connected ? voice.toggleHand : null,
                 ),
               if (canStream)
@@ -297,10 +295,8 @@ class CallControls extends StatelessWidget {
                   label: voice.camera
                       ? texts.callCameraOff
                       : texts.callCameraOn,
-                  background: voice.camera
-                      ? palette.accent.withValues(alpha: 0.25)
-                      : palette.fill,
-                  foreground: voice.camera ? palette.accent : palette.text,
+                  background: voice.camera ? palette.text : palette.fill,
+                  foreground: voice.camera ? palette.bg : palette.text,
                   onPressed: voice.toggleCamera,
                 ),
               if (canShareScreen)
@@ -312,10 +308,8 @@ class CallControls extends StatelessWidget {
                   label: voice.screen
                       ? texts.callStopSharing
                       : texts.callShareScreen,
-                  background: voice.screen
-                      ? palette.accent.withValues(alpha: 0.25)
-                      : palette.fill,
-                  foreground: voice.screen ? palette.accent : palette.text,
+                  background: voice.screen ? palette.text : palette.fill,
+                  foreground: voice.screen ? palette.bg : palette.text,
                   onPressed: () => _toggleScreen(context),
                 ),
               _RoundButton(
@@ -323,7 +317,7 @@ class CallControls extends StatelessWidget {
                 icon: Icons.call_end,
                 label: texts.callLeave,
                 background: palette.error,
-                foreground: palette.onAccent,
+                foreground: palette.onError,
                 onPressed: voice.leave,
               ),
             ],

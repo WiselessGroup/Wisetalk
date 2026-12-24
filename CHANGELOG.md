@@ -85,7 +85,8 @@ GitHub.
 - The Tab key goes through the channel list, the call and the chat one after
   another, brings a message out of sight into view and marks the video it is
   on. Menus, dialogs and messages have the colors of the rest of the app, and
-  orange words in the light theme are easier to read.
+  orange words in the light theme are easier to read. So are the red buttons
+  in questions and the call buttons that are on or off.
 
 ## 0.10.0
 
