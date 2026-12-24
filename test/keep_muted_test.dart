@@ -132,6 +132,34 @@ void main() {
     expect(voice.muted, isTrue);
   });
 
+  test(
+    'a move out of a channel where I may only listen stays silent',
+    () async {
+      await join('hall');
+      hear('moved', {'from': 'hall', 'to': 'lobby', 'by': 'Max'});
+      await voice.arrive(lk.Room());
+      expect(voice.muted, isTrue);
+    },
+  );
+
+  test('a server mute does not end with a live microphone', () async {
+    void told({required bool muted}) => hear('participant_updated', {
+      'channel': 'lobby',
+      'participant': {
+        'session': 'mine',
+        'display_name': 'owl',
+        'device': 'laptop',
+        'public_key': '',
+        'server_muted': muted,
+      },
+    });
+    await join('lobby');
+    told(muted: true);
+    told(muted: false);
+    await join('lounge');
+    expect(voice.muted, isTrue);
+  });
+
   test('a channel where I may only listen is no mute of mine', () async {
     await join('hall');
     expect(voice.muted, isTrue);
