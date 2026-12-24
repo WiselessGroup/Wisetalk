@@ -48,6 +48,10 @@ class Gateway extends ChangeNotifier {
   /// the sign-in provider ended it, not a ban.
   bool mustSignIn = false;
 
+  /// The server knows this device under another account: only a device of
+  /// our own gets us in, see [newDevice].
+  bool deviceRefused = false;
+
   /// Our role on the server: owner, admin, moderator or member; `null` for
   /// guests. Changes while connected (`role_changed`).
   late String? role = session.me.role;
@@ -218,6 +222,7 @@ class Gateway extends ChangeNotifier {
     _closed = false;
     _watchNetwork();
     status = GatewayStatus.connecting;
+    error = null;
     notifyListeners();
     final origin = session.server.origin;
     final url = serverUrl(
@@ -443,6 +448,9 @@ class Gateway extends ChangeNotifier {
           _closed = true;
         } else if (failure['code'] != 'chat_key') {
           error = text;
+          deviceRefused =
+              failure['problem'] is Map &&
+              failure['problem']['key'] == 'device_of_another_account';
         }
       default:
         return;

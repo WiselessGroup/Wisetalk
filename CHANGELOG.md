@@ -73,6 +73,9 @@ GitHub.
   chat is read.
 - Linux: calls work without NetworkManager, with systemd-networkd for
   example. Before, joining ended in "Cannot connect to voice".
+- Several people can use the same server from one computer or phone, each
+  with their own account. Before, whoever signed in second stayed at
+  "Connecting…" for good.
 - When you are in a call on another device, the question before joining here
   names the two channels the right way round.
 - The Tab key goes through the channel list, the call and the chat one after

@@ -1,7 +1,7 @@
-// This device's key pair on one server, made in Rust (wisetalk-core). An
-// account keeps it in the system's secret store, so the fingerprint others
-// see stays the same; a guest gets a fresh one per session, as in the web
-// client.
+// This device's key pair on one server, made in Rust (wisetalk-core). Each
+// account keeps its own in the system's secret store, so the fingerprint
+// others see stays the same; a guest gets a fresh one per session, as in the
+// web client.
 
 import 'dart:convert';
 import 'dart:math';
@@ -17,37 +17,74 @@ class LocalDevice {
   final Device keys;
 }
 
+/// The device of [account] on a server; `null` is a guest.
 Future<LocalDevice> localDevice(
   Secrets secrets,
   Uri origin, {
-  required bool guest,
+  required String? account,
 }) async {
-  if (guest) return LocalDevice(randomUuid(), Device.generate());
-  final stored = await secrets.read(deviceKey(origin));
-  if (stored != null) {
-    try {
-      final json = jsonDecode(stored) as Map<String, dynamic>;
-      return LocalDevice(
-        json['id'] as String,
-        Device.fromSecret(secret: base64Decode(json['secret'] as String)),
-      );
-    } catch (_) {
-      // Unreadable: make a new one, chat keys are asked for again.
-    }
+  if (account == null) return LocalDevice(randomUuid(), Device.generate());
+  final kept = await _kept(secrets, origin);
+  try {
+    // Up to 0.10 the app kept one device for whoever signed in, and it stays
+    // with the account it was first used for. Anyone else the server refuses
+    // it, and [newDevice] follows.
+    final own = _accounts(kept)[account] ?? kept;
+    return LocalDevice(
+      own['id'] as String,
+      Device.fromSecret(secret: base64Decode(own['secret'] as String)),
+    );
+  } catch (_) {
+    // None yet, or unreadable: make a new one, chat keys are asked for again.
   }
   final device = LocalDevice(randomUuid(), Device.generate());
   try {
-    await secrets.write(
-      deviceKey(origin),
-      jsonEncode({
-        'id': device.id,
-        'secret': base64Encode(device.keys.secretBytes()),
-      }),
-    );
+    await _keep(secrets, origin, account, device);
   } catch (_) {
     // Kept for this run only; the next start makes another.
   }
   return device;
+}
+
+/// Replaces a device the server refused [account]; throws when the new one
+/// cannot be stored.
+Future<void> newDevice(Secrets secrets, Uri origin, String account) => _keep(
+  secrets,
+  origin,
+  account,
+  LocalDevice(randomUuid(), Device.generate()),
+);
+
+Future<void> _keep(
+  Secrets secrets,
+  Uri origin,
+  String account,
+  LocalDevice device,
+) async {
+  final kept = await _kept(secrets, origin);
+  final own = {
+    'id': device.id,
+    'secret': base64Encode(device.keys.secretBytes()),
+  };
+  await secrets.write(
+    deviceKey(origin),
+    jsonEncode({
+      ...kept,
+      'accounts': {..._accounts(kept), account: own},
+    }),
+  );
+}
+
+Map<String, dynamic> _accounts(Map<String, dynamic> kept) =>
+    kept['accounts'] as Map<String, dynamic>? ?? const {};
+
+Future<Map<String, dynamic>> _kept(Secrets secrets, Uri origin) async {
+  try {
+    return jsonDecode(await secrets.read(deviceKey(origin)) ?? '{}')
+        as Map<String, dynamic>;
+  } catch (_) {
+    return {};
+  }
 }
 
 /// A random UUID (version 4): device and picture ids, not secrets.

@@ -1,7 +1,7 @@
 // The servers this app knows: added by hand, remembered with who signed in
 // there last. One is current at a time; one server is one community, and
 // there is no sidebar of servers. Each server has its own session token and
-// device key, and removing a server forgets both.
+// device keys, and removing a server forgets them.
 
 import 'dart:convert';
 
@@ -140,7 +140,7 @@ class ServersNotifier extends AsyncNotifier<Servers> {
     );
   }
 
-  /// Forgets a server with its session token, device key and guest passport.
+  /// Forgets a server with its session token, device keys and guest passport.
   Future<void> remove(Uri origin) async {
     final now = await _now;
     await _secrets.delete(tokenKey(origin));

@@ -4,6 +4,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat.dart';
@@ -32,7 +33,7 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
   final device = await localDevice(
     ref.read(secretsProvider),
     session.server.origin,
-    guest: session.me.isGuest,
+    account: session.me.id,
   );
   final gateway = Gateway(session, device);
   final trust = KeyWatch(
@@ -54,7 +55,26 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
     }
   }
 
+  Future<void> deviceRefused() async {
+    if (!gateway.deviceRefused) return;
+    gateway.removeListener(deviceRefused);
+    try {
+      await newDevice(
+        ref.read(secretsProvider),
+        session.server.origin,
+        session.me.id!,
+      );
+    } catch (error) {
+      // The next try would read the refused one again: leave it at the
+      // server's answer, which the channel list shows.
+      debugPrint('cannot store a new device key: $error');
+      return;
+    }
+    if (ref.mounted) ref.invalidateSelf();
+  }
+
   gateway.addListener(signedOut);
+  gateway.addListener(deviceRefused);
   ref.onDispose(() {
     pip.dispose();
     chats.dispose();

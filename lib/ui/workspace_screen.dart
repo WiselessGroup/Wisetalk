@@ -844,7 +844,7 @@ class _Sidebar extends ConsumerWidget {
                   gateway.ended ??
                       (gateway.status == GatewayStatus.offline
                           ? texts.workspaceStatusOffline
-                          : texts.workspaceStatusConnecting),
+                          : gateway.error ?? texts.workspaceStatusConnecting),
                   style: TextStyle(color: palette.muted, fontSize: 13),
                 ),
               ),
