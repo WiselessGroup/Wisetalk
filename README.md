@@ -123,6 +123,7 @@ flutter test                            # widget tests load rust/target/release
 cd rust && cargo test                   # the bridge on its own
 flutter_rust_bridge_codegen generate    # after changing rust/src/api
 scripts/check.sh                        # everything that has to pass before a push
+cd rust && cargo deny check advisories licenses   # CI: vulnerabilities and licences, see rust/deny.toml
 ```
 
 The bridge library is looked up in `rust/target/release` relative to the working directory before the bundled copy. A stale build there wins over the fresh one in the app; `cargo build --release` in `rust/` fixes that. On a Mac the widget test that loads the bridge and the D-Bus notification tests fail, so `flutter test` and `scripts/check.sh` are meant for Linux.

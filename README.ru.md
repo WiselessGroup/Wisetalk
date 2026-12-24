@@ -123,6 +123,7 @@ flutter test                            # виджетные тесты груз
 cd rust && cargo test                   # только мост
 flutter_rust_bridge_codegen generate    # после изменений в rust/src/api
 scripts/check.sh                        # всё, что должно пройти перед пушем
+cd rust && cargo deny check advisories licenses   # в CI: уязвимости и лицензии, см. rust/deny.toml
 ```
 
 Библиотека моста ищется в `rust/target/release` относительно рабочей папки раньше, чем встроенная копия. Устаревшая сборка там побеждает свежую из приложения; лечится `cargo build --release` в `rust/`. На Mac виджетный тест с мостом и тесты уведомлений через D-Bus падают, так что `flutter test` и `scripts/check.sh` рассчитаны на Linux.

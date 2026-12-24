@@ -1,0 +1,35 @@
+# Licences a dependency may have. A new one is a decision of the maintainers.
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+# The bridge itself: AGPL-3.0-only and never published.
+[licenses.private]
+ignore = true
+
+# A finding without a fix goes into `ignore` as
+# { id = "RUSTSEC-...", expiry = "YYYY-MM-DD", reason = "..." }
+# and fails the check again after that day.
+[advisories]
+# For entries without a date of their own, so that none is ignored for good.
+ignore-expiry = "P1D"
+# All of zip 8, which only Velopack uses. The fix is zip 9, and no stable
+# Velopack takes it yet (WLK-92).
+ignore = [
+    { id = "RUSTSEC-2026-0367", expiry = "2027-03-31", reason = "ZipArchive::extract keeps SUID bits; Velopack writes the files itself" },
+    { id = "RUSTSEC-2026-0368", expiry = "2027-03-31", reason = "ZipArchive::extract makes links out of the folder; Velopack does not call it" },
+    { id = "RUSTSEC-2026-0369", expiry = "2027-03-31", reason = "extract changes permissions through links; Velopack does not call it" },
+    { id = "RUSTSEC-2026-0429", expiry = "2027-03-31", reason = "ZipArchive::extract aborts on a huge link; Velopack does not call it" },
+    { id = "RUSTSEC-2026-0545", expiry = "2027-03-31", reason = "encrypted entries; Velopack builds zip without them" },
+    { id = "RUSTSEC-2026-0546", expiry = "2027-03-31", reason = "ZipArchive::extract writes out of the folder; Velopack does not call it" },
+    { id = "RUSTSEC-2026-0547", expiry = "2027-03-31", reason = "old compression methods; Velopack builds zip without them" },
+    { id = "RUSTSEC-2026-0548", expiry = "2027-03-31", reason = "ZipStreamReader trusts local headers; Velopack does not use it" },
+]
