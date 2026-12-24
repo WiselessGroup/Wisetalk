@@ -3,7 +3,7 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
-## Unreleased
+## 1.0.0-rc.1
 
 - Every message in a chat has a menu: reply with a quote, copy the text, open
   or copy a link, save the picture, delete. It opens with the right button,
