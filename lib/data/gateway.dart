@@ -442,15 +442,18 @@ class Gateway extends ChangeNotifier {
           failure['problem'],
           failure['message'] as String? ?? '',
         );
+        final problem = failure['problem'] is Map
+            ? failure['problem']['key']
+            : null;
         if (failure['code'] case 'banned' || 'signed_out') {
           ended = text;
           mustSignIn = failure['code'] == 'signed_out';
           _closed = true;
-        } else if (failure['code'] != 'chat_key') {
+        } else if (failure['code'] != 'chat_key' &&
+            problem != 'device_not_in_channel') {
+          // Key errors are for Chats and Voice to recover from.
           error = text;
-          deviceRefused =
-              failure['problem'] is Map &&
-              failure['problem']['key'] == 'device_of_another_account';
+          deviceRefused = problem == 'device_of_another_account';
         }
       default:
         return;

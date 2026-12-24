@@ -5,8 +5,10 @@
 // Every participant's media is encrypted with one call key per channel. The
 // first person in an empty channel makes it. After that the "leader" (the
 // smallest session id) seals the key for each newcomer, and when someone
-// leaves the leader rotates it for everyone still there. The server only
-// relays sealed envelopes.
+// leaves the leader rotates it for everyone still there. When nobody hands
+// out a key, as after everyone lost the connection at once, those who wait
+// make one themselves, and [newerKey] settles which key stays. The server
+// only relays sealed envelopes.
 //
 // Two things differ from LiveKit's defaults to match the browser: the key
 // is stretched with HKDF (the web client hands LiveKit raw key material),
@@ -47,11 +49,15 @@ import 'trust.dart';
 /// LiveKit keeps this many keys; our key epoch picks the slot.
 const _keyringSize = 16;
 
-/// The participant who hands out call keys: the smallest session id.
-String? leaderOf(Iterable<Participant> participants) {
-  final sessions = participants.map((p) => p.session).toList()..sort();
-  return sessions.isEmpty ? null : sessions.first;
-}
+/// How long someone without the call key waits before it is their turn to
+/// make one.
+const _keyWait = Duration(seconds: 5);
+
+/// Whether [a] replaces [b]: everyone picks the same one, in whatever order
+/// the keys come. The web client compares the bytes as this same text.
+bool newerKey(CallKey a, CallKey b) => a.epoch == b.epoch
+    ? a.bytes.join(',').compareTo(b.bytes.join(',')) > 0
+    : a.epoch > b.epoch;
 
 /// LiveKit's key provider with HKDF, and every track on the current slot.
 class _CallKeyProvider extends lk.BaseKeyProvider {
@@ -324,6 +330,14 @@ class Voice extends ChangeNotifier {
   lk.EventsListener<lk.RoomEvent>? _roomEvents;
   _CallKeyProvider? _keys;
   CallKey? _key;
+  Timer? _keyTimer;
+
+  /// The server gave us the seat in [channel]. A key that comes before it was
+  /// for a seat we lost, and comes again with the new one.
+  bool _granted = false;
+
+  @visibleForTesting
+  CallKey? get key => _key;
 
   /// Bumped on every leave, so a join still connecting knows it's over.
   int _attempt = 0;
@@ -1154,6 +1168,8 @@ class Voice extends ChangeNotifier {
     _keys = null;
     _key?.dispose();
     _key = null;
+    _keyTimer?.cancel();
+    _granted = false;
     channel = null;
     state = VoiceState.idle;
     speaking = {};
@@ -1264,6 +1280,7 @@ class Voice extends ChangeNotifier {
         final granted = data as Map<String, dynamic>;
         if (granted['channel'] != channel) return;
         _asked = false;
+        _granted = true;
         _reviewKeys(_participants);
         _awayPeople
           ..clear()
@@ -1407,6 +1424,8 @@ class Voice extends ChangeNotifier {
       case 'error':
         final failure = data as Map<String, dynamic>;
         if (failure['code'] == 'chat_key') return;
+        // The key was for someone who has just left.
+        if (failure['problem'] case {'key': 'device_not_in_channel'}) return;
         if (failure['code'] == 'protocol_mismatch' && _awayAsked) {
           // An older server that can't read set_away. Away goes on working
           // here; others just don't see it.
@@ -1438,13 +1457,15 @@ class Voice extends ChangeNotifier {
   Future<void> _connect(String url, String token, {required bool first}) async {
     final attempt = _attempt;
     try {
+      // Before anything is awaited: whoever comes in meanwhile needs it.
+      if (first) await _useKey(CallKey.generate());
       final keys = await _CallKeyProvider.create();
       if (attempt != _attempt) {
         await keys.keyProvider.dispose();
         return;
       }
       _keys = keys;
-      // The key may have come in while the provider was being made, with
+      // The key was made or came in before the provider was there, with
       // nowhere to go: hand it over now.
       final early = _key;
       if (early != null) await keys.use(early);
@@ -1560,8 +1581,6 @@ class Voice extends ChangeNotifier {
           }
         });
 
-      if (first) await _useKey(CallKey.generate());
-      if (attempt != _attempt) return;
       await room.connect(url, token);
       if (attempt != _attempt) {
         // Closed while connecting, which a connect may outlive.
@@ -1569,11 +1588,7 @@ class Voice extends ChangeNotifier {
         return;
       }
       _connectedAt = DateTime.now();
-      if (_key != null) {
-        await _publishMicrophone();
-      } else {
-        state = VoiceState.waitingForKey;
-      }
+      await arrive(room);
       _refreshMicStates();
     } catch (e) {
       // Left while connecting: the room closed under us, nothing went wrong.
@@ -1589,20 +1604,47 @@ class Voice extends ChangeNotifier {
   }
 
   Future<void> _useKey(CallKey key) async {
-    final current = _key;
-    if (current != null && key.epoch < current.epoch) return;
+    _key?.dispose();
     _key = key;
-    if (current != null && !identical(current, key)) current.dispose();
+    _keyTimer?.cancel();
     await _keys?.use(key);
+    // Replaced meanwhile, by a key that sets its own slot.
+    if (!identical(_key, key)) return;
     // Tracks already published keep their slot until told otherwise.
     await _room?.e2eeManager?.setKeyIndex(key.epoch % _keyringSize);
   }
 
-  /// The end of [_connect], for tests that have no server to connect to.
+  /// The end of [_connect], called by itself in tests: they have no server to
+  /// connect to.
   @visibleForTesting
-  Future<void> arrive(lk.Room room) {
+  Future<void> arrive(lk.Room room) async {
     _room = room;
-    return _publishMicrophone();
+    if (_granted && _key == null) {
+      _waitForKey();
+    } else {
+      await _publishMicrophone();
+    }
+  }
+
+  /// Whoever should send us the key may have none either. Then those who wait
+  /// make one, in the order of their sessions: the first may be a seat whose
+  /// connection is gone.
+  void _waitForKey() {
+    state = VoiceState.waitingForKey;
+    var turn = 0;
+    _keyTimer = Timer.periodic(_keyWait, (_) {
+      final order = _participants.map((p) => p.session).toList()..sort();
+      final mine = order.indexOf(gateway.sessionId ?? '');
+      if (mine >= 0 && mine <= turn) unawaited(_makeKey());
+      turn++;
+    });
+  }
+
+  Future<void> _makeKey() async {
+    final key = CallKey.generate();
+    _handOut(key);
+    await _useKey(key);
+    await _publishMicrophone();
   }
 
   Future<void> _publishMicrophone() async {
@@ -1660,18 +1702,32 @@ class Voice extends ChangeNotifier {
   }
 
   Future<void> _receiveKey(String from, String envelope) async {
+    if (!_granted) return;
     final sender = _participants.where((p) => p.device == from).firstOrNull;
     if (sender == null) return;
     try {
-      final hadKey = _key != null;
-      await _useKey(
-        CallKey.open(
-          envelope: envelope,
-          recipient: gateway.device.keys,
-          senderPublicKey: sender.publicKey,
-        ),
+      final mine = _key;
+      final key = CallKey.open(
+        envelope: envelope,
+        recipient: gateway.device.keys,
+        senderPublicKey: sender.publicKey,
       );
-      if (!hadKey && state == VoiceState.waitingForKey) {
+      if (mine != null && !newerKey(key, mine)) {
+        // Made by someone who never got ours, and sent to everyone.
+        if (newerKey(mine, key)) _handOut(mine);
+        key.dispose();
+        return;
+      }
+      await _useKey(key);
+      if (mine == null) {
+        // While the leader had no key, nobody welcomed newcomers or rotated it.
+        await _rotate();
+      } else if (_iAmLeader(_participants)) {
+        // Not [key], which another may have replaced by now.
+        _handOut(_key!);
+      }
+      // Before the room is connected, [_connect] publishes once it's done.
+      if (mine == null && state == VoiceState.waitingForKey) {
         await _publishMicrophone();
       }
     } catch (e) {
@@ -1679,8 +1735,14 @@ class Voice extends ChangeNotifier {
     }
   }
 
-  bool _iAmLeader(Iterable<Participant> among) =>
-      _key != null && leaderOf(among) == gateway.sessionId;
+  /// The leader has the smallest session id. Our own counts whether or not it
+  /// is [among] them: servers up to 1.13 may tell of somebody else's seat
+  /// before ours.
+  bool _iAmLeader(Iterable<Participant> among) {
+    final session = gateway.sessionId;
+    if (_key == null || session == null) return false;
+    return among.every((p) => session.compareTo(p.session) <= 0);
+  }
 
   /// Hands the current key to someone who just came in.
   void _welcome(Participant newcomer) {
@@ -1698,16 +1760,19 @@ class Voice extends ChangeNotifier {
     _sendKey(key, newcomer);
   }
 
-  /// After someone left: a new key for everyone still here.
+  /// As the leader: a new key for everyone here.
   Future<void> _rotate() async {
     final key = _key;
-    final remaining = _participants;
-    if (key == null || !_iAmLeader(remaining)) return;
+    if (key == null || !_iAmLeader(_participants)) return;
     final next = key.next();
-    for (final p in remaining) {
-      if (p.session != gateway.sessionId) _sendKey(next, p);
-    }
+    _handOut(next);
     await _useKey(next);
+  }
+
+  void _handOut(CallKey key) {
+    for (final p in _participants) {
+      if (p.session != gateway.sessionId) _sendKey(key, p);
+    }
   }
 
   void _sendKey(CallKey key, Participant to) {

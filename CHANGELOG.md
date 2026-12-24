@@ -10,6 +10,9 @@ GitHub.
 - When the system's password storage is locked or not running, Wisetalk says
   so and lets you try again. It used to take it for an empty one and make new
   device keys over the old, which others saw as a changed key.
+- When everybody in a call lost the connection at once, as during an update of
+  the server, the call could stay on “Waiting for the call key…”, for newcomers
+  too. Now it recovers by itself within seconds.
 
 ## 1.0.0
 
