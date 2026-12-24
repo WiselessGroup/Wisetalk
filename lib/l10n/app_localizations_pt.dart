@@ -1074,6 +1074,9 @@ class AppLocalizationsPt extends AppLocalizations {
       'Quando algo no Wisetalk quebra, conta aos desenvolvedores o que quebrou e onde no código. Nunca suas mensagens, nomes, chaves ou servidores.';
 
   @override
+  String get settingsAbout => 'Sobre';
+
+  @override
   String get settingsShortcuts => 'Atalhos';
 
   @override

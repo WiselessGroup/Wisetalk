@@ -39,6 +39,10 @@ if ! codesign --verify --deep --strict "$stage/Wisetalk.app"; then
   codesign --force --deep --sign - "$stage/Wisetalk.app"
 fi
 ln -s /Applications "$stage/Applications"
+# What the Licences page shows, as a file to read without the app. Not inside
+# the bundle, whose signature it would break.
+gzip -dc < "$stage/Wisetalk.app/Contents/Frameworks/App.framework/Resources/flutter_assets/NOTICES.Z" \
+  > "$stage/LICENCES.txt"
 hdiutil create -volname Wisetalk -srcfolder "$stage" -ov -format UDZO \
   "dist/Wisetalk-$version-arm64.dmg"
 rm -rf "$stage"

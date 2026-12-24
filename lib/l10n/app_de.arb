@@ -293,6 +293,7 @@
   "settingsPrivacy": "Datenschutz",
   "settingsCrashReports": "Absturzberichte senden",
   "settingsCrashReportsHint": "Wenn in Wisetalk etwas kaputtgeht, erfahren die Entwickler, was kaputtging und wo im Code. Nie deine Nachrichten, Namen, Schlüssel oder Server.",
+  "settingsAbout": "Über die App",
   "settingsShortcuts": "Tastenkürzel",
   "settingsShortcutsRecording": "Drück die neuen Tasten. Backspace entfernt das Kürzel, Esc behält es.",
   "settingsShortcutsGlobal": "Im Anruf funktionieren sie, egal welche App vorne ist, sonst im Wisetalk-Fenster. Klick eins an, um es zu ändern.",

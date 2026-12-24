@@ -1078,6 +1078,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Quand quelque chose plante dans Wisetalk, ses développeurs apprennent ce qui a planté et où dans le code. Jamais vos messages, noms, clés ni serveurs.';
 
   @override
+  String get settingsAbout => 'À propos';
+
+  @override
   String get settingsShortcuts => 'Raccourcis';
 
   @override

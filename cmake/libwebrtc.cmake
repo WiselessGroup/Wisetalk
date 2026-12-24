@@ -9,7 +9,8 @@
 # headers, so the app ships it in place of .03.
 #
 # Drop this file once flutter_webrtc bundles .04 or later: the check below
-# fails the build when the bundled version changes.
+# fails the build when the bundled version changes. Another version here needs
+# its licences in assets/licences/libwebrtc.txt (docs/releasing.md).
 #
 # Include after flutter/generated_plugins.cmake. Expects WISETALK_LIBWEBRTC_OS
 # (linux or win) and WISETALK_LIBWEBRTC_ARCH (x64 or arm64).

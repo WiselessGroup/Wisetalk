@@ -1069,6 +1069,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'When something in Wisetalk breaks, tell its developers what broke and where in the code. Never your messages, names, keys or servers.';
 
   @override
+  String get settingsAbout => 'About';
+
+  @override
   String get settingsShortcuts => 'Shortcuts';
 
   @override

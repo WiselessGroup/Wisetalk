@@ -1069,6 +1069,9 @@ class AppLocalizationsZh extends AppLocalizations {
       'When something in Wisetalk breaks, tell its developers what broke and where in the code. Never your messages, names, keys or servers.';
 
   @override
+  String get settingsAbout => 'About';
+
+  @override
   String get settingsShortcuts => 'Shortcuts';
 
   @override
@@ -2960,6 +2963,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get settingsCrashReportsHint =>
       'Wisetalk 出問題時，告訴開發者哪裡壞了、在程式碼的哪個位置。絕不包含你的訊息、名稱、金鑰或伺服器。';
+
+  @override
+  String get settingsAbout => '關於';
 
   @override
   String get settingsShortcuts => '快捷鍵';

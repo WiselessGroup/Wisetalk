@@ -140,4 +140,4 @@ If Wisetalk got your friends off a call that kept dropping, a star helps other p
 
 ## License
 
-[AGPL-3.0](LICENSE). If you run a modified version for others, you have to offer them its source code. [core](https://git.wiseless.net/Wisetalk/core) is MIT or Apache-2.0, so you can write your own client.
+[AGPL-3.0](LICENSE). If you run a modified version for others, you have to offer them its source code. [core](https://git.wiseless.net/Wisetalk/core) is MIT or Apache-2.0, so you can write your own client. The licences of the libraries inside are in Settings › About.

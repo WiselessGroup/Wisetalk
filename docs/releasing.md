@@ -29,6 +29,35 @@ of the Dart packages are held to the same list by `scripts/dart-licences.py`,
 which has its own exceptions. Their vulnerabilities are not covered: `flutter
 pub get` names the packages with a security advisory, but doesn't fail.
 
+## Licences of what we ship
+
+Settings › About opens a page with the licences of everything in the app.
+Flutter collects those of the Dart packages itself and adds two files of ours,
+`assets/licences/crates.txt` and `assets/licences/libwebrtc.txt`. The build
+scripts unpack the same texts into `LICENCES.txt` in the AppImage
+(`usr/share/licenses/wisetalk`), next to `wisetalk.exe` and in the `.dmg`. An
+`.apk` has only the page.
+
+After a change of `rust/Cargo.lock`, write the first file anew; the checks fail
+until it matches:
+
+```bash
+(cd rust && cargo fetch --locked) && python3 scripts/crate-licences.py
+```
+
+The second is written by hand, and the checks fail when the app moves to a
+libwebrtc it doesn't name. Then go through it: the versions and addresses come
+from `DEPS` of the [webrtc](https://github.com/webrtc-sdk/webrtc) commit the
+library was built from, and the texts from the sources there. Whether FFmpeg and
+OpenH264 are inside is `rtc_use_h264` in the build scripts of
+[libwebrtc](https://github.com/webrtc-sdk/libwebrtc) (Linux, Windows) and
+[webrtc-build](https://github.com/webrtc-sdk/webrtc-build) (Android, macOS).
+FFmpeg is LGPL, so the file also has to say where its source is and how to put
+a changed copy in, and libwebrtc has to stay a library of its own that people
+can replace.
+
+## Measuring
+
 Before a release, `scripts/measure.sh [seconds] [pid]` prints the CPU, wakeups
 and memory of a running release build. Take the window idle, minimized, in a
 call and with video, and compare with the release before: the app is supposed

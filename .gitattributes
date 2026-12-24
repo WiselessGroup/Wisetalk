@@ -1,0 +1,2 @@
+# Flutter splits these at whole lines, which \r would break on Windows.
+assets/licences/*.txt text eol=lf

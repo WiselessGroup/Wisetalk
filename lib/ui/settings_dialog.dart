@@ -1,7 +1,8 @@
 // Settings: the account's picture and sign-in methods, the interface's
 // language, which microphone, camera and speakers and a test of them, voice
 // processing, summons, notifications (on Android with Stay Connected, for
-// summons while Wisetalk is closed) and, on desktops, keyboard shortcuts.
+// summons while Wisetalk is closed), on desktops keyboard shortcuts, and the
+// licences of what the app is made of.
 // The web client's Settings dialog, plus the app's own notification switches
 // and shortcuts. Everything applies as it changes, so the sheet has Done
 // only.
@@ -26,6 +27,7 @@ import '../data/portal_shortcuts.dart';
 import '../data/preferences.dart';
 import '../data/shortcuts.dart';
 import '../data/stay_connected.dart';
+import '../data/updates.dart';
 import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/picture.dart';
@@ -426,6 +428,19 @@ class _SettingsDialogState extends State<SettingsDialog> {
               ),
             ],
           ),
+        SettingsGroup(
+          header: texts.settingsAbout,
+          children: [
+            ButtonRow(
+              label: MaterialLocalizations.of(context).licensesPageTitle,
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Wisetalk',
+                applicationVersion: versionName,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

@@ -1869,6 +1869,12 @@ abstract class AppLocalizations {
   /// **'When something in Wisetalk breaks, tell its developers what broke and where in the code. Never your messages, names, keys or servers.'**
   String get settingsCrashReportsHint;
 
+  /// Heading of the last group in Settings, about the app itself: its licences.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
   /// Keyboard shortcuts, desktop only.
   ///
   /// In en, this message translates to:

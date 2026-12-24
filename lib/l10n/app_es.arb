@@ -293,6 +293,7 @@
   "settingsPrivacy": "Privacidad",
   "settingsCrashReports": "Enviar informes de errores",
   "settingsCrashReportsHint": "Cuando algo falla en Wisetalk, avisa a sus desarrolladores de qué falló y dónde en el código. Nunca tus mensajes, nombres, claves ni servidores.",
+  "settingsAbout": "Acerca de",
   "settingsShortcuts": "Atajos",
   "settingsShortcutsRecording": "Pulsa las nuevas teclas. Backspace quita el atajo, Esc lo mantiene.",
   "settingsShortcutsGlobal": "En una llamada funcionan sea cual sea la app en primer plano; si no, en la ventana de Wisetalk. Haz clic en uno para cambiarlo.",

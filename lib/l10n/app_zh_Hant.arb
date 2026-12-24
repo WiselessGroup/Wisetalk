@@ -293,6 +293,7 @@
   "settingsPrivacy": "隱私權",
   "settingsCrashReports": "傳送當機報告",
   "settingsCrashReportsHint": "Wisetalk 出問題時，告訴開發者哪裡壞了、在程式碼的哪個位置。絕不包含你的訊息、名稱、金鑰或伺服器。",
+  "settingsAbout": "關於",
   "settingsShortcuts": "快捷鍵",
   "settingsShortcutsRecording": "按下新的按鍵。Backspace 移除快捷鍵，Esc 保留原本的設定。",
   "settingsShortcutsGlobal": "通話中，無論哪個 App 在前景都能使用；其他時候僅限 Wisetalk 視窗。點一下即可更改。",

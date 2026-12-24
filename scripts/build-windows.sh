@@ -23,10 +23,14 @@ flutter build windows --release --build-name="$base" \
   --dart-define=WISETALK_VERSION="$version" \
   --dart-define=WISETALK_SENTRY_DSN="${WISETALK_SENTRY_DSN:-}"
 
+# What the Licences page shows, as a file to read without the app.
+release=build/windows/x64/runner/Release
+gzip -dc < "$release/data/flutter_assets/NOTICES.Z" > "$release/LICENCES.txt"
+
 vpk download github --repoUrl "$repo" --channel win -o dist ${GH_TOKEN:+--token "$GH_TOKEN"} \
   || echo "no release to make a delta from"
 vpk pack --packId Wisetalk --packVersion "$version" --channel win \
-  --packDir build/windows/x64/runner/Release --mainExe wisetalk.exe --packTitle Wisetalk \
+  --packDir "$release" --mainExe wisetalk.exe --packTitle Wisetalk \
   --icon windows/runner/resources/app_icon.ico -o dist
 
 # Velopack's installer, whatever it names it, under a name with the version.

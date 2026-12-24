@@ -1076,6 +1076,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Когда в Wisetalk что-то ломается, его разработчики узнают, что сломалось и где в коде. Ваши сообщения, имена, ключи и серверы туда не попадают.';
 
   @override
+  String get settingsAbout => 'О приложении';
+
+  @override
   String get settingsShortcuts => 'Сочетания клавиш';
 
   @override

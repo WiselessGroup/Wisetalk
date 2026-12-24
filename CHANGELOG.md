@@ -19,6 +19,9 @@ GitHub.
 - Android: Speakerphone in Settings, in place of a list of outputs that was
   always empty. When it is off, calls play in the earpiece. A connected headset
   keeps the sound either way.
+- Settings › About has the licences of everything Wisetalk is made of. The
+  AppImage, the Windows folder and the disk image have the same in
+  `LICENCES.txt`.
 
 ## 1.0.0
 

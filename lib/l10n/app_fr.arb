@@ -293,6 +293,7 @@
   "settingsPrivacy": "Confidentialité",
   "settingsCrashReports": "Envoyer les rapports de plantage",
   "settingsCrashReportsHint": "Quand quelque chose plante dans Wisetalk, ses développeurs apprennent ce qui a planté et où dans le code. Jamais vos messages, noms, clés ni serveurs.",
+  "settingsAbout": "À propos",
   "settingsShortcuts": "Raccourcis",
   "settingsShortcutsRecording": "Appuyez sur les nouvelles touches. Backspace supprime le raccourci, Esc le garde.",
   "settingsShortcutsGlobal": "Pendant un appel, ils marchent quelle que soit l’app au premier plan ; sinon, dans la fenêtre de Wisetalk. Cliquez sur l’un d’eux pour le changer.",

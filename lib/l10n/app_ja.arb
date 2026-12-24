@@ -293,6 +293,7 @@
   "settingsPrivacy": "プライバシー",
   "settingsCrashReports": "クラッシュレポートを送信",
   "settingsCrashReportsHint": "Wisetalk で問題が起きたとき、何がコードのどこで壊れたかを開発者に伝えます。メッセージ、名前、鍵、サーバーは送信しません。",
+  "settingsAbout": "このアプリについて",
   "settingsShortcuts": "ショートカット",
   "settingsShortcutsRecording": "新しいキーを押してください。Backspace でショートカットを削除、Esc でそのままにします。",
   "settingsShortcutsGlobal": "通話中はどのアプリが前面にあっても使えます。それ以外は Wisetalk のウインドウ内でのみ使えます。クリックして変更できます。",

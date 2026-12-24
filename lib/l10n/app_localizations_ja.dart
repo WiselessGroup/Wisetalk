@@ -1040,6 +1040,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'Wisetalk で問題が起きたとき、何がコードのどこで壊れたかを開発者に伝えます。メッセージ、名前、鍵、サーバーは送信しません。';
 
   @override
+  String get settingsAbout => 'このアプリについて';
+
+  @override
   String get settingsShortcuts => 'ショートカット';
 
   @override

@@ -909,6 +909,10 @@
   "settingsPrivacy": "Privacy",
   "settingsCrashReports": "Send Crash Reports",
   "settingsCrashReportsHint": "When something in Wisetalk breaks, tell its developers what broke and where in the code. Never your messages, names, keys or servers.",
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Heading of the last group in Settings, about the app itself: its licences."
+  },
   "settingsShortcuts": "Shortcuts",
   "@settingsShortcuts": {
     "description": "Keyboard shortcuts, desktop only."

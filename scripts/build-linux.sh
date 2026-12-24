@@ -35,6 +35,10 @@ mkdir -p "$app/usr/bin" "$app/usr/share/metainfo" \
   "$app/usr/share/icons/hicolor/scalable/apps"
 cp -a build/linux/x64/release/bundle/. "$app/usr/bin/"
 cp packaging/linux/AppRun "$app/AppRun"
+# What the Licences page shows, as a file to read without the app.
+mkdir -p "$app/usr/share/licenses/wisetalk"
+gzip -dc < "$app/usr/bin/data/flutter_assets/NOTICES.Z" \
+  > "$app/usr/share/licenses/wisetalk/LICENCES.txt"
 sed "s/@VERSION@/$version/" packaging/linux/net.wiseless.wisetalk.desktop \
   > "$app/net.wiseless.wisetalk.desktop"
 sed "s/@VERSION@/$version/; s/@DATE@/$(date -u +%F)/" \
