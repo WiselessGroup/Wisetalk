@@ -63,8 +63,8 @@ class LinuxNotifications {
   }
 
   /// Shows a notification whose click is [action] (the label some servers
-  /// show for it), in the system's language when not given.
-  Future<void> show({
+  /// show for it), in the system's language when not given. Answers its id.
+  Future<int> show({
     required String title,
     required String body,
     required String payload,
@@ -87,7 +87,17 @@ class LinuxNotifications {
       // The server's usual time.
       const DBusInt32(-1),
     ], replySignature: DBusSignature('u'));
-    _shown[reply.values.first.asUint32()] = payload;
+    final id = reply.values.first.asUint32();
+    _shown[id] = payload;
+    return id;
+  }
+
+  /// Takes a notification off the screen and out of the list.
+  Future<void> withdraw(int id) async {
+    if (!_shown.containsKey(id)) return;
+    await _server.callMethod(_interface, 'CloseNotification', [
+      DBusUint32(id),
+    ], replySignature: DBusSignature(''));
   }
 
   void _signal(DBusSignal signal) {

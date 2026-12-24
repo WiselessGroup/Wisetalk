@@ -951,7 +951,7 @@ class ButtonRow extends StatelessWidget {
             ? palette.tertiary
             : destructive
             ? palette.error
-            : palette.accent,
+            : palette.accentText,
       ),
     );
   }

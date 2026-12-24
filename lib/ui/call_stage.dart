@@ -226,6 +226,8 @@ class CallControls extends StatelessWidget {
     final view = id == null ? null : gateway.channel(id);
     final connected = voice.state == VoiceState.connected;
     final canStream = connected && (view?.can('VIDEO') ?? false);
+    final canSpeak = voice.canSpeak;
+    final silent = voice.muted || !canSpeak;
     // iOS needs a broadcast extension to share its screen; not yet.
     final canShareScreen = canStream && !Platform.isIOS;
     final count =
@@ -251,13 +253,17 @@ class CallControls extends StatelessWidget {
             children: [
               _RoundButton(
                 size: size,
-                icon: voice.muted ? Icons.mic_off : Icons.mic,
-                label: voice.muted ? texts.callUnmute : texts.callMute,
-                background: voice.muted
+                icon: silent ? Icons.mic_off : Icons.mic,
+                label: !canSpeak
+                    ? texts.voiceListenOnly
+                    : voice.muted
+                    ? texts.callUnmute
+                    : texts.callMute,
+                background: silent
                     ? palette.error.withValues(alpha: 0.25)
                     : palette.fill,
-                foreground: voice.muted ? palette.error : palette.text,
-                onPressed: connected ? voice.toggleMute : null,
+                foreground: silent ? palette.error : palette.text,
+                onPressed: connected && canSpeak ? voice.toggleMute : null,
               ),
               _RoundButton(
                 size: size,
@@ -474,6 +480,7 @@ class _VideoGrid extends StatelessWidget {
                     key: ValueKey(tile.id),
                     size: size,
                     child: MenuArea(
+                      focusable: true,
                       onMenu: (at) => _tileMenu(context, at, tile),
                       child: _VideoTileView(
                         tile: tile,
@@ -667,6 +674,7 @@ class _VideoButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
+        focusColor: Colors.white38,
         onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.all(6),

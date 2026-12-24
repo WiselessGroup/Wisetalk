@@ -120,7 +120,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsDone => 'OK';
 
   @override
-  String get chatTitle => 'Chat';
+  String chatTitle(String channel) {
+    return 'Chat de $channel';
+  }
 
   @override
   String get chatVanishes => 'Les messages disparaissent 4 h après le dernier';
@@ -353,8 +355,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get voiceServerMuted => 'Un modérateur a coupé votre micro.';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by a coupé votre micro.';
+  }
+
+  @override
   String get voiceServerUnmuted =>
       'Un modérateur vous a rendu le micro. Activez-le quand vous voulez.';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by vous a rendu le micro. Activez-le quand vous voulez.';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -367,6 +379,9 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get voiceMicrophoneUnavailable =>
       'Micro indisponible : vous pouvez écouter, mais pas parler.';
+
+  @override
+  String get voiceListenOnly => 'Dans ce salon, vous pouvez seulement écouter.';
 
   @override
   String get videoYou => 'Vous';
@@ -414,6 +429,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get personMuteForMe => 'Couper pour moi';
 
   @override
+  String get personGuest => 'Invité';
+
+  @override
   String get personUnmuteForMe => 'Réactiver pour moi';
 
   @override
@@ -437,6 +455,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get moderationKick => 'Expulser du salon';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return 'Expulser $name ?';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      'Un invité n’a pas de compte : pendant un jour, personne ne pourra entrer comme invité depuis son adresse. Si d’autres partagent cette adresse, dans un bureau par exemple, ils seront bloqués aussi. Seul un administrateur peut lever ce blocage avant.';
 
   @override
   String get personMakeServerAdmin => 'Nommer admin du serveur';
@@ -637,9 +664,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String inviteCopiedUntil(String channel, String when) {
     return 'Invitation vers $channel copiée. Elle laisse entrer n’importe qui jusqu’à cette date : $when.';
   }
-
-  @override
-  String get inviteJoining => 'Connexion avec votre invitation, micro coupé.';
 
   @override
   String inviteJoined(String channel) {

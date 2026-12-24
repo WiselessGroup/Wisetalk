@@ -118,7 +118,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDone => 'Done';
 
   @override
-  String get chatTitle => 'Chat';
+  String chatTitle(String channel) {
+    return 'Chat of $channel';
+  }
 
   @override
   String get chatVanishes => 'Messages vanish 4 h after the last one';
@@ -346,8 +348,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceServerMuted => 'A moderator muted you.';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by muted you.';
+  }
+
+  @override
   String get voiceServerUnmuted =>
       'A moderator lifted your mute. Unmute when you are ready.';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by lifted your mute. Unmute when you are ready.';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -360,6 +372,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceMicrophoneUnavailable =>
       'Microphone unavailable: you can listen, but not speak.';
+
+  @override
+  String get voiceListenOnly => 'You can only listen in this channel.';
 
   @override
   String get videoYou => 'You';
@@ -407,6 +422,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get personMuteForMe => 'Mute for Me';
 
   @override
+  String get personGuest => 'Guest';
+
+  @override
   String get personUnmuteForMe => 'Unmute for Me';
 
   @override
@@ -430,6 +448,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moderationKick => 'Kick from Channel';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return 'Kick $name?';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      'Guests have no account, so for a day nobody from their address can come in as a guest. If others share that address, an office for example, they are kept out too. Only an admin can lift this early.';
 
   @override
   String get personMakeServerAdmin => 'Make Server Admin';
@@ -630,9 +657,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String inviteCopiedUntil(String channel, String when) {
     return 'Invite to $channel copied. It lets anyone in until $when.';
   }
-
-  @override
-  String get inviteJoining => 'Joining with your invite, microphone off.';
 
   @override
   String inviteJoined(String channel) {

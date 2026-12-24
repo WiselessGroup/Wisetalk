@@ -58,6 +58,22 @@ class WorkspaceScreen extends ConsumerWidget {
   }
 }
 
+/// What to ask before joining [here] ends our call in [there], both ids.
+@visibleForTesting
+String takeOverQuestion(
+  AppLocalizations texts,
+  Gateway gateway, {
+  required String here,
+  required String there,
+}) {
+  final hereName = gateway.channel(here)?.channel.name;
+  final thereName = gateway.channel(there)?.channel.name;
+  if (hereName == null || thereName == null) return texts.takeOverElsewhere;
+  return here == there
+      ? texts.takeOverSameChannel(hereName)
+      : texts.takeOverOtherChannel(thereName, hereName);
+}
+
 bool _askingAboutLink = false;
 
 /// Whether to leave the call in [channel] for where a link leads. Any page can
@@ -125,16 +141,24 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   String? _joinOnReady;
   String? _shownError;
 
+  /// The channel a link leads to, until we are in.
+  String? _arriving;
+
+  /// The call whose chat we have asked the key of.
+  String? _prepared;
+
   /// Phones in a call: the channel list, folded into one row until opened.
   bool _listOpen = false;
   String? _lastChannel;
   String? _lastChat;
 
   final List<StreamSubscription<Object?>> _subscriptions = [];
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _read);
     _voice.addListener(_voiceChanged);
     _chats.addListener(_chatsChanged);
     final notifications = ref.read(notificationsProvider);
@@ -170,16 +194,10 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       final sure = await mayLeaveForLink(context, _gateway, here);
       if (!sure || !mounted || _gateway.status != GatewayStatus.ready) return;
     }
-    final view = _gateway.channel(link.channel);
-    if (view != null && !view.locked) {
-      // Open anyway, but the invitation may bring a guest the camera.
-      _voice.join(link.channel, muted: true, invite: link.invite);
-      _toast(_texts.inviteJoined(view.channel.name));
-    } else {
-      // The list may not show the channel until the invitation lets us in.
-      _voice.join(link.channel, muted: true, invite: link.invite);
-      _toast(_texts.inviteJoining);
-    }
+    // The list may not show the channel until the invitation lets us in. Into
+    // one that is open anyway it may bring a guest the camera.
+    _voice.join(link.channel, muted: true, invite: link.invite);
+    _arriving = link.channel;
   }
 
   /// Then follows the tap that started Wisetalk, or a summons to this
@@ -198,6 +216,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _voice.removeListener(_voiceChanged);
     _chats.removeListener(_chatsChanged);
     for (final subscription in _subscriptions) {
@@ -239,6 +258,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                 ? text
                 : texts.workspaceMessagePicture,
             target: ChatTarget(message.channel),
+            message: message.id,
           ),
     );
   }
@@ -250,6 +270,12 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       _joinOnReady = null;
       if (channel != null) _voice.join(channel);
       _followLink();
+    }
+    if (event.type case 'chat_deleted' || 'chat_cleared') {
+      final data = event.data as Map<String, dynamic>;
+      final channel = data['channel'] as String;
+      _takeBack(channel, message: data['message'] as String?);
+      return;
     }
     final texts = _texts;
     if (event.type == 'summon_sent') {
@@ -285,18 +311,25 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     );
     // The system notification while nobody looks comes from
     // lib/data/summons.dart, also without a window.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text),
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(24, 0, 24, 100),
-        duration: const Duration(seconds: 10),
-        action: SnackBarAction(
-          label: texts.channelJoin,
-          onPressed: () => _voice.join(channel),
-        ),
+    toastOver(
+      context,
+      text,
+      duration: const Duration(seconds: 10),
+      action: SnackBarAction(
+        label: texts.channelJoin,
+        onPressed: () => _voice.join(channel),
       ),
     );
+  }
+
+  void _takeBack(String channel, {String? message}) => unawaited(
+    ref.read(notificationsProvider).takeBack(channel, message: message),
+  );
+
+  /// What has been read needs no notification.
+  void _read() {
+    final open = _chats.open;
+    if (open != null && appInFront) _takeBack(open);
   }
 
   void _clicked(NotificationTarget target) {
@@ -324,19 +357,13 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     unawaited(ref.read(serversProvider.notifier).select(server));
   }
 
-  void _toast(String text) => ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(text),
-      // Floats above the call controls instead of covering them.
-      behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.fromLTRB(24, 0, 24, 100),
-    ),
-  );
+  void _toast(String text) => toastOver(context, text);
 
   void _chatsChanged() {
     // A chat opened from the list takes its place.
     if (_chats.open != _lastChat) {
       _lastChat = _chats.open;
+      _read();
       if (_lastChat != null && _listOpen && mounted) {
         setState(() => _listOpen = false);
       }
@@ -369,19 +396,35 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     final asked = _voice.elsewhere;
     if (asked != null && mounted) {
       _voice.elsewhere = null;
-      _askTakeOver(asked.$1, asked.$2);
+      final arriving = _arriving;
+      _arriving = null;
+      _askTakeOver(asked.$1, asked.$2, arriving);
+      return;
+    }
+    final inside = _voice.state == VoiceState.connected ? _voice.channel : null;
+    if (_arriving case final arriving?) {
+      if (_voice.channel != arriving) {
+        _arriving = null;
+      } else if (inside == arriving && mounted) {
+        _arriving = null;
+        _toast(_texts.inviteJoined(_channelName(arriving)));
+      }
+    }
+    // Notifications of the call's chat need its key, opened or not.
+    if (inside != _prepared) {
+      _prepared = inside;
+      if (inside != null) unawaited(_chats.prepare(inside));
     }
   }
 
-  Future<void> _askTakeOver(String here, String there) async {
+  Future<void> _askTakeOver(String here, String there, String? arriving) async {
     final texts = _texts;
-    final hereName = _gateway.channel(here)?.channel.name;
-    final thereName = _gateway.channel(there)?.channel.name;
-    final question = hereName == null || thereName == null
-        ? texts.takeOverElsewhere
-        : here == there
-        ? texts.takeOverSameChannel(hereName)
-        : texts.takeOverOtherChannel(hereName, thereName);
+    final question = takeOverQuestion(
+      texts,
+      _gateway,
+      here: here,
+      there: there,
+    );
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -402,6 +445,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     if (yes == true) {
       _voice.elsewhere = (here, there);
       _voice.takeOver();
+      _arriving = arriving;
     }
   }
 
@@ -549,22 +593,29 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   Widget _desktop() {
     final chat = _chatPanel();
     final inCall = _voice.channel != null;
-    final panel = chat == null ? null : _Card(child: chat);
+    final panel = chat == null
+        ? null
+        : FocusTraversalGroup(child: _Card(child: chat));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(padding: const EdgeInsets.all(8), child: _sidebar()),
+        Padding(
+          padding: const EdgeInsets.all(8),
+          child: FocusTraversalGroup(child: _sidebar()),
+        ),
         // Out of a call the chat takes the whole stage.
         if (panel != null && !inCall)
           Expanded(child: panel)
         else ...[
           Expanded(
-            child: CallArea(
-              gateway: _gateway,
-              voice: _voice,
-              pip: widget.connection.pip,
-              onPerson: _manager.personMenu,
-              actions: _callActions(_gateway.channel(_voice.channel ?? '')),
+            child: FocusTraversalGroup(
+              child: CallArea(
+                gateway: _gateway,
+                voice: _voice,
+                pip: widget.connection.pip,
+                onPerson: _manager.personMenu,
+                actions: _callActions(_gateway.channel(_voice.channel ?? '')),
+              ),
             ),
           ),
           if (panel != null) SizedBox(width: 380, child: panel),
@@ -741,144 +792,155 @@ class _Sidebar extends ConsumerWidget {
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: palette.separator, width: 0.5),
             ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: Image.asset('assets/logo.png', width: 26, height: 26),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    session.server.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: palette.text,
-                    ),
-                  ),
-                ),
-                if (gateway.isAdmin)
-                  IconButton(
-                    tooltip: texts.workspaceCreateTitle,
-                    icon: Icon(Icons.add, color: palette.muted),
-                    onPressed: () => showSettingsSheet<void>(
-                      context,
-                      builder: (_) => CreateDialog(manager: manager),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (gateway.status != GatewayStatus.ready)
+      // Rows draw their hover and focus on it, not under the color above.
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Text(
-                gateway.ended ??
-                    (gateway.status == GatewayStatus.offline
-                        ? texts.workspaceStatusOffline
-                        : texts.workspaceStatusConnecting),
-                style: TextStyle(color: palette.muted, fontSize: 13),
-              ),
-            ),
-          Expanded(
-            child: gateway.status == GatewayStatus.ready && rows.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      gateway.isAdmin
-                          ? texts.workspaceEmptyAdmin
-                          : texts.workspaceEmpty,
-                      style: TextStyle(color: palette.muted, fontSize: 13),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(7),
+                    child: Image.asset(
+                      'assets/logo.png',
+                      width: 26,
+                      height: 26,
                     ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    children: [
-                      ...rows,
-                      _EndDrop(manager: manager),
-                    ],
                   ),
-          ),
-          if (updates.ready != null || updates.available != null)
-            _UpdateButton(updates: updates),
-          Divider(height: 1, color: palette.separator),
-          ListTile(
-            dense: true,
-            contentPadding: const EdgeInsets.only(left: 12, right: 4),
-            leading: Avatar(
-              name: session.me.displayName,
-              size: 30,
-              image: gateway.avatar(session.me.id, gateway.myAvatar),
-            ),
-            title: Text(
-              session.me.displayName,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: palette.text,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            subtitle: Text(
-              displayAddress(session.server.origin),
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.muted, fontSize: 12),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: texts.settingsTitle,
-                  icon: Icon(Icons.settings_outlined, color: palette.muted),
-                  onPressed: manager.openSettings,
-                ),
-                PopupMenuButton<void>(
-                  tooltip: texts.workspaceMore,
-                  icon: Icon(Icons.more_horiz, color: palette.muted),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      enabled: false,
-                      child: Text('Wisetalk $versionName'),
-                    ),
-                    PopupMenuItem(
-                      onTap: () async =>
-                          manager.toast(await updates.checkNow()),
-                      child: Text(texts.workspaceCheckForUpdates),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      onTap: () async {
-                        voice.leave();
-                        await ref.read(serversProvider.notifier).leave();
-                        if (context.mounted) context.go('/servers');
-                      },
-                      child: Text(texts.workspaceChangeServer),
-                    ),
-                    PopupMenuItem(
-                      onTap: () {
-                        voice.leave();
-                        ref.read(sessionProvider.notifier).signOut();
-                      },
-                      child: Text(
-                        texts.workspaceSignOut,
-                        style: TextStyle(color: palette.error),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      session.server.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: palette.text,
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  if (gateway.isAdmin)
+                    IconButton(
+                      tooltip: texts.workspaceCreateTitle,
+                      icon: Icon(Icons.add, color: palette.muted),
+                      onPressed: () => showSettingsSheet<void>(
+                        context,
+                        builder: (_) => CreateDialog(manager: manager),
+                      ),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+            if (gateway.status != GatewayStatus.ready)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
+                child: Text(
+                  gateway.ended ??
+                      (gateway.status == GatewayStatus.offline
+                          ? texts.workspaceStatusOffline
+                          : texts.workspaceStatusConnecting),
+                  style: TextStyle(color: palette.muted, fontSize: 13),
+                ),
+              ),
+            Expanded(
+              child: gateway.status == GatewayStatus.ready && rows.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(
+                        gateway.isAdmin
+                            ? texts.workspaceEmptyAdmin
+                            : texts.workspaceEmpty,
+                        style: TextStyle(color: palette.muted, fontSize: 13),
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      children: [
+                        ...rows,
+                        _EndDrop(manager: manager),
+                      ],
+                    ),
+            ),
+            if (updates.ready != null || updates.available != null)
+              _UpdateButton(updates: updates),
+            Divider(height: 1, color: palette.separator),
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.only(left: 12, right: 4),
+              leading: Avatar(
+                name: session.me.displayName,
+                size: 30,
+                image: gateway.avatar(session.me.id, gateway.myAvatar),
+              ),
+              title: Text(
+                session.me.displayName,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: palette.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                displayAddress(session.server.origin),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.muted, fontSize: 12),
+              ),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: texts.settingsTitle,
+                    icon: Icon(Icons.settings_outlined, color: palette.muted),
+                    onPressed: manager.openSettings,
+                  ),
+                  PopupMenuButton<void>(
+                    tooltip: texts.workspaceMore,
+                    icon: Icon(Icons.more_horiz, color: palette.muted),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        enabled: false,
+                        child: Text('Wisetalk $versionName'),
+                      ),
+                      PopupMenuItem(
+                        onTap: () async =>
+                            manager.toast(await updates.checkNow()),
+                        child: Text(texts.workspaceCheckForUpdates),
+                      ),
+                      const PopupMenuDivider(),
+                      PopupMenuItem(
+                        onTap: () async {
+                          voice.leave();
+                          await ref.read(serversProvider.notifier).leave();
+                          if (context.mounted) context.go('/servers');
+                        },
+                        child: Text(texts.workspaceChangeServer),
+                      ),
+                      PopupMenuItem(
+                        onTap: () {
+                          voice.leave();
+                          ref.read(sessionProvider.notifier).signOut();
+                        },
+                        child: Text(
+                          texts.workspaceSignOut,
+                          style: TextStyle(color: palette.error),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -956,7 +1018,10 @@ class _SpaceHeader extends StatelessWidget {
                         message: texts.workspaceInVoice(people),
                         child: Text(
                           '$people',
-                          style: TextStyle(fontSize: 12, color: palette.accent),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: palette.accentText,
+                          ),
                         ),
                       ),
                     const SizedBox(width: 4),

@@ -139,6 +139,11 @@ class Chats extends ChangeNotifier {
     opened.add(channel);
     unread[channel] = 0;
     notifyListeners();
+    await prepare(channel);
+  }
+
+  /// Loads the chat and asks for its key, opened or not.
+  Future<void> prepare(String channel) async {
     if (!(_rooms[channel]?.loaded ?? false)) await _load(channel);
     // Reading needs the key too: ask for it, but don't start a new one just
     // to read.

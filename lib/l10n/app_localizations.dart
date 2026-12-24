@@ -318,8 +318,8 @@ abstract class AppLocalizations {
   /// No description provided for @chatTitle.
   ///
   /// In en, this message translates to:
-  /// **'Chat'**
-  String get chatTitle;
+  /// **'Chat of {channel}'**
+  String chatTitle(String channel);
 
   /// Under the chat title while the chat is empty.
   ///
@@ -687,11 +687,23 @@ abstract class AppLocalizations {
   /// **'A moderator muted you.'**
   String get voiceServerMuted;
 
+  /// No description provided for @voiceServerMutedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{by} muted you.'**
+  String voiceServerMutedBy(String by);
+
   /// No description provided for @voiceServerUnmuted.
   ///
   /// In en, this message translates to:
   /// **'A moderator lifted your mute. Unmute when you are ready.'**
   String get voiceServerUnmuted;
+
+  /// No description provided for @voiceServerUnmutedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{by} lifted your mute. Unmute when you are ready.'**
+  String voiceServerUnmutedBy(String by);
 
   /// The reason is the server's message.
   ///
@@ -710,6 +722,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Microphone unavailable: you can listen, but not speak.'**
   String get voiceMicrophoneUnavailable;
+
+  /// No description provided for @voiceListenOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only listen in this channel.'**
+  String get voiceListenOnly;
 
   /// The name on my own video tile.
   ///
@@ -783,6 +801,12 @@ abstract class AppLocalizations {
   /// **'Mute for Me'**
   String get personMuteForMe;
 
+  /// No description provided for @personGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get personGuest;
+
   /// No description provided for @personUnmuteForMe.
   ///
   /// In en, this message translates to:
@@ -824,6 +848,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Kick from Channel'**
   String get moderationKick;
+
+  /// No description provided for @moderationKickGuestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kick {name}?'**
+  String moderationKickGuestTitle(String name);
+
+  /// No description provided for @moderationKickGuestMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Guests have no account, so for a day nobody from their address can come in as a guest. If others share that address, an office for example, they are kept out too. Only an admin can lift this early.'**
+  String get moderationKickGuestMessage;
 
   /// No description provided for @personMakeServerAdmin.
   ///
@@ -1106,12 +1142,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invite to {channel} copied. It lets anyone in until {when}.'**
   String inviteCopiedUntil(String channel, String when);
-
-  /// No description provided for @inviteJoining.
-  ///
-  /// In en, this message translates to:
-  /// **'Joining with your invite, microphone off.'**
-  String get inviteJoining;
 
   /// No description provided for @inviteJoined.
   ///

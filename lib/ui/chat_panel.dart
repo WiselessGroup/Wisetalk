@@ -202,7 +202,9 @@ class _ChatPanelState extends State<ChatPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      texts.chatTitle,
+                      texts.chatTitle(widget.view.channel.name),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
@@ -420,6 +422,19 @@ class _MessageTileState extends State<_MessageTile> {
   /// The button of the menu has the keyboard's focus.
   bool _reached = false;
 
+  void _focusMoved(bool reached) {
+    setState(() => _reached = reached);
+    if (!reached) return;
+    // The Tab key scrolls a list the way it reads, and this one is turned
+    // upside down: without this the message stays out of sight.
+    for (final side in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+    ]) {
+      unawaited(Scrollable.ensureVisible(context, alignmentPolicy: side));
+    }
+  }
+
   /// One that never decrypted offers nothing but deleting it.
   bool get _hasMenu => widget.message.text != null || widget.canDelete;
 
@@ -519,7 +534,7 @@ class _MessageTileState extends State<_MessageTile> {
         onMenu: _menu,
         leaves: (press) => _text.currentState?.answers(press) ?? false,
         child: Container(
-          color: _hovered ? palette.fill.withValues(alpha: 0.5) : null,
+          color: _hovered ? palette.fill.withValues(alpha: 0.09) : null,
           padding: EdgeInsets.fromLTRB(12, widget.continues ? 1 : 8, 8, 1),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -596,8 +611,7 @@ class _MessageTileState extends State<_MessageTile> {
                     ? Focus(
                         canRequestFocus: false,
                         skipTraversal: true,
-                        onFocusChange: (reached) =>
-                            setState(() => _reached = reached),
+                        onFocusChange: _focusMoved,
                         child: Opacity(
                           opacity: _hovered || _reached
                               ? 1
@@ -714,7 +728,7 @@ class _MessageTextState extends State<_MessageText> {
           recognizer: tap,
           mouseCursor: SystemMouseCursors.click,
           style: TextStyle(
-            color: palette.accent,
+            color: palette.accentText,
             decoration: TextDecoration.underline,
           ),
         ),

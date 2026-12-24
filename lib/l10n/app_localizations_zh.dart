@@ -118,7 +118,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDone => 'Done';
 
   @override
-  String get chatTitle => 'Chat';
+  String chatTitle(String channel) {
+    return 'Chat of $channel';
+  }
 
   @override
   String get chatVanishes => 'Messages vanish 4 h after the last one';
@@ -346,8 +348,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceServerMuted => 'A moderator muted you.';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by muted you.';
+  }
+
+  @override
   String get voiceServerUnmuted =>
       'A moderator lifted your mute. Unmute when you are ready.';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by lifted your mute. Unmute when you are ready.';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -360,6 +372,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get voiceMicrophoneUnavailable =>
       'Microphone unavailable: you can listen, but not speak.';
+
+  @override
+  String get voiceListenOnly => 'You can only listen in this channel.';
 
   @override
   String get videoYou => 'You';
@@ -407,6 +422,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get personMuteForMe => 'Mute for Me';
 
   @override
+  String get personGuest => 'Guest';
+
+  @override
   String get personUnmuteForMe => 'Unmute for Me';
 
   @override
@@ -430,6 +448,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get moderationKick => 'Kick from Channel';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return 'Kick $name?';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      'Guests have no account, so for a day nobody from their address can come in as a guest. If others share that address, an office for example, they are kept out too. Only an admin can lift this early.';
 
   @override
   String get personMakeServerAdmin => 'Make Server Admin';
@@ -630,9 +657,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String inviteCopiedUntil(String channel, String when) {
     return 'Invite to $channel copied. It lets anyone in until $when.';
   }
-
-  @override
-  String get inviteJoining => 'Joining with your invite, microphone off.';
 
   @override
   String inviteJoined(String channel) {
@@ -2013,7 +2037,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get settingsDone => '完成';
 
   @override
-  String get chatTitle => '聊天';
+  String chatTitle(String channel) {
+    return '$channel 的聊天';
+  }
 
   @override
   String get chatVanishes => '訊息會在最後一則發出 4 小時後消失';
@@ -2228,7 +2254,17 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get voiceServerMuted => '版主已將你靜音。';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by 已將你靜音。';
+  }
+
+  @override
   String get voiceServerUnmuted => '版主已解除你的靜音。準備好後再開啟麥克風。';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by 已解除你的靜音。準備好後再開啟麥克風。';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -2240,6 +2276,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get voiceMicrophoneUnavailable => '無法使用麥克風：你可以聆聽，但無法發言。';
+
+  @override
+  String get voiceListenOnly => '你在這個頻道只能聆聽。';
 
   @override
   String get videoYou => '你';
@@ -2286,6 +2325,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get personMuteForMe => '為我靜音';
 
   @override
+  String get personGuest => '訪客';
+
+  @override
   String get personUnmuteForMe => '為我取消靜音';
 
   @override
@@ -2309,6 +2351,15 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get moderationKick => '踢出頻道';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return '要踢出 $name 嗎？';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      '訪客沒有帳號，因此一天內任何人都無法從該位址以訪客身分加入。如果有其他人共用該位址（例如同一間辦公室），他們也無法加入。只有管理員能提前解除。';
 
   @override
   String get personMakeServerAdmin => '設為伺服器管理員';
@@ -2505,9 +2556,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String inviteCopiedUntil(String channel, String when) {
     return '已複製 $channel 的邀請。在 $when 之前任何人都能進入。';
   }
-
-  @override
-  String get inviteJoining => '正在使用邀請加入，麥克風已關閉。';
 
   @override
   String inviteJoined(String channel) {

@@ -518,6 +518,9 @@ class Voice extends ChangeNotifier {
   /// Moderators: takes someone out of the call.
   void kick(String session) => gateway.send('kick', {'session': session});
 
+  /// Whether this channel lets us speak at all.
+  bool get canSpeak => gateway.channel(channel ?? '')?.can('SPEAK') ?? true;
+
   Future<void> toggleMute() async {
     final room = _room;
     if (room == null) return;
@@ -1344,13 +1347,19 @@ class Voice extends ChangeNotifier {
         // Our own Away or hand coming back to us: nothing changed here.
         if (participant.serverMuted == serverMuted) return;
         serverMuted = participant.serverMuted;
+        // Missing from servers up to 1.12.
+        final by = updated['by'] as String?;
         if (serverMuted) {
           muted = true;
           // The server takes the microphone down itself.
           unawaited(_mixedSoundFollows());
-          error = _texts.voiceServerMuted;
+          error = by == null
+              ? _texts.voiceServerMuted
+              : _texts.voiceServerMutedBy(by);
         } else {
-          error = _texts.voiceServerUnmuted;
+          error = by == null
+              ? _texts.voiceServerUnmuted
+              : _texts.voiceServerUnmutedBy(by);
         }
         _refreshMicStates();
       case 'channel_updated':
@@ -1590,7 +1599,9 @@ class Voice extends ChangeNotifier {
     if (room == null || channel == null) return;
     state = VoiceState.connected;
     _returning = false;
-    if (serverMuted || _stayMuted) {
+    final listener = !canSpeak;
+    if (listener && !_stayMuted) error = _texts.voiceListenOnly;
+    if (serverMuted || _stayMuted || listener) {
       _stayMuted = false;
       muted = true;
       unawaited(_syncService());

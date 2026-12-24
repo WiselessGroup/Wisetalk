@@ -62,6 +62,23 @@ GitHub.
 - Accounts Only now says whom it lets in: everyone with an account, guests
   from your sign-in provider too. It used to say "No guests". To keep them
   out of a channel, use Whitelist Only.
+- Kicking a guest without an account asks first and says what comes with it:
+  for a day nobody from their address can come in as a guest, and only an
+  admin can lift that early.
+- When a moderator mutes or unmutes you, Wisetalk says who it was (needs a
+  server newer than 1.12.1). In a channel where you may only listen it says
+  that, and no longer that your microphone is unavailable.
+- The heading of a chat names its channel.
+- A notification of a message goes away once the message is deleted or its
+  chat is read.
+- Linux: calls work without NetworkManager, with systemd-networkd for
+  example. Before, joining ended in "Cannot connect to voice".
+- When you are in a call on another device, the question before joining here
+  names the two channels the right way round.
+- The Tab key goes through the channel list, the call and the chat one after
+  another, brings a message out of sight into view and marks the video it is
+  on. Menus, dialogs and messages have the colors of the rest of the app, and
+  orange words in the light theme are easier to read.
 
 ## 0.10.0
 

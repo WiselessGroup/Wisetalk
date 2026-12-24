@@ -49,6 +49,7 @@ class AccountSummary {
     required this.displayName,
     required this.role,
     this.avatar,
+    this.guest = false,
   });
 
   factory AccountSummary.fromJson(Map<String, dynamic> json) => AccountSummary(
@@ -57,6 +58,7 @@ class AccountSummary {
     displayName: json['display_name'] as String,
     role: json['role'] as String,
     avatar: json['avatar'] as int?,
+    guest: json['guest'] as bool? ?? false,
   );
 
   final String id;
@@ -64,6 +66,9 @@ class AccountSummary {
   final String displayName;
   final String role;
   final int? avatar;
+
+  /// Their sign-in provider says they are a guest.
+  final bool guest;
 }
 
 /// Server roles from the most to the least powerful; someone may moderate

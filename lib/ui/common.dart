@@ -2,6 +2,8 @@
 // page uses, the way errors are shown, people's avatars, and the alert
 // that asks before something can't be undone.
 
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../data/gateway.dart';
@@ -275,4 +277,23 @@ class PlaceIcon extends StatelessWidget {
     }
     return fallback ?? const SizedBox.shrink();
   }
+}
+
+/// A short message above the call controls, no wider than it needs to be.
+void toastOver(
+  BuildContext context,
+  String text, {
+  Duration duration = const Duration(seconds: 4),
+  SnackBarAction? action,
+}) {
+  final side = max(24.0, (MediaQuery.sizeOf(context).width - 440) / 2);
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(text),
+      behavior: SnackBarBehavior.floating,
+      margin: EdgeInsets.fromLTRB(side, 0, side, 100),
+      duration: duration,
+      action: action,
+    ),
+  );
 }

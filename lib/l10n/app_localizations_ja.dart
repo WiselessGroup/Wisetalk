@@ -117,7 +117,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsDone => '完了';
 
   @override
-  String get chatTitle => 'チャット';
+  String chatTitle(String channel) {
+    return '$channel のチャット';
+  }
 
   @override
   String get chatVanishes => 'メッセージは最後の投稿から 4 時間後に消えます';
@@ -336,7 +338,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get voiceServerMuted => 'モデレーターにミュートされました。';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by があなたをミュートしました。';
+  }
+
+  @override
   String get voiceServerUnmuted => 'モデレーターがミュートを解除しました。準備ができたらマイクをオンにしてください。';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by がミュートを解除しました。準備ができたらマイクをオンにしてください。';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -348,6 +360,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceMicrophoneUnavailable => 'マイクを使用できません。聞くことはできますが、話すことはできません。';
+
+  @override
+  String get voiceListenOnly => 'このチャンネルでは聞くことだけができます。';
 
   @override
   String get videoYou => 'あなた';
@@ -394,6 +409,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get personMuteForMe => '自分だけミュート';
 
   @override
+  String get personGuest => 'ゲスト';
+
+  @override
   String get personUnmuteForMe => '自分だけミュート解除';
 
   @override
@@ -417,6 +435,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get moderationKick => 'チャンネルからキック';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return '$name をキックしますか？';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      'ゲストにはアカウントがないため、1 日の間、同じアドレスからは誰もゲストとして参加できなくなります。オフィスなどでアドレスを共有している人も参加できません。期限前に解除できるのは管理者だけです。';
 
   @override
   String get personMakeServerAdmin => 'サーバー管理者にする';
@@ -616,9 +643,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String inviteCopiedUntil(String channel, String when) {
     return '$channel への招待をコピーしました。$when まで誰でも入れます。';
   }
-
-  @override
-  String get inviteJoining => '招待で参加しています（マイクオフ）。';
 
   @override
   String inviteJoined(String channel) {

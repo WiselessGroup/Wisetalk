@@ -53,10 +53,11 @@ final _pixel = base64Decode(
 
 ChatMessage _message(
   String? text, {
+  String id = 'm1',
   String? author = 'ada-account',
   ChatImage? image,
 }) => ChatMessage(
-  id: 'm1',
+  id: id,
   channel: 'lobby',
   author: author,
   authorName: author == 'owl-account' ? 'owl' : 'Ada',
@@ -100,6 +101,7 @@ void main() {
     WidgetTester tester,
     ChatMessage message, {
     String permissions = '',
+    List<ChatMessage> before = const [],
   }) async {
     gateway.channels = [
       ChannelView(
@@ -116,7 +118,7 @@ void main() {
     ];
     // An empty chat that counts as loaded.
     gateway.heard.add((type: 'chat_cleared', data: {'channel': 'lobby'}));
-    chats.room('lobby').messages = [message];
+    chats.room('lobby').messages = [...before, message];
     await tester.pumpWidget(
       MaterialApp(
         theme: themeFor(Brightness.light),
@@ -180,6 +182,34 @@ void main() {
     expect(find.text('Delete Message'), findsOneWidget);
     expect(find.text('Reply'), findsNothing);
     expect(find.text('Copy Text'), findsNothing);
+  });
+
+  testWidgets('the Tab key brings a message out of sight into view', (
+    tester,
+  ) async {
+    final before = [
+      for (var i = 0; i < 40; i++) _message('line $i', id: 'before$i'),
+    ];
+    await show(tester, _message('the last'), before: before);
+    final list = tester.getRect(find.byType(ListView));
+    for (var i = 0; i < 60; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final reached = FocusManager.instance.primaryFocus!;
+      if (reached.context!.findAncestorWidgetOfExactType<ListView>() == null) {
+        continue;
+      }
+      expect(
+        list.expandToInclude(reached.rect),
+        list,
+        reason: 'stop $i at ${reached.rect}',
+      );
+    }
+  });
+
+  testWidgets('says whose chat it is', (tester) async {
+    await show(tester, _message('See you'));
+    expect(find.text('Chat of Lobby'), findsOneWidget);
   });
 
   testWidgets('without a right to anything there is no menu', (tester) async {

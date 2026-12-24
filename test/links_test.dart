@@ -8,6 +8,7 @@ import 'package:wisetalk/data/device.dart';
 import 'package:wisetalk/data/gateway.dart';
 import 'package:wisetalk/data/links.dart';
 import 'package:wisetalk/data/preferences.dart';
+import 'package:wisetalk/data/protocol.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
 import 'package:wisetalk/data/session.dart';
@@ -132,6 +133,64 @@ void main() {
       await tester.pumpAndSettle();
       expect(await answer, expected);
     }
+  });
+
+  test('the question names the call there and the channel here', () {
+    final gateway = _Gateway();
+    addTearDown(gateway.dispose);
+    ChannelView view(String id, String name) => ChannelView(
+      channel: Channel(
+        id: id,
+        name: name,
+        position: 0,
+        audio: const AudioQuality(bitrate: 64000, stereo: false),
+      ),
+      locked: false,
+      permissions: 'VIEW',
+      participants: [],
+    );
+    gateway.channels = [view('a', 'Standup'), view('b', 'Focus')];
+    final texts = lookupAppLocalizations(const Locale('en'));
+    String ask(String here, String there) =>
+        takeOverQuestion(texts, gateway, here: here, there: there);
+    expect(
+      ask('a', 'b'),
+      allOf(startsWith('You’re in Focus on'), contains('Joining Standup here')),
+    );
+    expect(ask('a', 'a'), startsWith('You’re already in Standup'));
+    expect(ask('a', 'gone'), texts.takeOverElsewhere);
+  });
+
+  test('a server mute says who did it', () {
+    final gateway = _Gateway()..sessionId = 'mine';
+    final voice = Voice(gateway, Preferences(MemorySecrets()));
+    addTearDown(() {
+      voice.dispose();
+      gateway.dispose();
+    });
+    voice.join(_channel);
+    void update({required bool muted, String? by}) => gateway.heard.add((
+      type: 'participant_updated',
+      data: {
+        'channel': _channel,
+        'participant': {
+          'session': 'mine',
+          'account': null,
+          'display_name': 'owl',
+          'device': 'd',
+          'public_key': 'k',
+          'server_muted': muted,
+          'away': false,
+        },
+        'by': ?by,
+      },
+    ));
+    update(muted: true, by: 'Max');
+    // Everybody hears of it, without the name.
+    update(muted: true);
+    expect(voice.error, 'Max muted you.');
+    update(muted: false);
+    expect(voice.error, startsWith('A moderator lifted your mute.'));
   });
 
   test('an invitation goes along again when the call moves here', () {

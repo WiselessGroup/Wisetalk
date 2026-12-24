@@ -85,7 +85,7 @@ class Manager {
     Participant person,
   ) async {
     final self = person.session == gateway.sessionId;
-    if (gateway.isAdmin && !self) await _loadAccounts();
+    if (view.can('MODERATE') && !self) await _loadAccounts();
     if (!context.mounted) return;
     final texts = AppLocalizations.of(context);
     final key = personKey(person);
@@ -95,11 +95,17 @@ class Manager {
     final myRank = roleRank[gateway.role] ?? 0;
     final name = person.displayName;
     final theirRank = person.account == null ? 0 : roleRank[target?.role] ?? 1;
-    final places = !self && person.movable && myRank > theirRank
+    final below = myRank > theirRank;
+    final places = !self && person.movable && below
         ? moveTargets(gateway.channels, view)
         : const <ChannelView>[];
     final items = <PopupMenuEntry<VoidCallback>>[
-      _header(self ? texts.personYou(name) : name),
+      _header(
+        self ? texts.personYou(name) : name,
+        person.account == null || (target?.guest ?? false)
+            ? texts.personGuest
+            : null,
+      ),
       if (self) ...[
         if (voice.channel == channel.id &&
             voice.hands &&
@@ -147,7 +153,10 @@ class Manager {
           ),
         ),
       ],
-      if (!self && voice.channel == channel.id && view.can('MODERATE')) ...[
+      if (!self &&
+          voice.channel == channel.id &&
+          view.can('MODERATE') &&
+          (below || person.handRaisedAt != null)) ...[
         const PopupMenuDivider(),
         if (person.handRaisedAt != null)
           _item(
@@ -155,19 +164,28 @@ class Manager {
             texts.handLower,
             () => voice.lowerHand(person.session),
           ),
-        _item(
-          context,
-          person.serverMuted
-              ? texts.moderationLiftServerMute
-              : texts.moderationServerMute,
-          () => voice.serverMute(person.session, muted: !person.serverMuted),
-        ),
-        _item(
-          context,
-          texts.moderationKick,
-          () => voice.kick(person.session),
-          danger: true,
-        ),
+        if (below) ...[
+          _item(
+            context,
+            person.serverMuted
+                ? texts.moderationLiftServerMute
+                : texts.moderationServerMute,
+            () => voice.serverMute(person.session, muted: !person.serverMuted),
+          ),
+          _item(context, texts.moderationKick, () async {
+            // The server closes a guest's address with it: there is no
+            // account to keep out.
+            if (person.account != null ||
+                await confirm(
+                  context,
+                  title: texts.moderationKickGuestTitle(name),
+                  message: texts.moderationKickGuestMessage,
+                  action: texts.moderationKick,
+                )) {
+              voice.kick(person.session);
+            }
+          }, danger: true),
+        ],
       ],
       if (!self && gateway.isAdmin && person.account != null) ...[
         const PopupMenuDivider(),

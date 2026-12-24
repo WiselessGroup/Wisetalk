@@ -109,6 +109,9 @@ class Notifications {
   Future<bool>? _ready;
   bool _askedPermission = false;
   int _next = 0;
+
+  /// The notifications of chat messages, by message.
+  final Map<String, ({String channel, int id})> _messages = {};
   NotificationTarget? _waiting;
 
   /// Where clicked notifications lead.
@@ -207,24 +210,28 @@ class Notifications {
     required String title,
     required String body,
     required NotificationTarget target,
+    String? message,
   }) async {
     if (!await prepare()) return;
     final texts = _texts;
     try {
       if (_linux case final linux?) {
-        await linux.show(
+        final id = await linux.show(
           title: title,
           body: body,
           payload: target.payload,
           action: texts.notificationOpen,
         );
+        _note(message, target, id);
         return;
       }
       // One notification per summons and channel: a second summons to
       // the same channel replaces the first without a second sound.
       final summon = target is SummonTarget;
+      final id = summon ? 0 : ++_next;
+      _note(message, target, id);
       await _plugin.show(
-        id: summon ? 0 : _next++,
+        id: id,
         title: title,
         body: body,
         payload: target.payload,
@@ -242,6 +249,32 @@ class Notifications {
       );
     } catch (e) {
       debugPrint('cannot show a notification: $e');
+    }
+  }
+
+  void _note(String? message, NotificationTarget target, int id) {
+    if (message == null || target is! ChatTarget) return;
+    _messages[message] = (channel: target.channel, id: id);
+  }
+
+  /// Withdraws the notification of a message that was deleted, or of
+  /// everything in a chat that was read or cleared.
+  Future<void> takeBack(String channel, {String? message}) async {
+    final gone = [
+      for (final MapEntry(:key, :value) in _messages.entries)
+        if (message == null ? value.channel == channel : key == message) key,
+    ];
+    for (final key in gone) {
+      final id = _messages.remove(key)!.id;
+      try {
+        if (_linux case final linux?) {
+          await linux.withdraw(id);
+        } else {
+          await _plugin.cancel(id: id);
+        }
+      } catch (e) {
+        debugPrint('cannot withdraw a notification: $e');
+      }
     }
   }
 

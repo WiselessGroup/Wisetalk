@@ -10,6 +10,7 @@ class _Server extends DBusObject {
   _Server() : super(DBusObjectPath('/org/freedesktop/Notifications'));
 
   final List<List<DBusValue>> notified = [];
+  final List<int> withdrawn = [];
   String? sender;
 
   @override
@@ -23,6 +24,9 @@ class _Server extends DBusObject {
         notified.add(call.values);
         sender = call.sender;
         return DBusMethodSuccessResponse([DBusUint32(40 + notified.length)]);
+      case 'CloseNotification':
+        withdrawn.add(call.values.single.asUint32());
+        return DBusMethodSuccessResponse();
     }
     return DBusMethodErrorResponse.unknownMethod();
   }
@@ -95,6 +99,16 @@ void main() {
     final next = notifications.clicks.first;
     await server.signal('ActionInvoked', 41, const DBusString('default'));
     expect(await next, (payload: 'chat:1', token: null));
+  });
+
+  test('one still shown can be withdrawn, one closed already is not', () async {
+    final one = await notifications.show(title: 'A', body: '1', payload: 'a');
+    final two = await notifications.show(title: 'B', body: '2', payload: 'b');
+    await server.signal('NotificationClosed', two, const DBusUint32(2));
+    await pumpEventQueue();
+    await notifications.withdraw(one);
+    await notifications.withdraw(two);
+    expect(server.withdrawn, [one]);
   });
 
   test('closed and unknown notifications lead nowhere', () async {

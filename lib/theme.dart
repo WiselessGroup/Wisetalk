@@ -18,6 +18,7 @@ class Palette extends ThemeExtension<Palette> {
     required this.fill,
     required this.separator,
     required this.accent,
+    required this.accentText,
     required this.onAccent,
     required this.speaking,
     required this.warning,
@@ -34,6 +35,9 @@ class Palette extends ThemeExtension<Palette> {
   final Color fill;
   final Color separator;
   final Color accent;
+
+  /// [accent] dark enough for words on a light background.
+  final Color accentText;
   final Color onAccent;
   final Color speaking;
 
@@ -52,6 +56,7 @@ class Palette extends ThemeExtension<Palette> {
     fill: Color(0x339399B2),
     separator: Color(0x299399B2),
     accent: Color(0xFFCBA6F7),
+    accentText: Color(0xFFCBA6F7),
     onAccent: Color(0xFF11111B),
     speaking: Color(0xFFA6E3A1),
     warning: Color(0xFFF9E2AF),
@@ -69,6 +74,7 @@ class Palette extends ThemeExtension<Palette> {
     fill: Color(0x246C6F85),
     separator: Color(0x336C6F85),
     accent: Color(0xFFFE640B),
+    accentText: Color(0xFFC4500D),
     onAccent: Color(0xFF1E1E2E),
     speaking: Color(0xFF40A02B),
     warning: Color(0xFFDF8E1D),
@@ -94,6 +100,16 @@ ThemeData themeFor(Brightness brightness) {
       onPrimary: palette.onAccent,
       surface: palette.bg,
       onSurface: palette.text,
+      // Menus, dialogs, switches and fields take these; from the seed they
+      // come out tinted with the accent.
+      onSurfaceVariant: palette.muted,
+      surfaceContainerLowest: palette.cell,
+      surfaceContainerLow: palette.cell,
+      surfaceContainer: palette.cell,
+      surfaceContainerHigh: palette.cell,
+      surfaceContainerHighest: palette.sidebar,
+      outline: palette.tertiary,
+      outlineVariant: palette.separator,
       error: palette.error,
     ),
     // No ink splashes: HIG controls highlight, they don't ripple.
@@ -123,7 +139,7 @@ ThemeData themeFor(Brightness brightness) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: palette.accent,
+        foregroundColor: palette.accentText,
         shape: const StadiumBorder(),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
       ),
@@ -144,6 +160,22 @@ ThemeData themeFor(Brightness brightness) {
           color: palette.accent.withValues(alpha: 0.6),
           width: 2,
         ),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: palette.separator, width: 0.5),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: palette.cell,
+      contentTextStyle: TextStyle(color: palette.text, fontSize: 14),
+      actionTextColor: palette.accentText,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: palette.separator, width: 0.5),
       ),
     ),
     dividerColor: palette.separator,

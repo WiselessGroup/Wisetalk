@@ -118,7 +118,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsDone => 'Готово';
 
   @override
-  String get chatTitle => 'Чат';
+  String chatTitle(String channel) {
+    return 'Чат канала $channel';
+  }
 
   @override
   String get chatVanishes => 'Сообщения исчезают через 4 ч после последнего';
@@ -351,8 +353,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get voiceServerMuted => 'Модератор выключил вам микрофон.';
 
   @override
+  String voiceServerMutedBy(String by) {
+    return '$by выключает вам микрофон.';
+  }
+
+  @override
   String get voiceServerUnmuted =>
       'Модератор вернул вам микрофон. Включите его, когда будете готовы.';
+
+  @override
+  String voiceServerUnmutedBy(String by) {
+    return '$by возвращает вам микрофон. Включите его, когда будете готовы.';
+  }
 
   @override
   String voiceKicked(String reason) {
@@ -366,6 +378,9 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get voiceMicrophoneUnavailable =>
       'Микрофон недоступен: вы можете слушать, но не говорить.';
+
+  @override
+  String get voiceListenOnly => 'В этом канале вы можете только слушать.';
 
   @override
   String get videoYou => 'Вы';
@@ -413,6 +428,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get personMuteForMe => 'Заглушить для себя';
 
   @override
+  String get personGuest => 'Гость';
+
+  @override
   String get personUnmuteForMe => 'Вернуть звук для себя';
 
   @override
@@ -436,6 +454,15 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get moderationKick => 'Выгнать из канала';
+
+  @override
+  String moderationKickGuestTitle(String name) {
+    return 'Выгнать $name?';
+  }
+
+  @override
+  String get moderationKickGuestMessage =>
+      'У гостя нет аккаунта, поэтому на сутки гости с его адреса войти не смогут. Если адрес общий, например офисный, это коснётся и остальных. Снять запрет раньше может только администратор.';
 
   @override
   String get personMakeServerAdmin => 'Сделать админом сервера';
@@ -638,9 +665,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String inviteCopiedUntil(String channel, String when) {
     return 'Приглашение в «$channel» скопировано. По нему войдёт кто угодно, срок: $when.';
   }
-
-  @override
-  String get inviteJoining => 'Входим по приглашению, микрофон выключен.';
 
   @override
   String inviteJoined(String channel) {

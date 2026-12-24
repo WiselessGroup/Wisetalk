@@ -72,7 +72,14 @@
   "settingsLanguage": "Language",
   "settingsSystemDefault": "System Default",
   "settingsDone": "Done",
-  "chatTitle": "Chat",
+  "chatTitle": "Chat of {channel}",
+  "@chatTitle": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      }
+    }
+  },
   "chatVanishes": "Messages vanish 4 h after the last one",
   "@chatVanishes": {
     "description": "Under the chat title while the chat is empty."
@@ -269,7 +276,23 @@
   "voiceCannotSwitchCamera": "Cannot switch to that camera.",
   "voiceScreenUnavailable": "Screen sharing unavailable.",
   "voiceServerMuted": "A moderator muted you.",
+  "voiceServerMutedBy": "{by} muted you.",
+  "@voiceServerMutedBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
   "voiceServerUnmuted": "A moderator lifted your mute. Unmute when you are ready.",
+  "voiceServerUnmutedBy": "{by} lifted your mute. Unmute when you are ready.",
+  "@voiceServerUnmutedBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
   "voiceKicked": "You left the channel: {reason}.",
   "@voiceKicked": {
     "description": "The reason is the server's message.",
@@ -281,6 +304,7 @@
   },
   "voiceCannotConnect": "Cannot connect to voice.",
   "voiceMicrophoneUnavailable": "Microphone unavailable: you can listen, but not speak.",
+  "voiceListenOnly": "You can only listen in this channel.",
   "videoYou": "You",
   "@videoYou": {
     "description": "The name on my own video tile."
@@ -331,6 +355,7 @@
     }
   },
   "personMuteForMe": "Mute for Me",
+  "personGuest": "Guest",
   "personUnmuteForMe": "Unmute for Me",
   "moderationServerMute": "Server Mute",
   "moderationLiftServerMute": "Lift Server Mute",
@@ -355,6 +380,15 @@
     }
   },
   "moderationKick": "Kick from Channel",
+  "moderationKickGuestTitle": "Kick {name}?",
+  "@moderationKickGuestTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moderationKickGuestMessage": "Guests have no account, so for a day nobody from their address can come in as a guest. If others share that address, an office for example, they are kept out too. Only an admin can lift this early.",
   "personMakeServerAdmin": "Make Server Admin",
   "personRemoveServerAdmin": "Remove Server Admin",
   "personNowAdmin": "{name} is now a server admin.",
@@ -595,7 +629,6 @@
       }
     }
   },
-  "inviteJoining": "Joining with your invite, microphone off.",
   "inviteJoined": "You joined {channel} with your microphone off.",
   "@inviteJoined": {
     "placeholders": {
