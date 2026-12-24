@@ -2,7 +2,7 @@
 name = "wisetalk_bridge"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "AGPL-3.0-only"
 description = "Dart bindings for wisetalk-core, generated with flutter_rust_bridge"
 publish = false

@@ -77,7 +77,7 @@ regex-syntax 0.8.11
 ring 0.17.14
 rustc-demangle 0.1.28
 rustc_version 0.4.1
-rustix 1.1.5
+rustix 1.1.6
 rustls 0.23.46
 scopeguard 1.2.0
 sha1 0.11.0
@@ -104,7 +104,7 @@ wasm-bindgen-macro-support 0.2.129
 wasm-bindgen-shared 0.2.129
 web-sys 0.3.106
 weezl 0.1.12
-wisetalk-core 1.11.0
+wisetalk-core 1.13.0
 wl-clipboard-rs 0.9.4
 x11rb 0.13.2
 x11rb-protocol 0.13.2
@@ -575,12 +575,12 @@ pin-project-lite 0.2.17
 portable-atomic 1.15.0
 proc-macro2 1.0.107
 quote 1.0.47
-rustix 1.1.5
+rustix 1.1.6
 rustversion 1.0.23
 semver 1.0.28
-serde 1.0.229
-serde_core 1.0.229
-serde_derive 1.0.229
+serde 1.0.230
+serde_core 1.0.230
+serde_derive 1.0.230
 serde_json 1.0.157
 syn 1.0.109
 syn 2.0.119
@@ -1181,9 +1181,9 @@ proc-macro2 1.0.107
 quote 1.0.47
 rustversion 1.0.23
 semver 1.0.28
-serde 1.0.229
-serde_core 1.0.229
-serde_derive 1.0.229
+serde 1.0.230
+serde_core 1.0.230
+serde_derive 1.0.230
 serde_json 1.0.157
 syn 2.0.119
 syn 3.0.8
@@ -4763,7 +4763,7 @@ is licensed under:
 at your option.
 --------------------------------------------------------------------------------
 linux-raw-sys 0.12.1
-rustix 1.1.5
+rustix 1.1.6
 wasi 0.11.1+wasi-snapshot-preview1
 
                                  Apache License
@@ -7017,7 +7017,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
-rustix 1.1.5
+rustix 1.1.6
 
 Short version for non-lawyers:
 
@@ -7623,7 +7623,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
-tokio 1.53.2
+tokio 1.55.0
 
 MIT License
 
@@ -8624,7 +8624,7 @@ windows_x86_64_msvc 0.53.1
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 --------------------------------------------------------------------------------
-wisetalk-core 1.11.0
+wisetalk-core 1.13.0
 
 MIT License
 
@@ -8647,6 +8647,71 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+--------------------------------------------------------------------------------
+wisetalk-core 1.13.0
+
+#!/usr/bin/env python3
+"""Prints the licences of the crates compiled into the WebAssembly build.
+
+CI puts them into the npm package. It fails when a crate comes without a licence text.
+"""
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TARGET = "wasm32-unknown-unknown"
+LICENCE = re.compile(r"(licen[cs]e|copying|copyright|notice|unlicense)([-._].*)?", re.I)
+
+
+def compiled_in():
+    command = ["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", TARGET]
+    found = json.loads(subprocess.run(command, cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout)
+    packages = {package["id"]: package for package in found["packages"]}
+    nodes = {node["id"]: node for node in found["resolve"]["nodes"]}
+    root = found["resolve"]["root"]
+    seen, waiting = set(), [root]
+    while waiting:
+        crate = waiting.pop()
+        macro = any("proc-macro" in target["kind"] for target in packages[crate]["targets"])
+        if crate in seen or macro:
+            continue
+        seen.add(crate)
+        for needed in nodes[crate]["deps"]:
+            if any(kind["kind"] is None for kind in needed["dep_kinds"]):
+                waiting.append(needed["pkg"])
+    crates = [packages[crate] for crate in seen - {root}]
+    return sorted(crates, key=lambda crate: (crate["name"], crate["version"]))
+
+
+def main():
+    crates, users, bare = compiled_in(), {}, []
+    for crate in crates:
+        name = f"{crate['name']} {crate['version']}"
+        directory = Path(crate["manifest_path"]).parent
+        files = [path for path in sorted(directory.iterdir()) if path.is_file()]
+        texts = [path for path in files if LICENCE.fullmatch(path.name) and path.suffix != ".rs"]
+        if not texts:
+            bare.append(name)
+        for path in texts:
+            text = path.read_text(encoding="utf-8", errors="replace").strip()
+            users.setdefault(text, []).append(name)
+    if bare:
+        sys.exit("No licence text: " + ", ".join(bare))
+
+    print("The WebAssembly build of wisetalk-core is made with the crates below, and with the")
+    print("standard library of Rust: MIT OR Apache-2.0, copyright The Rust Project contributors.\n")
+    for crate in crates:
+        print(f"{crate['name']} {crate['version']}: {crate['license']}, {crate['repository']}")
+    for text, names in users.items():
+        print(f"\n{', '.join(dict.fromkeys(names))}\n{'-' * 80}\n\n{text}")
+
+
+if __name__ == "__main__":
+    main()
 --------------------------------------------------------------------------------
 wl-clipboard-rs 0.9.4
 
