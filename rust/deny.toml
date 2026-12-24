@@ -5,11 +5,15 @@ allow = [
     "MIT",
     "Apache-2.0",
     "BSD-3-Clause",
-    "BSL-1.0",
-    "CDLA-Permissive-2.0",
     "ISC",
     "Unicode-3.0",
     "Zlib",
+]
+# Licences allowed for these crates only.
+exceptions = [
+    { crate = "clipboard-win", allow = ["BSL-1.0"] },
+    { crate = "error-code", allow = ["BSL-1.0"] },
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
 ]
 
 # The bridge itself: AGPL-3.0-only and never published.
