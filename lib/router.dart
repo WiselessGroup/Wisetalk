@@ -1,6 +1,8 @@
 // Where the app is: picking a server, signing in, or signed in. The state
 // decides; screens only ask to go to '/' and get sent to the right place.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,13 +21,17 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(serversProvider, (_, _) => changed.value++);
   ref.listen(sessionProvider, (_, _) => changed.value++);
   ref.onDispose(changed.dispose);
+  // go_router redirects in an error zone of its own. A provider rebuilt there
+  // would never hear of an error in one built outside.
+  final read = Zone.current.bindCallback(
+    () => (ref.read(serversProvider), ref.read(sessionProvider)),
+  );
 
   return GoRouter(
     initialLocation: '/',
     refreshListenable: changed,
     redirect: (context, state) {
-      final servers = ref.read(serversProvider);
-      final session = ref.read(sessionProvider);
+      final (servers, session) = read();
       final here = state.matchedLocation;
       if (!servers.hasValue ||
           session.error is SecretsUnavailable ||
