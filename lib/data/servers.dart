@@ -146,8 +146,7 @@ class ServersNotifier extends AsyncNotifier<Servers> {
   /// Notes who signed in on a server.
   Future<void> remember(Uri origin, String user) => _change(
     (now) => Servers([
-      for (final s in now.list)
-        s.origin == origin ? s.copyWith(user: user) : s,
+      for (final s in now.list) s.origin == origin ? s.copyWith(user: user) : s,
     ], now.current),
   );
 
