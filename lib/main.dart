@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'data/android_logs.dart';
 import 'data/app_window.dart';
 import 'data/connection.dart';
+import 'data/connectivity.dart';
 import 'data/crash_reports.dart';
 import 'data/desktop_entry.dart';
 import 'data/input_filters.dart';
@@ -31,6 +33,7 @@ Future<void> main(List<String> args) async {
   // Started by StayConnectedService.kt without a window: the same app,
   // which connects and waits for summons until someone opens it.
   launchedInBackground = args.contains('--background');
+  if (Platform.isLinux) ConnectivityPlatform.instance = LinuxConnectivity();
   // Before anything can set a call key.
   quietAndroidLogs();
   crashReports.watch();
