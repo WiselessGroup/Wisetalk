@@ -13,6 +13,10 @@
 //   answers it subscribes with wherever the server offers a stereo track,
 //   without which libwebrtc decodes a browser's stereo as mono.
 //
+// Which tracks are stereo comes from the server's offers, so the room must
+// connect with two peer connections (singlePeerConnection: false): over a
+// single one only the client offers.
+//
 // Engine, SignalClient and the protocol messages aren't exported by
 // livekit_client: these hooks import them from its sources, so they need a
 // look on every livekit_client upgrade.
@@ -201,6 +205,14 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
   @override
   set onIceCandidate(Function(rtc.RTCIceCandidate candidate)? f) =>
       _pc.onIceCandidate = f;
+
+  @override
+  Function(rtc.RTCIceCandidatePair pair)? get onSelectedCandidatePairChanged =>
+      _pc.onSelectedCandidatePairChanged;
+  @override
+  set onSelectedCandidatePairChanged(
+    Function(rtc.RTCIceCandidatePair pair)? f,
+  ) => _pc.onSelectedCandidatePairChanged = f;
 
   @override
   Function(rtc.MediaStream stream)? get onAddStream => _pc.onAddStream;

@@ -22,6 +22,8 @@ GitHub.
 - Settings › About has the licences of the libraries Wisetalk is made of. The
   AppImage, the Windows folder and the disk image have the same in
   `LICENCES.txt`. The libraries inside the updater are not listed yet.
+- Calls run on newer LiveKit and WebRTC libraries, with fixes for reconnecting
+  after the network drops.
 
 ## 1.0.0
 

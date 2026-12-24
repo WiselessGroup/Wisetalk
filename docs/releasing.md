@@ -32,12 +32,14 @@ pub get` names the packages with a security advisory, but doesn't fail.
 ## Licences of what we ship
 
 Settings › About opens a page with the licences of what is in the app. Flutter
-collects the `LICENSE` of every Dart package itself and adds four files of ours
+collects the `LICENSE` of every Dart package itself and adds five files of ours
 from `assets/licences`:
 
 - `crates.txt`: the Rust crates;
 - `dart.txt`: the notices of the Dart packages that Flutter leaves out;
 - `libwebrtc.txt`: libwebrtc and the libraries inside it;
+- `livekit_ffi.txt`: the Rust library that comes with `livekit_client`, and the
+  crates inside it;
 - `native.txt`: Android's libraries, code inside plugins that has no licence
   file of its own, Rust's standard library and the AppImage runtime.
 
@@ -57,6 +59,16 @@ anew; the checks fail until they match:
 flutter pub get && python3 scripts/dart-licences.py
 ```
 
+`livekit_ffi.txt` needs the source of that library, and the checks fail when the
+app moves to a version it doesn't name. Get the tag `livekit-ffi/v<version>` of
+[rust-sdks](https://github.com/livekit/rust-sdks), look at the licences `cargo
+tree` shows for its crates, as neither `rust/deny.toml` nor
+`scripts/dart-licences.py` sees them, and write the file anew:
+
+```bash
+python3 scripts/crate-licences.py <folder of rust-sdks>
+```
+
 `native.txt` is written by hand, and no check covers it. Go through it after an
 update of Rust, of `vpk` or of a plugin with Android code: the libraries that
 stay in the `.apk` are in `build/app/outputs/mapping/release/mapping.txt`.
@@ -66,8 +78,9 @@ to a libwebrtc it doesn't name. Then go through it: the versions and addresses c
 from `DEPS` of the [webrtc](https://github.com/webrtc-sdk/webrtc) commit the
 library was built from, and the texts from the sources there. Whether FFmpeg and
 OpenH264 are inside is `rtc_use_h264` in the build scripts of
-[libwebrtc](https://github.com/webrtc-sdk/libwebrtc) (Linux, Windows) and
-[webrtc-build](https://github.com/webrtc-sdk/webrtc-build) (Android, macOS).
+[webrtc-build](https://github.com/webrtc-sdk/webrtc-build); its release notes name
+the commits of webrtc and of the
+[libwebrtc](https://github.com/webrtc-sdk/libwebrtc) wrapper (Linux, Windows).
 FFmpeg is LGPL, so the file also has to say where its source is and how to put
 a changed copy in, and libwebrtc has to stay a library of its own that people
 can replace. The release job reads the revision from that address and puts the

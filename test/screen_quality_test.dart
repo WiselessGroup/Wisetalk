@@ -7,7 +7,7 @@ import 'package:wisetalk/data/voice.dart';
 
 /// The top layer livekit_client would hand the encoder for a share.
 ({int? bitrate, int? framerate}) _top(lk.VideoPublishOptions options) {
-  // The one place the encoder's limits are worked out (pinned 2.13.1).
+  // The one place the encoder's limits are worked out (pinned 2.16.0).
   // ignore: invalid_use_of_internal_member
   final encodings = lk_utils.Utils.computeVideoEncodings(
     isScreenShare: true,

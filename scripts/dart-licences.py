@@ -9,8 +9,9 @@ Run it after `flutter pub get`: it reads the packages of pubspec.lock where
 that put them. Pub has no field for a licence, so the text tells which it is.
 scripts/check.sh fails while dart.txt is out of date.
 
-assets/licences/libwebrtc.txt is written by hand, so this only fails when it
-speaks of another version than the one the app ships.
+The libraries that packages download have their texts in libwebrtc.txt and
+livekit_ffi.txt, so this only fails when those speak of another version than the
+one the app ships.
 """
 
 import json
@@ -72,20 +73,20 @@ def notices(name, package):
             yield f"{name}\n\n{text}"
 
 
-def check_libwebrtc(flutter_webrtc):
-    # Linux and Windows, Android, macOS.
-    shipped = {
-        ROOT / "cmake/libwebrtc.cmake": r'set\(_version "(.+)"\)',
-        flutter_webrtc / "android/build.gradle": r"io\.github\.webrtc-sdk:android:([\d.]+)",
-        flutter_webrtc / "macos/flutter_webrtc/Package.swift": r"/([\d.]+)/WebRTC\.xcframework\.zip",
-    }
-    text = (TEXTS / "libwebrtc.txt").read_text()
-    for file, pattern in shipped.items():
+def check_downloaded(flutter_webrtc, livekit_ffi):
+    shipped = [
+        # Linux and Windows, Android, macOS.
+        ("libwebrtc.txt", flutter_webrtc / "third_party/libwebrtc_version.ini", r"binary_version *= *(\S+)"),
+        ("libwebrtc.txt", flutter_webrtc / "android/build.gradle", r"io\.github\.webrtc-sdk:android:([\d.]+)"),
+        ("libwebrtc.txt", flutter_webrtc / "macos/flutter_webrtc/Package.swift", r"/([\d.]+)/WebRTC\.xcframework\.zip"),
+        ("livekit_ffi.txt", livekit_ffi / "hook/build.dart", r"_version = '(.+)'"),
+    ]
+    for name, file, pattern in shipped:
         version = re.search(pattern, file.read_text())
         if not version:
             sys.exit(f"{file} looks different from what this script reads")
-        if not re.search(re.escape(version[1]) + r"(?!\.?\d)", text):
-            sys.exit(f"assets/licences/libwebrtc.txt says nothing of {version[1]}: see docs/releasing.md")
+        if not re.search(re.escape(version[1]) + r"(?!\.?\d)", (TEXTS / name).read_text()):
+            sys.exit(f"assets/licences/{name} says nothing of {version[1]}: see docs/releasing.md")
 
 
 def main():
@@ -103,7 +104,7 @@ def main():
         for package in json.loads(config.read_text())["packages"]
     }
 
-    check_libwebrtc(roots["flutter_webrtc"])
+    check_downloaded(roots["flutter_webrtc"], roots["livekit_ffi"])
 
     problems = [f"{name}: has an exception but is not in pubspec.lock" for name in EXCEPTIONS if name not in packages]
     for name, source in packages.items():

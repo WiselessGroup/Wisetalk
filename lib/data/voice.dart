@@ -870,7 +870,7 @@ class Voice extends ChangeNotifier {
       final options = audioCapture();
       // livekit_client makes a screen-sound track only together with a
       // display capture, which Android's MediaProjection already holds;
-      // its constructor is the one way to label ours (pinned 2.13.1).
+      // its constructor is the one way to label ours (pinned 2.16.0).
       // ignore: invalid_use_of_internal_member
       final stream = await lk.LocalTrack.createStream(options);
       await local.publishAudioTrack(
@@ -1489,6 +1489,8 @@ class Voice extends ChangeNotifier {
           dynacast: true,
           encryption: lk.E2EEOptions(keyProvider: keys),
           defaultAudioCaptureOptions: audioCapture(),
+          // Takes its share of the bitrate the picture has.
+          enableFlexFec: false,
         ),
       );
       _room = room;
@@ -1594,7 +1596,12 @@ class Voice extends ChangeNotifier {
           }
         });
 
-      await room.connect(url, token);
+      await room.connect(
+        url,
+        token,
+        // StereoPeerConnection needs a connection the server offers on.
+        connectOptions: const lk.ConnectOptions(singlePeerConnection: false),
+      );
       if (attempt != _attempt) {
         // Closed while connecting, which a connect may outlive.
         await room.disconnect();

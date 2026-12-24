@@ -2,23 +2,21 @@ libwebrtc
 
 Wisetalk carries WebRTC, which sends and plays sound and video, as a shared library built by webrtc-sdk and unchanged by us:
 
-  Linux: libwebrtc.so, version libwebrtc.m150.7871.04
+  Linux: libwebrtc.so, version m150.7871.10
 
-  Windows: libwebrtc.dll, version libwebrtc.m150.7871.04
+  Windows: libwebrtc.dll, version m150.7871.10
 
-  Android: libjingle_peerconnection_so.so, version 150.7871.01
+  Android: libjingle_peerconnection_so.so, version 150.7871.10
 
-  macOS: WebRTC.framework, version 150.7871.01
+  macOS: WebRTC.framework, version 150.7871.10
 
-The source of the Linux and Windows library, with the scripts that build it, and of the WebRTC it was built from, the branch m150_release as it was on that day:
-https://github.com/webrtc-sdk/libwebrtc/tree/libwebrtc.m150.7871.04
+The source of the library, and the scripts that build it:
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e
 
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b
+https://github.com/webrtc-sdk/webrtc-build/tree/m150.7871.10
 
-The source of the Android and macOS library, and the scripts that build it:
-https://github.com/webrtc-sdk/webrtc/tree/73cb8180f7258ee292878d6edd05177f41883962
-
-https://github.com/webrtc-sdk/webrtc-build/tree/m150.7871.01
+On Linux and Windows it has the libwebrtc wrapper around it, whose source is:
+https://github.com/webrtc-sdk/libwebrtc/tree/584149477d9c9232fc4ea47229d88a69e8201d10
 
 The libraries inside it are listed on this page under their own names, each with the address of its source. The DEPS file of WebRTC names the same versions.
 
@@ -71,7 +69,7 @@ limitations under the License.
 WebRTC
 
 Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e
 
 Copyright (c) 2011, The WebRTC project authors. All rights reserved.
 
@@ -139,9 +137,9 @@ https://github.com/WiselessGroup/Wisetalk/releases
 
 You may change FFmpeg and use Wisetalk with your version. libwebrtc is a shared library that Wisetalk loads when it starts, so a build of yours can take its place:
 
-  1. Get the source of WebRTC and of the libwebrtc wrapper, named on this page under libwebrtc, and change third_party/ffmpeg.
+  1. Get the scripts and the source of the libwebrtc wrapper, named on this page under libwebrtc. "python3 scripts/build.py sync libwebrtc_linux_x64" of the scripts brings the source of WebRTC. Change third_party/ffmpeg there.
 
-  2. Build it with build/libwebrtc_linux_build.sh or build/libwebrtc_win_build.cmd of the wrapper.
+  2. Build it with "python3 scripts/build.py build libwebrtc_linux_x64 --libwebrtc-dir <the wrapper>", or libwebrtc_win_x64 on Windows.
 
   3. On Linux, unpack the AppImage with --appimage-extract, replace squashfs-root/usr/bin/lib/libwebrtc.so and start squashfs-root/AppRun.
 
@@ -4405,7 +4403,7 @@ SOFTWARE.
 Mark Olesen FFT
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/modules/third_party/fft
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/modules/third_party/fft
 
 /*
  * Copyright(c)1995,97 Mark Olesen <olesen@me.QueensU.CA>
@@ -4436,7 +4434,7 @@ https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f0929
 G.711 of SpanDSP
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/modules/third_party/g711
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/modules/third_party/g711
 
 /*
  * SpanDSP - a series of DSP components for telephony
@@ -4456,7 +4454,7 @@ https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f0929
 G.722 of SpanDSP
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/modules/third_party/g722
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/modules/third_party/g722
 
 /*
  * SpanDSP - a series of DSP components for telephony
@@ -4482,7 +4480,7 @@ https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f0929
 Ooura FFT
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/common_audio/third_party/ooura
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/common_audio/third_party/ooura
 
 /*
  * http://www.kurims.kyoto-u.ac.jp/~ooura/fft.html
@@ -4496,7 +4494,7 @@ https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f0929
 spl_sqrt_floor
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/common_audio/third_party/spl_sqrt_floor
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/common_audio/third_party/spl_sqrt_floor
 
 /*
  * Written by Wilco Dijkstra, 1996. The following email exchange establishes the
@@ -4529,7 +4527,7 @@ https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f0929
 PortAudio
 
 Part of libwebrtc. Source:
-https://github.com/webrtc-sdk/webrtc/tree/67c45788424e3ec9df1ebc53e0269d9d5f09295b/modules/third_party/portaudio
+https://github.com/webrtc-sdk/webrtc/tree/45da21b2e48019b9b7c4ef158e73aad7cfb7793e/modules/third_party/portaudio
 
 /*
  * $Id: pa_memorybarrier.h 1240 2007-07-17 13:05:07Z bjornroche $

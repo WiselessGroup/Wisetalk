@@ -22,6 +22,9 @@ class _PeerConnection extends Fake implements rtc.RTCPeerConnection {
   final remote = <rtc.RTCSessionDescription>[];
 
   @override
+  Function(rtc.RTCIceCandidatePair pair)? onSelectedCandidatePairChanged;
+
+  @override
   Future<rtc.RTCSessionDescription> createOffer([
     Map<String, dynamic>? constraints,
   ]) async => rtc.RTCSessionDescription(sdp, 'offer');
@@ -81,6 +84,16 @@ void main() {
       isEmpty,
     ]);
     expect(socket.sent.last.hasLeave(), isTrue);
+  });
+
+  test('the change of the candidate pair is heard', () {
+    final inner = _PeerConnection('');
+    void heard(rtc.RTCIceCandidatePair pair) {}
+    final pc = StereoPeerConnection(inner, StereoAudio())
+      ..onSelectedCandidatePairChanged = heard;
+
+    expect(inner.onSelectedCandidatePairChanged, heard);
+    expect(pc.onSelectedCandidatePairChanged, heard);
   });
 
   test('publishes in stereo while the microphone is stereo', () async {

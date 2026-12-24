@@ -1,9 +1,8 @@
-// Keeps call keys out of Android's system log. The WebRTC build for Android
-// (150.7871.01) prints every call key it derives at INFO, and nothing in
-// its API turns that off (the same bug as on Linux, see
-// cmake/libwebrtc.cmake). Android 11 lets a process raise the lowest level
-// it logs at, for everything in it: release builds keep warnings and errors
-// only. Debug builds log as usual, `flutter run` reads them.
+// Keeps call keys out of Android's system log. WebRTC builds up to 150.7871.03
+// printed every call key they derived at INFO, and nothing in their API turned
+// that off. Newer ones don't; this stays as a guard. Android 11 lets a process
+// raise the lowest level it logs at, for everything in it: release builds keep
+// warnings and errors only. Debug builds log as usual, `flutter run` reads them.
 
 import 'dart:ffi';
 import 'dart:io';
