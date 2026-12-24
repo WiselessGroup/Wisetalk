@@ -265,11 +265,23 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: CHANGELOG.md
+          sparse-checkout: |
+            CHANGELOG.md
+            assets/licences
       - uses: actions/download-artifact@v8
         with:
           path: files
           merge-multiple: true
+      # The LGPL wants the source offered from the same place as the program.
+      - name: FFmpeg's source
+        run: |
+          set -o pipefail
+          repo=https://chromium.googlesource.com/chromium/third_party/ffmpeg
+          revision=$(grep -oP "^$repo\.git/\+/\K[0-9a-f]{40}$" assets/licences/libwebrtc.txt)
+          git init -q ffmpeg
+          git -C ffmpeg fetch -q --depth 1 "$repo" "$revision"
+          git -C ffmpeg archive --prefix="ffmpeg-$revision/" "$revision" \
+            | xz > "files/ffmpeg-$revision.tar.xz"
       - name: Publish
         run: |
           version=${GITHUB_REF_NAME#v}

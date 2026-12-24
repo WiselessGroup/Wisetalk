@@ -70,7 +70,8 @@ OpenH264 are inside is `rtc_use_h264` in the build scripts of
 [webrtc-build](https://github.com/webrtc-sdk/webrtc-build) (Android, macOS).
 FFmpeg is LGPL, so the file also has to say where its source is and how to put
 a changed copy in, and libwebrtc has to stay a library of its own that people
-can replace.
+can replace. The release job reads the revision from that address and puts the
+source next to the packages, as `ffmpeg-<revision>.tar.xz`.
 
 ## Measuring
 

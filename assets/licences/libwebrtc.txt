@@ -134,6 +134,8 @@ libwebrtc on Linux and Windows contains parts of FFmpeg, which decode H.264 vide
 
 The source of the exact version, with its configuration in chromium/config/Chrome:
 https://chromium.googlesource.com/chromium/third_party/ffmpeg.git/+/ad41607c61898cf7150e0fb20fe4bbabd44922a3
+A copy of it is with every release of Wisetalk, in the file whose name begins with "ffmpeg-":
+https://github.com/WiselessGroup/Wisetalk/releases
 
 You may change FFmpeg and use Wisetalk with your version. libwebrtc is a shared library that Wisetalk loads when it starts, so a build of yours can take its place:
 
