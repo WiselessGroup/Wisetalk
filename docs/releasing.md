@@ -24,9 +24,10 @@ and the `warm` jobs fill it again on the next push.
 
 The checks fail on a known vulnerability in a Rust crate, on a licence that is
 not in `rust/deny.toml`, and on an ignored finding whose date there has passed.
-Before a release, see whether the ignored ones can be fixed by now. The Dart
-packages are not covered: `flutter pub get` names the ones with a security
-advisory, but doesn't fail.
+Before a release, see whether the ignored ones can be fixed by now. The licences
+of the Dart packages are held to the same list by `scripts/dart-licences.py`,
+which has its own exceptions. Their vulnerabilities are not covered: `flutter
+pub get` names the packages with a security advisory, but doesn't fail.
 
 Before a release, `scripts/measure.sh [seconds] [pid]` prints the CPU, wakeups
 and memory of a running release build. Take the window idle, minimized, in a

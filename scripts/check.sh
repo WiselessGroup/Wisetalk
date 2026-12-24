@@ -1,6 +1,6 @@
 #!/bin/sh
-# What has to pass before a push: the Rust bridge, up-to-date bindings and
-# translations, formatting, the analyzer and the tests. Runs here; the
+# What has to pass before a push: the Rust bridge, the licences of the
+# Dart packages, up-to-date bindings and translations, formatting, the analyzer and the tests. Runs here; the
 # server builds nothing of the client.
 set -eu
 cd "$(dirname "$0")/.."
@@ -14,6 +14,7 @@ cd "$(dirname "$0")/.."
     cargo build --release --locked
 )
 flutter pub get --enforce-lockfile
+python3 scripts/dart-licences.py
 flutter_rust_bridge_codegen generate
 # Committed like the bindings, so a build needs neither step.
 flutter gen-l10n

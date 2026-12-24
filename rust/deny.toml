@@ -1,4 +1,5 @@
 # Licences a dependency may have. A new one is a decision of the maintainers.
+# scripts/dart-licences.py holds the Dart packages to the same `allow`.
 [licenses]
 allow = [
     "MIT",
