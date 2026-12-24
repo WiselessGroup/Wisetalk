@@ -139,16 +139,40 @@ final updatesProvider = Provider<Updates>((ref) {
   return updates;
 });
 
-/// Whether version [a] comes after [b], both `major.minor.patch`.
+/// Whether version [a] comes after [b] in semantic versioning's order. A
+/// prerelease never counts as newer than a finished version, whatever its
+/// number.
 @visibleForTesting
 bool isNewer(String a, String b) {
-  List<int> parts(String v) => [
-    for (final p in v.split('-').first.split('.')) int.tryParse(p) ?? 0,
-  ];
-  final (x, y) = (parts(a), parts(b));
-  for (var i = 0; i < 3; i++) {
-    final (p, q) = (i < x.length ? x[i] : 0, i < y.length ? y[i] : 0);
-    if (p != q) return p > q;
+  final (numbers, pre) = _split(a);
+  final (otherNumbers, otherPre) = _split(b);
+  if (pre.isNotEmpty && otherPre.isEmpty) return false;
+  final order = _compare(numbers, otherNumbers);
+  if (order != 0) return order > 0;
+  if (pre.isEmpty) return otherPre.isNotEmpty;
+  return _compare(pre, otherPre) > 0;
+}
+
+/// `1.0.0-rc.1` as its numbers and what follows the hyphen.
+(List<String>, List<String>) _split(String version) {
+  final [numbers, ...pre] = version.split('+').first.split('-');
+  return (
+    numbers.split('.'),
+    pre.isEmpty ? const [] : pre.join('-').split('.'),
+  );
+}
+
+int _compare(List<String> a, List<String> b) {
+  for (final (i, x) in a.indexed) {
+    if (i == b.length) return 1;
+    final y = b[i];
+    final order = switch ((int.tryParse(x), int.tryParse(y))) {
+      (final m?, final n?) => m.compareTo(n),
+      (_?, null) => -1,
+      (null, _?) => 1,
+      _ => x.compareTo(y),
+    };
+    if (order != 0) return order;
   }
-  return false;
+  return a.length.compareTo(b.length);
 }
