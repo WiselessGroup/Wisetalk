@@ -31,22 +31,38 @@ pub get` names the packages with a security advisory, but doesn't fail.
 
 ## Licences of what we ship
 
-Settings › About opens a page with the licences of everything in the app.
-Flutter collects those of the Dart packages itself and adds two files of ours,
-`assets/licences/crates.txt` and `assets/licences/libwebrtc.txt`. The build
-scripts unpack the same texts into `LICENCES.txt` in the AppImage
+Settings › About opens a page with the licences of what is in the app. Flutter
+collects the `LICENSE` of every Dart package itself and adds four files of ours
+from `assets/licences`:
+
+- `crates.txt`: the Rust crates;
+- `dart.txt`: the notices of the Dart packages that Flutter leaves out;
+- `libwebrtc.txt`: libwebrtc and the libraries inside it;
+- `native.txt`: Android's libraries, code inside plugins that has no licence
+  file of its own, Rust's standard library and the AppImage runtime.
+
+One gap is known: vpk adds Velopack's updater to the packages, and only
+Velopack's own licence is on the page, not those of the crates built into the
+updater.
+
+The build scripts unpack the same texts into `LICENCES.txt` in the AppImage
 (`usr/share/licenses/wisetalk`), next to `wisetalk.exe` and in the `.dmg`. An
 `.apk` has only the page.
 
-After a change of `rust/Cargo.lock`, write the first file anew; the checks fail
-until it matches:
+After a change of `rust/Cargo.lock` or `pubspec.lock`, write the first two files
+anew; the checks fail until they match:
 
 ```bash
 (cd rust && cargo fetch --locked) && python3 scripts/crate-licences.py
+flutter pub get && python3 scripts/dart-licences.py
 ```
 
-The second is written by hand, and the checks fail when the app moves to a
-libwebrtc it doesn't name. Then go through it: the versions and addresses come
+`native.txt` is written by hand, and no check covers it. Go through it after an
+update of Rust, of `vpk` or of a plugin with Android code: the libraries that
+stay in the `.apk` are in `build/app/outputs/mapping/release/mapping.txt`.
+
+`libwebrtc.txt` is written by hand too, and the checks fail when the app moves
+to a libwebrtc it doesn't name. Then go through it: the versions and addresses come
 from `DEPS` of the [webrtc](https://github.com/webrtc-sdk/webrtc) commit the
 library was built from, and the texts from the sources there. Whether FFmpeg and
 OpenH264 are inside is `rtc_use_h264` in the build scripts of

@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Fails on a Dart package whose licence rust/deny.toml does not allow.
+"""Fails on a Dart package whose licence rust/deny.toml does not allow, and
+writes assets/licences/dart.txt for the app's Licences page: the notices in
+the packages that Flutter leaves out, as it takes only their LICENSE.
 
   scripts/dart-licences.py
 
 Run it after `flutter pub get`: it reads the packages of pubspec.lock where
 that put them. Pub has no field for a licence, so the text tells which it is.
+scripts/check.sh fails while dart.txt is out of date.
+
+assets/licences/libwebrtc.txt is written by hand, so this only fails when it
+speaks of another version than the one the app ships.
 """
 
 import json
@@ -14,6 +20,13 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent
+TEXTS = ROOT / "assets/licences"
+
+# What Flutter puts between licences (see LicenseCollector in flutter_tools).
+SEPARATOR = "\n" + "-" * 80 + "\n"
+
+# Pointy Castle's .html repeats its LICENSE.
+NOTICE = re.compile(r"notice[^/]*|(third_party|licenses)/(.*/)?[^/]*(licen[cs]e|notice|copying)[^/]*(?<!\.html)", re.I)
 
 # Packages outside the list: the licences found there, and why they are fine.
 # None stands for any.
@@ -50,6 +63,31 @@ def licences(text):
     return found or {"unknown"}
 
 
+def notices(name, package):
+    for path in sorted(package.rglob("*")):
+        if NOTICE.fullmatch(path.relative_to(package).as_posix()) and path.is_file():
+            text = "\n".join(line.rstrip() for line in path.read_text(errors="replace").splitlines()).strip("\n")
+            if SEPARATOR in f"\n{text}\n":
+                sys.exit(f"{path}: has the line that divides licences")
+            yield f"{name}\n\n{text}"
+
+
+def check_libwebrtc(flutter_webrtc):
+    # Linux and Windows, Android, macOS.
+    shipped = {
+        ROOT / "cmake/libwebrtc.cmake": r'set\(_version "(.+)"\)',
+        flutter_webrtc / "android/build.gradle": r"io\.github\.webrtc-sdk:android:([\d.]+)",
+        flutter_webrtc / "macos/flutter_webrtc/Package.swift": r"/([\d.]+)/WebRTC\.xcframework\.zip",
+    }
+    text = (TEXTS / "libwebrtc.txt").read_text()
+    for file, pattern in shipped.items():
+        version = re.search(pattern, file.read_text())
+        if not version:
+            sys.exit(f"{file} looks different from what this script reads")
+        if not re.search(re.escape(version[1]) + r"(?!\.?\d)", text):
+            sys.exit(f"assets/licences/libwebrtc.txt says nothing of {version[1]}: see docs/releasing.md")
+
+
 def main():
     deny = (ROOT / "rust/deny.toml").read_text()
     allowed = set(re.findall(r'"(.+?)"', re.search(r"^allow = \[(.*?)^\]", deny, re.M | re.S)[1]))
@@ -65,6 +103,8 @@ def main():
         for package in json.loads(config.read_text())["packages"]
     }
 
+    check_libwebrtc(roots["flutter_webrtc"])
+
     problems = [f"{name}: has an exception but is not in pubspec.lock" for name in EXCEPTIONS if name not in packages]
     for name, source in packages.items():
         file = roots[name] / "LICENSE"
@@ -74,7 +114,7 @@ def main():
         found = {"no LICENSE file"}
         if file.exists():
             # One file may hold several, divided the way Flutter reads them.
-            parts = file.read_text(errors="replace").split("\n" + "-" * 80 + "\n")
+            parts = file.read_text(errors="replace").split(SEPARATOR)
             found = set().union(*map(licences, parts))
         expected, _ = EXCEPTIONS.get(name, (set(), ""))
         if expected is not None and not found <= allowed | expected:
@@ -84,6 +124,9 @@ def main():
             "Licences of Dart packages, allowed in rust/deny.toml or in EXCEPTIONS of "
             "scripts/dart-licences.py:\n  " + "\n  ".join(problems)
         )
+    hosted = sorted(name for name, source in packages.items() if source != "sdk")
+    texts = [text for name in hosted for text in notices(name, roots[name])]
+    (TEXTS / "dart.txt").write_text(SEPARATOR.join(texts) + "\n")
     print(f"The licences of {len(packages)} Dart packages are allowed.")
 
 

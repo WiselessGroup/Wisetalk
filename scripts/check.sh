@@ -1,6 +1,6 @@
 #!/bin/sh
 # What has to pass before a push: the Rust bridge, the licences of the Dart
-# packages, up-to-date texts of the crates' licences, bindings and
+# packages, up-to-date texts of the licences we ship, bindings and
 # translations, formatting, the analyzer and the tests. Runs here; the server
 # builds nothing of the client.
 set -eu

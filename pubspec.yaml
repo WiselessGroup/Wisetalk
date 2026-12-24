@@ -77,7 +77,10 @@ flutter:
     - assets/logo.png
     - assets/tray.png
   # Shown on the Licences page with those of the Dart packages: the Rust crates
-  # (scripts/crate-licences.py) and what is inside libwebrtc.
+  # (scripts/crate-licences.py), more notices of the Dart packages
+  # (scripts/dart-licences.py), what is inside libwebrtc, and the rest.
   licenses:
     - assets/licences/crates.txt
+    - assets/licences/dart.txt
     - assets/licences/libwebrtc.txt
+    - assets/licences/native.txt

@@ -6,9 +6,6 @@ rust/Cargo.lock, for the app's Licences page.
 
 Run it after the lock file changes; scripts/check.sh fails while the file is
 out of date. All crates are in it, those only used while building too.
-
-assets/licences/libwebrtc.txt is written by hand, so this only fails when it
-speaks of another version than the one the app ships.
 """
 
 import os
@@ -88,17 +85,6 @@ def texts(name, version, source, crates):
         yield file.read_text(errors="replace")
 
 
-def check_libwebrtc():
-    shipped = [
-        re.search(r'set\(_version "(.+)"\)', (ROOT / "cmake/libwebrtc.cmake").read_text())[1],
-        re.search(r"io\.github\.webrtc-sdk:android:([\d.]+)", (ROOT / "android/app/build.gradle.kts").read_text())[1],
-    ]
-    text = (TEXTS / "libwebrtc.txt").read_text()
-    for version in shipped:
-        if not re.search(re.escape(version) + r"(?!\.?\d)", text):
-            sys.exit(f"assets/licences/libwebrtc.txt says nothing of {version}: see docs/releasing.md")
-
-
 def main():
     lock = (ROOT / "rust/Cargo.lock").read_text()
     crates = re.findall(r'^name = "(.+)"\nversion = "(.+)"\nsource = "(.+)"$', lock, re.M)
@@ -116,7 +102,6 @@ def main():
                 names.append(f"{name} {version}")
     sections = ("\n".join(names) + "\n\n" + text for text, names in entries.values())
     (TEXTS / "crates.txt").write_text(SEPARATOR.join(sections) + "\n")
-    check_libwebrtc()
 
 
 if __name__ == "__main__":
