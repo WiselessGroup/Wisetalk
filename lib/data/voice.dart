@@ -277,12 +277,14 @@ class Voice extends ChangeNotifier {
 
   /// Stepped away (ADR-0026): the microphone off and nobody heard. We
   /// unsubscribe from everyone's sound rather than turn it down, so none of
-  /// it is received or decoded.
+  /// it is received or decoded. Goes along to the next channel; Leave ends
+  /// it.
   bool away = false;
 
-  /// Whether the microphone was off before stepping away, to come back the
-  /// same way.
-  bool _mutedBeforeAway = false;
+  /// Whoever turned our microphone off, it stays off until we turn it on
+  /// ourselves, in every channel we go to. [muted] is also set where we may
+  /// only listen, without a working microphone and while away.
+  bool _keepMuted = false;
 
   /// `set_away` sent and not answered yet. Servers before 1.7.0 can't read
   /// it and answer with a protocol_mismatch error instead.
@@ -340,10 +342,6 @@ class Voice extends ChangeNotifier {
   /// stays off once we're there.
   bool _stayMuted = false;
 
-  /// Moved to another channel while away: step away again once in, with the
-  /// microphone as it was before.
-  bool? _mutedBeforeMove;
-
   /// How [channel] was asked for, to ask the same way again: with the
   /// microphone off, with an invitation's key.
   ({bool muted, String? invite}) _entry = (muted: false, invite: null);
@@ -380,8 +378,9 @@ class Voice extends ChangeNotifier {
     String? invite,
   }) {
     if (channel == id) return;
-    leave();
+    _hangUp();
     _entry = (muted: muted, invite: invite);
+    _keepMuted |= muted;
     _stayMuted = muted;
     _retries = 0;
     channel = id;
@@ -405,23 +404,28 @@ class Voice extends ChangeNotifier {
   }
 
   void leave() {
+    away = false;
+    _hangUp();
+  }
+
+  /// Out of the call, but not back from away.
+  void _hangUp() {
     if (channel == null) return;
     gateway.send('leave_voice');
     _reset();
   }
 
   /// A moderator took us to another channel: the server moved the seat
-  /// already and its grant follows, so nothing is asked and the microphone
-  /// stays as it was. The call service keeps running, see [_suspend].
+  /// already and its grant follows, so nothing is asked. The call service
+  /// keeps running, see [_suspend].
   void _follow(String to) {
-    final before = away ? _mutedBeforeAway : _mutedBeforeMove;
-    final stayMuted = before != null || muted || _stayMuted;
+    // Off for whatever reason: a microphone never comes on by somebody
+    // else's hand.
+    if (!away) _keepMuted |= muted || _stayMuted;
     error = null;
     _reset(keepService: true);
     _retries = 0;
-    _mutedBeforeMove = before;
-    _stayMuted = stayMuted;
-    _entry = (muted: stayMuted, invite: null);
+    _entry = (muted: false, invite: null);
     channel = to;
     state = VoiceState.joining;
     notifyListeners();
@@ -470,7 +474,7 @@ class Voice extends ChangeNotifier {
     }
     if (_retries >= _maxRetries) {
       error = _texts.voiceCannotConnect;
-      leave();
+      _hangUp();
       return;
     }
     _retries++;
@@ -528,10 +532,12 @@ class Voice extends ChangeNotifier {
     // and to hear the answer.
     if (away) return _comeBack(unmute: true);
     if (!muted) {
+      _keepMuted = true;
       await _microphoneOff();
     } else if (serverMuted) {
       error = _texts.voiceMutedByModerator;
     } else {
+      _keepMuted = false;
       muted = false;
       await _publishMicrophone();
     }
@@ -542,7 +548,7 @@ class Voice extends ChangeNotifier {
   /// off while away keeps it off on coming back.
   Future<void> setMicrophone({required bool on}) async {
     if (away && !on) {
-      _mutedBeforeAway = true;
+      _keepMuted = true;
       return;
     }
     if (on == muted) await toggleMute();
@@ -600,7 +606,6 @@ class Voice extends ChangeNotifier {
     if (_room == null || state != VoiceState.connected) return;
     if (away) return _comeBack();
     away = true;
-    _mutedBeforeAway = muted;
     _tellAway();
     _hearOthers(false);
     if (!muted) await _microphoneOff();
@@ -613,7 +618,8 @@ class Voice extends ChangeNotifier {
     away = false;
     _tellAway();
     _hearOthers(true);
-    if ((unmute || !_mutedBeforeAway) && muted && !serverMuted) {
+    if (unmute) _keepMuted = serverMuted;
+    if (!_keepMuted && muted && !serverMuted && canSpeak) {
       muted = false;
       await _publishMicrophone();
     } else if (unmute && serverMuted) {
@@ -1130,7 +1136,6 @@ class Voice extends ChangeNotifier {
     _returning = false;
     _asked = false;
     _stayMuted = false;
-    _mutedBeforeMove = null;
     _connectedAt = null;
     _retry?.cancel();
     _retry = null;
@@ -1155,7 +1160,6 @@ class Voice extends ChangeNotifier {
     micOff = {};
     muted = false;
     serverMuted = false;
-    away = false;
     _awayAsked = false;
     hands = false;
     camera = false;
@@ -1350,7 +1354,7 @@ class Voice extends ChangeNotifier {
         // Missing from servers up to 1.12.
         final by = updated['by'] as String?;
         if (serverMuted) {
-          muted = true;
+          muted = _keepMuted = true;
           // The server takes the microphone down itself.
           unawaited(_mixedSoundFollows());
           error = by == null
@@ -1549,7 +1553,7 @@ class Voice extends ChangeNotifier {
                 lk.DisconnectReason.duplicateIdentity ||
                 lk.DisconnectReason.participantRemoved ||
                 lk.DisconnectReason.roomDeleted:
-              leave();
+              _hangUp();
             // The network, or LiveKit restarting: worth coming back.
             default:
               _roomLost();
@@ -1580,7 +1584,7 @@ class Voice extends ChangeNotifier {
         return;
       }
       error = _texts.voiceCannotConnect;
-      leave();
+      _hangUp();
     }
   }
 
@@ -1594,25 +1598,31 @@ class Voice extends ChangeNotifier {
     await _room?.e2eeManager?.setKeyIndex(key.epoch % _keyringSize);
   }
 
+  /// The end of [_connect], for tests that have no server to connect to.
+  @visibleForTesting
+  Future<void> arrive(lk.Room room) {
+    _room = room;
+    return _publishMicrophone();
+  }
+
   Future<void> _publishMicrophone() async {
     final room = _room;
     if (room == null || channel == null) return;
     state = VoiceState.connected;
     _returning = false;
-    final listener = !canSpeak;
-    if (listener && !_stayMuted) error = _texts.voiceListenOnly;
-    if (serverMuted || _stayMuted || listener) {
-      _stayMuted = false;
+    if (!canSpeak && !_stayMuted) error = _texts.voiceListenOnly;
+    _keepMuted |= serverMuted;
+    final off = _keepMuted || _stayMuted || away || !canSpeak;
+    _stayMuted = false;
+    if (off) {
       muted = true;
       unawaited(_syncService());
       await _mixedSoundFollows();
-      final before = _mutedBeforeMove;
-      if (before != null) {
-        _mutedBeforeMove = null;
-        await toggleAway();
-        _mutedBeforeAway = before;
+      if (away) {
+        _tellAway();
+        _hearOthers(false);
       }
-      notifyListeners();
+      _refreshMicStates();
       return;
     }
     final local = room.localParticipant;

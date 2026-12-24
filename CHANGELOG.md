@@ -73,6 +73,10 @@ GitHub.
   chat is read.
 - Linux: calls work without NetworkManager, with systemd-networkd for
   example. Before, joining ended in "Cannot connect to voice".
+- A microphone you turned off stays off when you go to another channel, until
+  you turn it on yourself, and Away goes along to the next channel too.
+  Before, the microphone came back on in the new channel. After a restart of
+  the app it starts on, as before.
 - Several people can use the same server from one computer or phone, each
   with their own account. Before, whoever signed in second stayed at
   "Connecting…" for good.
