@@ -2,6 +2,7 @@
 // it belongs to. Signed out (`null`) until someone signs in there.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
 import 'api.dart';
 import 'servers.dart';
@@ -38,9 +39,13 @@ class SessionNotifier extends AsyncNotifier<Session?> {
   @override
   Future<Session?> build() async {
     // Only switching servers starts over, not renaming one.
-    final origin = await ref.watch(
-      serversProvider.selectAsync((s) => s.current),
-    );
+    final Uri? origin;
+    try {
+      origin = await ref.watch(serversProvider.selectAsync((s) => s.current));
+    } on ProviderException catch (error) {
+      // selectAsync wraps what failed; the screens look for the error itself.
+      Error.throwWithStackTrace(error.exception, error.stackTrace);
+    }
     if (origin == null) return null;
     final server = (await ref.read(serversProvider.future)).currentServer;
     final token = await ref.read(secretsProvider).read(tokenKey(origin));

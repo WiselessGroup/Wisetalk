@@ -1,11 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/data/api.dart';
+import 'package:wisetalk/data/connection.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
 import 'package:wisetalk/data/session.dart';
 import 'package:wisetalk/main.dart';
 import 'package:wisetalk/src/rust/frb_generated.dart';
+import 'package:wisetalk/ui/sign_in_screen.dart';
 
 void main() {
   setUpAll(() async => RustLib.init());
@@ -100,5 +103,82 @@ void main() {
     await tester.tap(find.text('Try Again'));
     await tester.pumpAndSettle();
     expect(find.text('Which server is your community on?'), findsOneWidget);
+  });
+
+  testWidgets('a key store still locked at the second try is said again', (
+    tester,
+  ) async {
+    final secrets = MemorySecrets();
+    final container = ProviderContainer(
+      retry: retryUnlessLocked,
+      overrides: [secretsProvider.overrideWithValue(secrets)],
+    );
+    await container
+        .read(serversProvider.notifier)
+        .add(SavedServer(origin: Uri.parse('https://a.example'), name: 'A'));
+    // The servers are read by now, the session is not.
+    secrets.available = false;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const WisetalkApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('password storage'), findsOneWidget);
+
+    await tester.tap(find.text('Try Again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('password storage'), findsOneWidget);
+    expect(find.byType(SignInScreen), findsNothing);
+
+    secrets.available = true;
+    await tester.tap(find.text('Try Again'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+  });
+
+  test('a store locked while signed in reaches the screens as such', () async {
+    final secrets = MemorySecrets();
+    final container = ProviderContainer(
+      retry: retryUnlessLocked,
+      overrides: [secretsProvider.overrideWithValue(secrets)],
+    );
+    addTearDown(container.dispose);
+    final server = SavedServer(
+      origin: Uri.parse('https://a.example'),
+      name: 'A',
+    );
+    await container.read(serversProvider.notifier).add(server);
+    await container.read(sessionProvider.future);
+    final session = container.read(sessionProvider.notifier);
+    await session.start(
+      server,
+      const SignedIn(
+        token: 'token-a',
+        me: Me(displayName: 'owl', id: 'owl'),
+      ),
+    );
+    secrets.available = false;
+    container.listen(connectionProvider, (_, _) {});
+    await expectLater(
+      container.read(connectionProvider.future),
+      throwsA(isA<SecretsUnavailable>()),
+    );
+
+    // What Try Again does.
+    container.invalidate(serversProvider);
+    container.invalidate(sessionProvider);
+    container.invalidate(connectionProvider);
+    await expectLater(
+      container.read(connectionProvider.future),
+      throwsA(isA<SecretsUnavailable>()),
+    );
+    expect(container.read(serversProvider).hasValue, isTrue);
+    expect(container.read(sessionProvider).error, isA<SecretsUnavailable>());
+    expect(container.read(connectionProvider).error, isA<SecretsUnavailable>());
   });
 }
