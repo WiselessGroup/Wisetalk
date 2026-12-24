@@ -140,7 +140,9 @@ class KeyWatch {
   /// Looks at people who are in my call, or just joined it. Returns whether
   /// [changed] changed.
   Future<bool> review(Iterable<Participant> participants, String? me) async {
-    final (keys, now, forgot) = await _record();
+    final record = await _record();
+    if (record == null) return false;
+    final (keys, now, forgot) = record;
     final review = reviewKeys(_Bridge(keys), participants, me, now);
     if (forgot || review.save) await _store(keys);
     for (final p in review.newDevices) {
@@ -154,7 +156,9 @@ class KeyWatch {
   /// Warns about devices added to my account; see [reviewMine].
   Future<void> watchMine(Iterable<DeviceKey> devices, String? account) async {
     if (account == null) return;
-    final (keys, now, forgot) = await _record();
+    final record = await _record();
+    if (record == null) return;
+    final (keys, now, forgot) = record;
     final review = reviewMine(_Bridge(keys), devices, account, now);
     if (forgot || review.save) await _store(keys);
     final texts = appTexts;
@@ -162,9 +166,17 @@ class KeyWatch {
     if (review.changed > 0) _notices.add(texts.trustMineChanged);
   }
 
-  /// The record, with devices not seen for a while forgotten.
-  Future<(KnownKeys, int, bool)> _record() async {
-    final keys = await (_keys ??= _load());
+  /// The record, with devices not seen for a while forgotten; `null` while
+  /// it can't be read.
+  Future<(KnownKeys, int, bool)?> _record() async {
+    final KnownKeys keys;
+    try {
+      keys = await (_keys ??= _load());
+    } on SecretsUnavailable catch (e) {
+      debugPrint('cannot read known device keys: $e');
+      _keys = null;
+      return null;
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     return (keys, now, keys.forgetUnseen(now: now, guestsOpen: _guestsOpen));
   }

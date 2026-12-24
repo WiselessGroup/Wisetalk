@@ -1500,5 +1500,9 @@
   "problemGone": "That’s gone.",
   "problemInternal": "Something went wrong on the server.",
   "problemTooLarge": "That’s too big to send.",
-  "problemUnavailable": "The server isn’t answering. Try again in a minute."
+  "problemUnavailable": "The server isn’t answering. Try again in a minute.",
+  "secretsUnavailable": "Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.",
+  "@secretsUnavailable": {
+    "description": "Instead of the app, or in a message, when the system's key store (GNOME Keyring, Keychain, Keystore) doesn't answer."
+  }
 }

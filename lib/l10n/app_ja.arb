@@ -537,5 +537,6 @@
   "problemGone": "それはもうありません。",
   "problemInternal": "サーバーで問題が発生しました。",
   "problemTooLarge": "大きすぎて送信できません。",
-  "problemUnavailable": "サーバーが応答していません。1 分後にもう一度お試しください。"
+  "problemUnavailable": "サーバーが応答していません。1 分後にもう一度お試しください。",
+  "secretsUnavailable": "Wisetalk がシステムのパスワード保管場所を開けません。サーバーと鍵はそこに保存されています。ロックを解除するかデバイスを再起動してから、もう一度お試しください。"
 }

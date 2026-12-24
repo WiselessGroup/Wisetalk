@@ -1924,6 +1924,10 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get problemUnavailable =>
       'The server isn’t answering. Try again in a minute.';
+
+  @override
+  String get secretsUnavailable =>
+      'Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -3732,4 +3736,8 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get problemUnavailable => '伺服器沒有回應，請一分鐘後再試。';
+
+  @override
+  String get secretsUnavailable =>
+      'Wisetalk 無法開啟系統的密碼儲存區，你的伺服器和金鑰都存放在那裡。請解鎖它或重新啟動裝置，然後再試一次。';
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/connection.dart';
+import 'package:wisetalk/data/device.dart';
 import 'package:wisetalk/data/gateway.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/servers.dart';
@@ -121,6 +122,21 @@ void main() {
       expect(await visit('vera'), vera);
     },
   );
+
+  test('a key store that does not answer keeps its devices', () async {
+    final max = await visit('max');
+    secrets.available = false;
+    await expectLater(
+      localDevice(secrets, server.origin, account: 'max'),
+      throwsA(isA<SecretsUnavailable>()),
+    );
+    await expectLater(
+      newDevice(secrets, server.origin, 'vera'),
+      throwsA(isA<SecretsUnavailable>()),
+    );
+    secrets.available = true;
+    expect(await visit('max'), max);
+  });
 
   test('the one device of an older app stays with its account', () async {
     const old = 'a0000000-0000-4000-8000-000000000000';

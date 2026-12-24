@@ -537,5 +537,6 @@
   "problemGone": "那已經不存在了。",
   "problemInternal": "伺服器發生錯誤。",
   "problemTooLarge": "內容太大，無法傳送。",
-  "problemUnavailable": "伺服器沒有回應，請一分鐘後再試。"
+  "problemUnavailable": "伺服器沒有回應，請一分鐘後再試。",
+  "secretsUnavailable": "Wisetalk 無法開啟系統的密碼儲存區，你的伺服器和金鑰都存放在那裡。請解鎖它或重新啟動裝置，然後再試一次。"
 }

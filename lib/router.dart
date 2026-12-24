@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'data/secrets.dart';
 import 'data/servers.dart';
 import 'data/session.dart';
 import 'theme.dart';
+import 'ui/secrets_unavailable_screen.dart';
 import 'ui/workspace_screen.dart';
 import 'ui/servers_screen.dart';
 import 'ui/sign_in_screen.dart';
@@ -26,6 +28,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final session = ref.read(sessionProvider);
       final here = state.matchedLocation;
       if (!servers.hasValue ||
+          session.error is SecretsUnavailable ||
           (session.isLoading && !session.hasValue && !session.hasError)) {
         return here == '/' ? null : '/';
       }
@@ -60,10 +63,16 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 /// While the saved servers and the session load: the background only, so
-/// a fast start doesn't flash anything.
-class _Launch extends StatelessWidget {
+/// a fast start doesn't flash anything. Or why they can't be read.
+class _Launch extends ConsumerWidget {
   const _Launch();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(color: context.palette.bg);
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(serversProvider).error is SecretsUnavailable ||
+        ref.watch(sessionProvider).error is SecretsUnavailable) {
+      return const SecretsUnavailableScreen();
+    }
+    return ColoredBox(color: context.palette.bg);
+  }
 }

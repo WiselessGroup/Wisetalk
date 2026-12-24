@@ -36,4 +36,23 @@ void main() {
     await older.load();
     expect(older.keepRunning, isTrue);
   });
+
+  test('settings that could not be read are not written over', () async {
+    const saved = '{"keep_running": false}';
+    final secrets = MemorySecrets()
+      ..values['preferences'] = saved
+      ..available = false;
+    final preferences = Preferences(secrets);
+    await preferences.load();
+    expect(preferences.unread, isTrue);
+
+    secrets.available = true;
+    preferences.changed();
+    await pumpEventQueue();
+    expect(secrets.values['preferences'], saved);
+
+    await preferences.load();
+    expect(preferences.unread, isFalse);
+    expect(preferences.keepRunning, isFalse);
+  });
 }

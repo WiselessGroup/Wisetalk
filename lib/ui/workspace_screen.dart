@@ -17,6 +17,7 @@ import '../data/links.dart';
 import '../data/notifications.dart';
 import '../data/preferences.dart';
 import '../data/protocol.dart';
+import '../data/secrets.dart';
 import '../data/servers.dart';
 import '../data/session.dart';
 import '../data/stay_connected.dart';
@@ -30,6 +31,7 @@ import 'call_stage.dart';
 import 'chat_panel.dart';
 import 'connection_status.dart';
 import 'manage.dart';
+import 'secrets_unavailable_screen.dart';
 import 'settings_dialog.dart';
 import 'settings_sheet.dart';
 import 'common.dart';
@@ -42,6 +44,9 @@ class WorkspaceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final state = ref.watch(connectionProvider);
+    if (state.error is SecretsUnavailable) {
+      return const SecretsUnavailableScreen();
+    }
     // While a new connection starts, or when it failed, the previous value
     // is the old one, already closed: never show that.
     final connection = state.isLoading || state.hasError ? null : state.value;
@@ -354,7 +359,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     final known = ref.read(serversProvider).value?.list ?? const [];
     if (!known.any((s) => s.origin == server)) return;
     ref.read(notificationsProvider).wait(target);
-    unawaited(ref.read(serversProvider.notifier).select(server));
+    final servers = ref.read(serversProvider.notifier);
+    unawaited(reachedStore(context, servers.select(server)));
   }
 
   void _toast(String text) => toastOver(context, text);
@@ -919,8 +925,11 @@ class _Sidebar extends ConsumerWidget {
                       PopupMenuItem(
                         onTap: () async {
                           voice.leave();
-                          await ref.read(serversProvider.notifier).leave();
-                          if (context.mounted) context.go('/servers');
+                          final servers = ref.read(serversProvider.notifier);
+                          if (await reachedStore(context, servers.leave()) &&
+                              context.mounted) {
+                            context.go('/servers');
+                          }
                         },
                         child: Text(texts.workspaceChangeServer),
                       ),

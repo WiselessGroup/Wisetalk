@@ -17,7 +17,8 @@ class LocalDevice {
   final Device keys;
 }
 
-/// The device of [account] on a server; `null` is a guest.
+/// The device of [account] on a server; `null` is a guest. Throws
+/// [SecretsUnavailable] rather than make one that won't be the same next time.
 Future<LocalDevice> localDevice(
   Secrets secrets,
   Uri origin, {
@@ -35,14 +36,10 @@ Future<LocalDevice> localDevice(
       Device.fromSecret(secret: base64Decode(own['secret'] as String)),
     );
   } catch (_) {
-    // None yet, or unreadable: make a new one, chat keys are asked for again.
+    // None yet, or damaged: make a new one, chat keys are asked for again.
   }
   final device = LocalDevice(randomUuid(), Device.generate());
-  try {
-    await _keep(secrets, origin, account, device);
-  } catch (_) {
-    // Kept for this run only; the next start makes another.
-  }
+  await _keep(secrets, origin, account, device);
   return device;
 }
 
@@ -79,9 +76,9 @@ Map<String, dynamic> _accounts(Map<String, dynamic> kept) =>
     kept['accounts'] as Map<String, dynamic>? ?? const {};
 
 Future<Map<String, dynamic>> _kept(Secrets secrets, Uri origin) async {
+  final stored = await secrets.read(deviceKey(origin)) ?? '{}';
   try {
-    return jsonDecode(await secrets.read(deviceKey(origin)) ?? '{}')
-        as Map<String, dynamic>;
+    return jsonDecode(stored) as Map<String, dynamic>;
   } catch (_) {
     return {};
   }

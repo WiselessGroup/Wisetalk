@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../data/address.dart';
 import '../data/api.dart';
 import '../data/links.dart';
+import '../data/secrets.dart';
 import '../data/servers.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/text.dart';
@@ -65,7 +66,8 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
   }
 
   Future<void> _open(SavedServer server) async {
-    await ref.read(serversProvider.notifier).select(server.origin);
+    final servers = ref.read(serversProvider.notifier);
+    if (!await reachedStore(context, servers.select(server.origin))) return;
     if (mounted) context.go('/');
   }
 
@@ -77,8 +79,9 @@ class _ServersScreenState extends ConsumerState<ServersScreen> {
       message: texts.serversRemoveMessage,
       action: texts.serversRemove,
     );
-    if (sure) {
-      await ref.read(serversProvider.notifier).remove(server.origin);
+    if (sure && mounted) {
+      final servers = ref.read(serversProvider.notifier);
+      await reachedStore(context, servers.remove(server.origin));
     }
   }
 
@@ -195,6 +198,8 @@ Future<String?> _addServer(
     return null;
   } on ApiException catch (e) {
     return e.message;
+  } on SecretsUnavailable {
+    return texts.secretsUnavailable;
   }
 }
 

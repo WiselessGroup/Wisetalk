@@ -1845,4 +1845,8 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get problemUnavailable => 'サーバーが応答していません。1 分後にもう一度お試しください。';
+
+  @override
+  String get secretsUnavailable =>
+      'Wisetalk がシステムのパスワード保管場所を開けません。サーバーと鍵はそこに保存されています。ロックを解除するかデバイスを再起動してから、もう一度お試しください。';
 }

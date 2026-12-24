@@ -11,6 +11,13 @@ import 'secrets.dart';
 
 final secretsProvider = Provider<Secrets>((ref) => SystemSecrets());
 
+/// Riverpod's own retry, except that asking a locked store again may bring
+/// its password prompt up each time: that waits for the person.
+Duration? retryUnlessLocked(int count, Object error) {
+  if (error is SecretsUnavailable) return null;
+  return ProviderContainer.defaultRetry(count, error);
+}
+
 String tokenKey(Uri origin) => 'token:$origin';
 String deviceKey(Uri origin) => 'device:$origin';
 
@@ -90,7 +97,6 @@ class ServersNotifier extends AsyncNotifier<Servers> {
   }
 
   Future<void> _save(Servers servers) async {
-    state = AsyncData(servers);
     await _secrets.write(
       serversKey,
       jsonEncode(servers.list.map((s) => s.toJson()).toList()),
@@ -100,6 +106,7 @@ class ServersNotifier extends AsyncNotifier<Servers> {
     } else {
       await _secrets.write(currentServerKey, servers.current.toString());
     }
+    state = AsyncData(servers);
   }
 
   Future<Servers> get _now async => state.value ?? await future;

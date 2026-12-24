@@ -537,5 +537,6 @@
   "problemGone": "Eso ya no existe.",
   "problemInternal": "Algo salió mal en el servidor.",
   "problemTooLarge": "Es demasiado grande para enviarlo.",
-  "problemUnavailable": "El servidor no responde. Inténtalo de nuevo en un minuto."
+  "problemUnavailable": "El servidor no responde. Inténtalo de nuevo en un minuto.",
+  "secretsUnavailable": "Wisetalk no puede abrir el almacén de contraseñas de tu sistema, donde guarda tus servidores y claves. Desbloquéalo o reinicia el dispositivo y vuelve a intentarlo."
 }

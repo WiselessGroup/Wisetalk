@@ -1946,4 +1946,8 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get problemUnavailable =>
       'O servidor não está respondendo. Tente de novo em um minuto.';
+
+  @override
+  String get secretsUnavailable =>
+      'O Wisetalk não consegue abrir o armazenamento de senhas do seu sistema, onde ficam seus servidores e chaves. Desbloqueie-o ou reinicie o dispositivo e tente de novo.';
 }

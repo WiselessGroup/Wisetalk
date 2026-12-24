@@ -7,6 +7,9 @@ GitHub.
 
 - Android, and copies that do not update themselves: whoever tries a
   prerelease is offered the finished version once it is out.
+- When the system's password storage is locked or not running, Wisetalk says
+  so and lets you try again. It used to take it for an empty one and make new
+  device keys over the old, which others saw as a changed key.
 
 ## 1.0.0
 

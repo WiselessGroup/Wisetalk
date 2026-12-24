@@ -17,6 +17,7 @@ import 'data/links.dart';
 import 'data/notifications.dart';
 import 'data/preferences.dart';
 import 'data/secrets.dart';
+import 'data/servers.dart';
 import 'data/stay_connected.dart';
 import 'data/summons.dart';
 import 'data/tray.dart';
@@ -44,7 +45,7 @@ Future<void> main(List<String> args) async {
   unawaited(registerDesktopEntry());
   // What the 0.5 app left on its servers for UnifiedPush (WLK-48).
   if (Platform.isAndroid) unawaited(forgetOldPushEndpoints(SystemSecrets()));
-  runApp(const ProviderScope(child: WisetalkApp()));
+  runApp(const ProviderScope(retry: retryUnlessLocked, child: WisetalkApp()));
 }
 
 class WisetalkApp extends ConsumerWidget {

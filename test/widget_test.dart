@@ -79,4 +79,26 @@ void main() {
     expect(find.text('Which server is your community on?'), findsOneWidget);
     expect(find.text('talk.wiseless.net'), findsNothing);
   });
+
+  testWidgets('a locked key store is said, and asked again on demand', (
+    tester,
+  ) async {
+    final secrets = MemorySecrets()..available = false;
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: retryUnlessLocked,
+        overrides: [secretsProvider.overrideWithValue(secrets)],
+        child: const WisetalkApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('password storage'), findsOneWidget);
+    expect(find.text('Which server is your community on?'), findsNothing);
+    expect(secrets.values, isEmpty);
+
+    secrets.available = true;
+    await tester.tap(find.text('Try Again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Which server is your community on?'), findsOneWidget);
+  });
 }

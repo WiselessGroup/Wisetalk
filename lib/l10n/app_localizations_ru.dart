@@ -1943,4 +1943,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get problemUnavailable =>
       'Сервер не отвечает. Попробуйте через минуту.';
+
+  @override
+  String get secretsUnavailable =>
+      'Wisetalk не может открыть системное хранилище паролей, где лежат ваши серверы и ключи. Разблокируйте его или перезагрузите устройство и попробуйте ещё раз.';
 }

@@ -108,6 +108,10 @@ class Preferences extends ChangeNotifier {
   double volumeOf(Participant p) =>
       silenced.contains(personKey(p)) ? 0 : volumes[personKey(p)] ?? 1;
 
+  /// The store didn't answer: what it holds must not be written over.
+  bool get unread => _unread;
+  bool _unread = false;
+
   /// Done once [load] read what was saved, or found nothing.
   Future<void> get loaded => _loaded.future;
   final _loaded = Completer<void>();
@@ -115,9 +119,13 @@ class Preferences extends ChangeNotifier {
   Future<void> load() async {
     try {
       await _read();
-    } finally {
-      if (!_loaded.isCompleted) _loaded.complete();
+    } on SecretsUnavailable catch (e) {
+      debugPrint('cannot read preferences: $e');
+      _unread = true;
+      return;
     }
+    _unread = false;
+    if (!_loaded.isCompleted) _loaded.complete();
   }
 
   Future<void> _read() async {
@@ -180,6 +188,7 @@ class Preferences extends ChangeNotifier {
   /// Saves and tells everyone listening (the call applies the change).
   void changed() {
     notifyListeners();
+    if (_unread) return;
     unawaited(
       _secrets.write(
         _key,
@@ -220,6 +229,10 @@ final preferencesProvider = Provider<Preferences>((ref) {
     () => unawaited(reports.crashReports.setEnabled(preferences.crashReports)),
   );
   unawaited(preferences.load());
+  // The servers came through, so the store answers again.
+  ref.listen(serversProvider, (_, next) {
+    if (next.hasValue && preferences.unread) unawaited(preferences.load());
+  });
   ref.onDispose(preferences.dispose);
   return preferences;
 });

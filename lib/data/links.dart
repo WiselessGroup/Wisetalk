@@ -15,6 +15,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../l10n/app_localizations.dart';
 import '../src/rust/api/text.dart';
 import 'address.dart';
 import 'api.dart';
@@ -23,6 +24,7 @@ import 'connection.dart';
 import '../router.dart';
 import '../ui/common.dart';
 import '../ui/workspace_screen.dart';
+import 'secrets.dart';
 import 'servers.dart';
 
 /// An address a link brought that the server list should show, with why it
@@ -90,8 +92,16 @@ ServerLink? parseLink(Uri link) {
 
 /// Follows one link; what [linksProvider] does with each that comes in.
 final openLinkProvider = Provider<Future<void> Function(Uri)>(
-  (ref) =>
-      (link) => _open(ref, link),
+  (ref) => (link) async {
+    try {
+      await _open(ref, link);
+    } on SecretsUnavailable {
+      final context = _screen(ref);
+      if (context != null && context.mounted) {
+        toastOver(context, AppLocalizations.of(context).secretsUnavailable);
+      }
+    }
+  },
 );
 
 /// Listens for links for the life of the app.

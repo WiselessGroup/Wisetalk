@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../data/gateway.dart';
 import '../data/protocol.dart';
+import '../data/secrets.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
@@ -279,6 +280,19 @@ class PlaceIcon extends StatelessWidget {
       );
     }
     return fallback ?? const SizedBox.shrink();
+  }
+}
+
+/// Whether [change] reached the system's key store; says so if it didn't.
+Future<bool> reachedStore(BuildContext context, Future<void> change) async {
+  try {
+    await change;
+    return true;
+  } on SecretsUnavailable {
+    if (context.mounted) {
+      toastOver(context, AppLocalizations.of(context).secretsUnavailable);
+    }
+    return false;
   }
 }
 

@@ -537,5 +537,6 @@
   "problemGone": "Ça n’existe plus.",
   "problemInternal": "Un problème est survenu sur le serveur.",
   "problemTooLarge": "C’est trop volumineux pour être envoyé.",
-  "problemUnavailable": "Le serveur ne répond pas. Réessayez dans une minute."
+  "problemUnavailable": "Le serveur ne répond pas. Réessayez dans une minute.",
+  "secretsUnavailable": "Wisetalk ne peut pas ouvrir le stockage des mots de passe de votre système, où sont conservés vos serveurs et vos clés. Déverrouillez-le ou redémarrez votre appareil, puis réessayez."
 }

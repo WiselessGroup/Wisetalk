@@ -10,6 +10,7 @@ import '../data/address.dart';
 import '../data/api.dart';
 import '../data/browser_sign_in.dart';
 import '../data/links.dart';
+import '../data/secrets.dart';
 import '../data/servers.dart';
 import '../data/session.dart';
 import '../l10n/app_localizations.dart';
@@ -82,9 +83,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               : e.message,
         );
       }
+    } on SecretsUnavailable {
+      _notKept();
     } finally {
       if (mounted) setState(() => _browser = null);
     }
+  }
+
+  void _notKept() {
+    if (!mounted) return;
+    setState(() => _error = AppLocalizations.of(context).secretsUnavailable);
   }
 
   /// Asks the server again, so the buttons drop a provider turned off
@@ -135,6 +143,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       if (mounted) context.go('/');
     } on ApiException catch (e) {
       setState(() => _error = e.message);
+    } on SecretsUnavailable {
+      _notKept();
     } finally {
       if (mounted) setState(() => _guestBusy = false);
     }
@@ -143,7 +153,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _changeServer() async {
     _browser?.cancel();
     ref.read(pendingChannelProvider.notifier).set(null);
-    await ref.read(serversProvider.notifier).leave();
+    final servers = ref.read(serversProvider.notifier);
+    if (!await reachedStore(context, servers.leave())) return;
     if (mounted) context.go('/servers');
   }
 

@@ -3338,6 +3338,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server isn’t answering. Try again in a minute.'**
   String get problemUnavailable;
+
+  /// Instead of the app, or in a message, when the system's key store (GNOME Keyring, Keychain, Keystore) doesn't answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisetalk can’t open your system’s password storage, where it keeps your servers and keys. Unlock it or restart your device, then try again.'**
+  String get secretsUnavailable;
 }
 
 class _AppLocalizationsDelegate
