@@ -37,6 +37,33 @@ void main() {
     expect(secrets.values.containsKey(deviceKey(a)), isFalse);
   });
 
+  test('changes made at once do not undo each other', () async {
+    final secrets = MemorySecrets();
+    final container = ProviderContainer(
+      overrides: [secretsProvider.overrideWithValue(secrets)],
+    );
+    addTearDown(container.dispose);
+    final servers = container.read(serversProvider.notifier);
+    final a = Uri.parse('https://a.example');
+    final b = Uri.parse('https://b.example');
+    await servers.add(SavedServer(origin: b, name: 'B'));
+    await servers.add(SavedServer(origin: a, name: 'A'));
+
+    await Future.wait([servers.remove(a), servers.select(b)]);
+    final now = container.read(serversProvider).value!;
+    expect(now.list.map((s) => s.name), ['B']);
+    expect(now.current, b);
+    expect(secrets.values[serversKey], isNot(contains('a.example')));
+    expect(secrets.values[currentServerKey], '$b');
+
+    // One that fails does not hold up the next.
+    secrets.available = false;
+    await expectLater(servers.leave(), throwsA(isA<SecretsUnavailable>()));
+    secrets.available = true;
+    await servers.leave();
+    expect(container.read(serversProvider).value!.current, isNull);
+  });
+
   test('a session the server ended goes back to signing in', () async {
     final secrets = MemorySecrets();
     final container = ProviderContainer(

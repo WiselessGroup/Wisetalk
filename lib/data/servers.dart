@@ -3,6 +3,7 @@
 // there is no sidebar of servers. Each server has its own session token and
 // device keys, and removing a server forgets them.
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,55 +110,55 @@ class ServersNotifier extends AsyncNotifier<Servers> {
     state = AsyncData(servers);
   }
 
-  Future<Servers> get _now async => state.value ?? await future;
+  Future<void> _last = Future.value();
+
+  /// One change at a time: each starts from what the one before it left.
+  Future<void> _change(FutureOr<Servers> Function(Servers now) change) {
+    final done = _last.then(
+      (_) async => _save(await change(state.value ?? await future)),
+    );
+    _last = done.catchError((_) {});
+    return done;
+  }
 
   /// Adds a server, or updates one with the same address, and makes it current.
-  Future<void> add(SavedServer server) async {
-    final now = await _now;
-    final list = [
+  Future<void> add(SavedServer server) => _change(
+    (now) => Servers([
       for (final s in now.list)
         if (s.origin == server.origin)
           server.copyWith(user: server.user ?? s.user)
         else
           s,
       if (!now.list.any((s) => s.origin == server.origin)) server,
-    ];
-    await _save(Servers(list, server.origin));
-  }
+    ], server.origin),
+  );
 
-  Future<void> select(Uri origin) async {
-    final now = await _now;
-    await _save(Servers(now.list, origin));
-  }
+  /// Nothing changes when [origin] was removed in the meantime.
+  Future<void> select(Uri origin) => _change(
+    (now) => now.list.any((s) => s.origin == origin)
+        ? Servers(now.list, origin)
+        : now,
+  );
 
   /// Back to the list, keeping every session.
-  Future<void> leave() async {
-    final now = await _now;
-    await _save(Servers(now.list, null));
-  }
+  Future<void> leave() => _change((now) => Servers(now.list, null));
 
   /// Notes who signed in on a server.
-  Future<void> remember(Uri origin, String user) async {
-    final now = await _now;
-    await _save(
-      Servers([
-        for (final s in now.list)
-          s.origin == origin ? s.copyWith(user: user) : s,
-      ], now.current),
-    );
-  }
+  Future<void> remember(Uri origin, String user) => _change(
+    (now) => Servers([
+      for (final s in now.list)
+        s.origin == origin ? s.copyWith(user: user) : s,
+    ], now.current),
+  );
 
   /// Forgets a server with its session token, device keys and guest passport.
-  Future<void> remove(Uri origin) async {
-    final now = await _now;
+  Future<void> remove(Uri origin) => _change((now) async {
     await _secrets.delete(tokenKey(origin));
     await _secrets.delete(deviceKey(origin));
     await _secrets.delete(passportKey(origin));
-    await _save(
-      Servers([
-        for (final s in now.list)
-          if (s.origin != origin) s,
-      ], now.current == origin ? null : now.current),
-    );
-  }
+    return Servers([
+      for (final s in now.list)
+        if (s.origin != origin) s,
+    ], now.current == origin ? null : now.current);
+  });
 }
