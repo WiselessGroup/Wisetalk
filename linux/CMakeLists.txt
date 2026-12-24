@@ -110,6 +110,8 @@ if(TARGET PkgConfig::SCREEN_SOUND)
 endif()
 target_link_libraries(${BINARY_NAME} PRIVATE screen_share)
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/downloads.cmake")
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build

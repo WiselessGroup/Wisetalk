@@ -86,6 +86,18 @@ a changed copy in, and libwebrtc has to stay a library of its own that people
 can replace. The release job reads the revision from that address and puts the
 source next to the packages, as `ffmpeg-<revision>.tar.xz`.
 
+## Checksums of downloaded libraries
+
+`cmake/downloads.cmake` holds the SHA-256 of libwebrtc and `livekit_ffi` for
+Linux and Windows, and a build fails when they differ. After an update of either
+take the new ones from the releases named there. For libwebrtc it is the archive's,
+as in the `.shasum` next to it. For `livekit_ffi` check the archive against its
+`.sha256` and write down the hash of the library inside.
+
+On macOS Xcode checks libwebrtc against a checksum in flutter_webrtc. Not covered
+are libwebrtc on Android, which Gradle fetches, and `livekit_ffi` on both, which
+is changed while it is packed.
+
 ## Measuring
 
 Before a release, `scripts/measure.sh [seconds] [pid]` prints the CPU, wakeups
