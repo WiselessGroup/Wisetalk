@@ -40,7 +40,7 @@ BACKGROUND = "#EFF1F5"
 BACKGROUND_DARK = "#11111B"
 # The squircle's fill from top to bottom, and its hairline edge, per theme.
 # The dark one runs from Mocha's mantle to its crust: the owl's navy body is
-# lighter than both (about 1.4:1), so its silhouette holds, where Mocha's
+# lighter than both (about 2:1), so its silhouette holds, where Mocha's
 # base at the top would swallow the head.
 TILES = {
     "light": ("#FAFBFC", BACKGROUND, "#1B1E36", 0.08),
@@ -50,7 +50,7 @@ TILES = {
 OWL_ON_TILE = 0.66
 # The owl's bounds in docs/logo.svg's 1254 px box, headphones and tufts
 # included.
-OWL_BOUNDS = (189, 206, 1065, 1086)
+OWL_BOUNDS = (189, 192, 1065, 1086)
 DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
 # How much of the 108 dp layer the owl's longer side takes: inside the
 # 66 dp safe circle with a little room to spare.
