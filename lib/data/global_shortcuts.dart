@@ -30,20 +30,18 @@ bool _available() {
 @visibleForTesting
 List<GlobalHotkey> wantedHotkeys({
   required bool inCall,
-  required KeyCombo? Function(CallAction) shortcut,
+  required Preferences preferences,
 }) => [
   if (inCall)
-    for (final action in CallAction.values)
-      if (shortcut(action) case final combo?)
+    for (final action in preferences.callActions)
+      if (preferences.shortcut(action) case final combo?)
         GlobalHotkey(action: action.name, combo: combo.toString()),
 ];
 
 class GlobalShortcuts {
   GlobalShortcuts(this.voice, this.preferences) {
     if (portalShortcuts case final portal?) {
-      _portalEvents = portal.pressed.listen(
-        (action) => unawaited(voice.perform(action)),
-      );
+      _portalEvents = portal.presses.listen(voice.shortcut);
       voice.addListener(_followCall);
       return;
     }
@@ -56,9 +54,9 @@ class GlobalShortcuts {
   final Voice voice;
   final Preferences preferences;
 
-  StreamSubscription<String>? _events;
+  StreamSubscription<GlobalHotkeyPress>? _events;
   List<GlobalHotkey> _registered = const [];
-  StreamSubscription<CallAction>? _portalEvents;
+  StreamSubscription<ShortcutPress>? _portalEvents;
   bool _held = false;
 
   void _followCall() {
@@ -75,7 +73,7 @@ class GlobalShortcuts {
   void _update() {
     final wanted = wantedHotkeys(
       inCall: voice.state == VoiceState.connected,
-      shortcut: preferences.shortcut,
+      preferences: preferences,
     );
     if (listEquals(wanted, _registered)) return;
     _registered = wanted;
@@ -92,9 +90,9 @@ class GlobalShortcuts {
     }
   }
 
-  void _pressed(String name) {
-    final action = CallAction.values.asNameMap()[name];
-    if (action != null) unawaited(voice.perform(action));
+  void _pressed(GlobalHotkeyPress press) {
+    final action = CallAction.values.asNameMap()[press.action];
+    if (action != null) voice.shortcut((action: action, down: press.down));
   }
 
   void dispose() {

@@ -18,21 +18,13 @@ String setOpusParameters(
   bool Function(String? mid)? where,
 }) {
   final eol = sdp.contains('\r\n') ? '\r\n' : '\n';
-  final lines = sdp.split(eol);
   final out = <String>[];
-  var start = 0;
-  while (start < lines.length) {
-    var end = start + 1;
-    while (end < lines.length && !lines[end].startsWith('m=')) {
-      end++;
-    }
-    final section = lines.sublist(start, end);
+  for (final section in _sections(sdp)) {
     if (section.first.startsWith('m=audio') &&
         (where == null || where(_mid(section)))) {
       _setInSection(section, parameters);
     }
     out.addAll(section);
-    start = end;
   }
   return out.join(eol);
 }
@@ -40,29 +32,46 @@ String setOpusParameters(
 /// Mids of the audio sections whose Opus is declared stereo by its sender
 /// (sprop-stereo=1).
 Set<String> stereoMids(String sdp) {
-  final lines = sdp.split(RegExp(r'\r?\n'));
   final mids = <String>{};
-  var start = 0;
-  while (start < lines.length) {
-    var end = start + 1;
-    while (end < lines.length && !lines[end].startsWith('m=')) {
-      end++;
-    }
-    final section = lines.sublist(start, end);
+  for (final section in _sections(sdp)) {
     final mid = _mid(section);
     final payload = _opusPayload(section);
     if (section.first.startsWith('m=audio') && mid != null && payload != null) {
       final fmtp = section.where((l) => l.startsWith('a=fmtp:$payload '));
       if (fmtp.any((l) => _parameters(l)['sprop-stereo'] == '1')) mids.add(mid);
     }
-    start = end;
   }
   return mids;
 }
 
-String? _mid(List<String> section) {
+/// Which section sends which track: ids of the tracks by mid, from the
+/// `a=msid:<stream> <track>` of a description we made.
+Map<String, String> tracksByMid(String sdp) => {
+  for (final section in _sections(sdp))
+    ?_mid(section): ?_value(section, 'a=msid:')?.split(' ').last,
+};
+
+/// The lines of the session, then those of each media section.
+Iterable<List<String>> _sections(String sdp) sync* {
+  final lines = sdp.split(RegExp(r'\r?\n'));
+  var start = 0;
+  while (start < lines.length) {
+    var end = start + 1;
+    while (end < lines.length && !lines[end].startsWith('m=')) {
+      end++;
+    }
+    yield lines.sublist(start, end);
+    start = end;
+  }
+}
+
+String? _mid(List<String> section) => _value(section, 'a=mid:');
+
+String? _value(List<String> section, String attribute) {
   for (final line in section) {
-    if (line.startsWith('a=mid:')) return line.substring(6).trim();
+    if (line.startsWith(attribute)) {
+      return line.substring(attribute.length).trim();
+    }
   }
   return null;
 }

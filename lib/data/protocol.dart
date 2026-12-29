@@ -3,6 +3,7 @@
 // are left out.
 
 import 'address.dart';
+import 'games.dart';
 
 /// Who may enter: accounts only, a whitelist, hidden from the rest.
 class AccessFlags {
@@ -131,6 +132,24 @@ class Channel {
   final String? icon;
 }
 
+/// The sound of a program or of a whole computer in a call, without a
+/// picture.
+class SoundStream {
+  const SoundStream({required this.since, this.title});
+
+  factory SoundStream.fromJson(Map<String, dynamic> json) =>
+      SoundStream(since: json['since'] as int, title: json['title'] as String?);
+
+  /// As many as the server takes.
+  static const titleMaxChars = 60;
+
+  /// What plays; `null` when nothing is known.
+  final String? title;
+
+  /// Unix milliseconds.
+  final int since;
+}
+
 /// Someone in a voice channel: one gateway connection of one device.
 class Participant {
   const Participant({
@@ -144,6 +163,7 @@ class Participant {
     this.movable = false,
     this.account,
     this.avatar,
+    this.sound,
   });
 
   factory Participant.fromJson(Map<String, dynamic> json) => Participant(
@@ -157,6 +177,9 @@ class Participant {
     movable: json['movable'] as bool? ?? false,
     account: json['account'] as String?,
     avatar: json['avatar'] as int?,
+    sound: json['sound'] == null
+        ? null
+        : SoundStream.fromJson(json['sound'] as Map<String, dynamic>),
   );
 
   final String session;
@@ -179,6 +202,9 @@ class Participant {
   /// `null` for guests.
   final String? account;
   final int? avatar;
+
+  /// What they stream into the call; `null` when nothing.
+  final SoundStream? sound;
 }
 
 /// The people of a call with raised hands on top, whoever raised theirs first
@@ -198,6 +224,7 @@ class ChannelView {
     required this.locked,
     required this.permissions,
     required this.participants,
+    this.game,
   });
 
   factory ChannelView.fromJson(Map<String, dynamic> json) => ChannelView(
@@ -208,6 +235,7 @@ class ChannelView {
       for (final p in json['participants'] as List<dynamic>? ?? const [])
         Participant.fromJson(p as Map<String, dynamic>),
     ],
+    game: GameKind.of(json['game']),
   );
 
   final Channel channel;
@@ -216,6 +244,9 @@ class ChannelView {
   final bool locked;
   final String permissions;
   final List<Participant> participants;
+
+  /// What is played there now.
+  final GameKind? game;
 
   /// Whether we may do [permission] here, a name like `VIDEO`.
   bool can(String permission) =>

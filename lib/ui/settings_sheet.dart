@@ -265,11 +265,17 @@ class _SettingsSheetState extends State<SettingsSheet> {
     required EdgeInsets padding,
     bool shrinkWrap = false,
     ScrollPhysics? physics,
+    bool titled = false,
   }) => ListView(
     padding: padding,
     shrinkWrap: shrinkWrap,
     physics: physics,
     children: [
+      if (titled)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
+          child: _Title(widget.title, size: 22),
+        ),
       for (final (i, child) in widget.children.indexed) ...[
         if (i > 0) const SizedBox(height: 24),
         child,
@@ -357,6 +363,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
               child: NotificationListener<ScrollNotification>(
                 onNotification: _scrolled,
                 child: _list(
+                  titled: !_titleFits(context),
                   padding: EdgeInsets.fromLTRB(16, 20, 16, 32 + insets.bottom),
                   physics: const AlwaysScrollableScrollPhysics(
                     parent: ClampingScrollPhysics(),
@@ -379,6 +386,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
         _bar(context),
         Flexible(
           child: _list(
+            titled: !_titleFits(context),
             padding: EdgeInsets.fromLTRB(
               16,
               16,
@@ -392,6 +400,41 @@ class _SettingsSheetState extends State<SettingsSheet> {
     ),
   );
 
+  static const _barMaxScale = 1.5;
+
+  /// Whether the bar has room for the whole title. Between two long buttons
+  /// on a small phone it has not, and the title goes over the list.
+  bool _titleFits(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _barMaxScale);
+    double width(String text, FontWeight weight) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context).style
+              .merge(TextStyle(fontSize: 17, fontWeight: weight)),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    // The bar's own edges and spacing, and what each button adds.
+    const spare = 24.0;
+    const button = 24.0;
+    final buttons = [
+      if (widget.action != null) width(texts.cancel, FontWeight.w400) + button,
+      width(widget.action ?? texts.settingsDone, FontWeight.w700) + button,
+    ];
+    return buttons.fold(width(widget.title, FontWeight.w700), (a, b) => a + b) +
+            spare <=
+        MediaQuery.sizeOf(context).width;
+  }
+
   /// Cancel, the title and the prominent button, as in an iOS navigation
   /// bar. Its text grows with the system's font size up to one and a half
   /// times, so the title still has room between the buttons.
@@ -402,8 +445,8 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }) {
     final palette = context.palette;
     final texts = AppLocalizations.of(context);
-    const most = 1.5;
-    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: most);
+    final scaler = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _barMaxScale);
     final height = math.max(56.0, scaler.scale(17) + 32);
     Widget bar = Container(
       padding: EdgeInsets.only(top: top, left: 4, right: 4),
@@ -427,7 +470,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
                     ),
                   ),
                 ),
-          middle: _Title(widget.title, size: 17, maxLines: 1),
+          middle: _titleFits(context)
+              ? _Title(widget.title, size: 17, maxLines: 1)
+              : null,
           trailing: TextButton(
             onPressed: _primary,
             child: Text(
@@ -449,7 +494,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
     return PreferredSize(
       preferredSize: Size.fromHeight(top + height + 1),
       child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: most,
+        maxScaleFactor: _barMaxScale,
         child: bar,
       ),
     );
@@ -795,9 +840,11 @@ class PickerRow<T> extends StatelessWidget {
     required this.options,
     required this.onChanged,
     this.optionLocale,
+    this.detail,
   });
 
   final String label;
+  final String? detail;
   final T value;
   final List<(T, String)> options;
 
@@ -846,6 +893,7 @@ class PickerRow<T> extends StatelessWidget {
       button: onChanged != null,
       child: SettingsRow(
         label: label,
+        detail: detail,
         value: chosen?.$2 ?? '',
         valueLocale: chosen == null ? null : optionLocale?.call(chosen.$1),
         color: onChanged == null ? palette.muted : null,

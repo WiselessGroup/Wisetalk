@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import '../data/address.dart';
 import '../data/api.dart';
 import '../data/chat.dart';
+import '../data/game_table.dart';
 import '../data/gateway.dart';
 import '../data/language.dart';
 import '../data/preferences.dart';
@@ -20,8 +21,11 @@ import '../l10n/app_localizations.dart';
 import '../src/rust/api/text.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'games/board.dart';
+import 'games/launcher.dart';
 import 'menus.dart';
 import 'settings_sheet.dart';
+import 'sound_stream_dialog.dart';
 
 /// Where the menus act, and how they tell the person what happened.
 class Manager {
@@ -29,6 +33,7 @@ class Manager {
     required this.gateway,
     required this.voice,
     required this.chats,
+    required this.table,
     required this.preferences,
     required this.toast,
     required this.openSettings,
@@ -37,6 +42,7 @@ class Manager {
   final Gateway gateway;
   final Voice voice;
   final Chats chats;
+  final GameTable table;
   final Preferences preferences;
   final void Function(String) toast;
   final VoidCallback openSettings;
@@ -302,6 +308,24 @@ class Manager {
       if (here) ...[
         _item(context, texts.callLeave, voice.leave),
         _item(context, texts.inviteCopyLink, () => copyInvite(view)),
+        if (voice.streamingSound)
+          _item(context, texts.soundStop, voice.stopSound)
+        else if (voice.canStreamSound)
+          _item(context, texts.soundStream, () => _streamSound(context, view)),
+        if (view.can('MANAGE'))
+          if (table.game != null || view.game != null)
+            _item(
+              context,
+              texts.gamesEnd,
+              () => unawaited(endGame(context, table)),
+              danger: true,
+            )
+          else if (gateway.games.isNotEmpty)
+            _item(
+              context,
+              texts.gamesStart,
+              () => unawaited(launchGame(context, table)),
+            ),
       ] else if (!view.locked)
         _item(context, texts.channelJoin, () => voice.join(channel.id)),
       if (!view.locked && view.can('MODERATE') && !gateway.session.me.isGuest)
@@ -332,6 +356,27 @@ class Manager {
         ),
       if (gateway.isAdmin) ..._moves(context, channel.id),
     ]);
+  }
+
+  Future<void> _streamSound(BuildContext context, ChannelView view) async {
+    final streamer = view.participants
+        .where((p) => p.sound != null)
+        .firstOrNull;
+    if (streamer != null) {
+      toast(_texts.soundTaken(streamer.displayName));
+      return;
+    }
+    if (voice.sharingScreenSound) {
+      toast(_texts.soundScreenFirst);
+      return;
+    }
+    final choice = await showSettingsSheet<SoundChoice>(
+      context,
+      builder: (_) => SoundStreamDialog(apps: voice.soundApps),
+    );
+    if (choice != null && voice.channel == view.channel.id) {
+      voice.streamSound(choice);
+    }
   }
 
   Future<void> spaceMenu(BuildContext context, Offset at, Space space) async {

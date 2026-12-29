@@ -86,105 +86,137 @@ class Palette extends ThemeExtension<Palette> {
   );
 
   @override
-  Palette copyWith() => this;
+  Palette copyWith({
+    Color? text,
+    Color? muted,
+    Color? accentText,
+    Color? error,
+  }) => Palette(
+    bg: bg,
+    sidebar: sidebar,
+    window: window,
+    cell: cell,
+    text: text ?? this.text,
+    muted: muted ?? this.muted,
+    tertiary: tertiary,
+    fill: fill,
+    separator: separator,
+    accent: accent,
+    accentText: accentText ?? this.accentText,
+    onAccent: onAccent,
+    speaking: speaking,
+    warning: warning,
+    error: error ?? this.error,
+    onError: onError,
+  );
 
   @override
   Palette lerp(Palette? other, double t) => t < 0.5 ? this : (other ?? this);
 }
 
-ThemeData themeFor(Brightness brightness) {
-  final palette = brightness == Brightness.dark ? Palette.dark : Palette.light;
-  return ThemeData(
-    brightness: brightness,
-    scaffoldBackgroundColor: palette.bg,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: palette.accent,
+/// Tests that draw real letters name their fonts here: a system finds its own.
+@visibleForTesting
+ThemeData Function(ThemeData theme) withFonts = (theme) => theme;
+
+ThemeData themeFor(Brightness brightness, {Palette? colors}) {
+  final palette =
+      colors ?? (brightness == Brightness.dark ? Palette.dark : Palette.light);
+  return withFonts(
+    ThemeData(
       brightness: brightness,
-      primary: palette.accent,
-      onPrimary: palette.onAccent,
-      surface: palette.bg,
-      onSurface: palette.text,
-      // Menus, dialogs, switches and fields take these; from the seed they
-      // come out tinted with the accent.
-      onSurfaceVariant: palette.muted,
-      surfaceContainerLowest: palette.cell,
-      surfaceContainerLow: palette.cell,
-      surfaceContainer: palette.cell,
-      surfaceContainerHigh: palette.cell,
-      surfaceContainerHighest: palette.sidebar,
-      outline: palette.tertiary,
-      outlineVariant: palette.separator,
-      error: palette.error,
-      onError: palette.onError,
-    ),
-    // No ink splashes: HIG controls highlight, they don't ripple.
-    splashFactory: NoSplash.splashFactory,
-    // Capsule buttons: the prominent one tinted, the rest gray, as on the web.
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: palette.accent,
-        foregroundColor: palette.onAccent,
-        disabledBackgroundColor: palette.fill,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      scaffoldBackgroundColor: palette.bg,
+      colorScheme: ColorScheme.fromSeed(
+        seedColor: palette.accent,
+        brightness: brightness,
+        primary: palette.accent,
+        onPrimary: palette.onAccent,
+        surface: palette.bg,
+        onSurface: palette.text,
+        // Menus, dialogs, switches and fields take these; from the seed they
+        // come out tinted with the accent.
+        onSurfaceVariant: palette.muted,
+        surfaceContainerLowest: palette.cell,
+        surfaceContainerLow: palette.cell,
+        surfaceContainer: palette.cell,
+        surfaceContainerHigh: palette.cell,
+        surfaceContainerHighest: palette.sidebar,
+        outline: palette.tertiary,
+        outlineVariant: palette.separator,
+        error: palette.error,
+        onError: palette.onError,
       ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        backgroundColor: palette.fill,
-        foregroundColor: palette.text,
-        side: BorderSide.none,
-        minimumSize: const Size(0, 44),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(
-        foregroundColor: palette.accentText,
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
-      ),
-    ),
-    // Text fields: a quiet fill and no border; focus shows where you type.
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: palette.fill,
-      hintStyle: TextStyle(color: palette.tertiary),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide(
-          color: palette.accent.withValues(alpha: 0.6),
-          width: 2,
+      // No ink splashes: HIG controls highlight, they don't ripple.
+      splashFactory: NoSplash.splashFactory,
+      // Capsule buttons: the prominent one tinted, the rest gray, as on the web.
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
+          disabledBackgroundColor: palette.fill,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
-    ),
-    popupMenuTheme: PopupMenuThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: palette.separator, width: 0.5),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: palette.fill,
+          foregroundColor: palette.text,
+          side: BorderSide.none,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
       ),
-    ),
-    snackBarTheme: SnackBarThemeData(
-      backgroundColor: palette.cell,
-      contentTextStyle: TextStyle(color: palette.text, fontSize: 14),
-      actionTextColor: palette.accentText,
-      elevation: 6,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: palette.separator, width: 0.5),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.accentText,
+          shape: const StadiumBorder(),
+          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+        ),
       ),
+      // Text fields: a quiet fill and no border; focus shows where you type.
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: palette.fill,
+        hintStyle: TextStyle(color: palette.tertiary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(
+            color: palette.accent.withValues(alpha: 0.6),
+            width: 2,
+          ),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: palette.separator, width: 0.5),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: palette.cell,
+        contentTextStyle: TextStyle(color: palette.text, fontSize: 14),
+        actionTextColor: palette.accentText,
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: palette.separator, width: 0.5),
+        ),
+      ),
+      dividerColor: palette.separator,
+      extensions: [palette],
     ),
-    dividerColor: palette.separator,
-    extensions: [palette],
   );
 }
 

@@ -12,6 +12,7 @@ import '../data/address.dart';
 import '../data/api.dart';
 import '../data/chat.dart';
 import '../data/connection.dart';
+import '../data/game_table.dart';
 import '../data/gateway.dart';
 import '../data/links.dart';
 import '../data/notifications.dart';
@@ -30,6 +31,7 @@ import 'call_shortcuts.dart';
 import 'call_stage.dart';
 import 'chat_panel.dart';
 import 'connection_status.dart';
+import 'games/words.dart';
 import 'manage.dart';
 import 'secrets_unavailable_screen.dart';
 import 'settings_dialog.dart';
@@ -123,10 +125,12 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   Gateway get _gateway => widget.connection.gateway;
   Voice get _voice => widget.connection.voice;
   Chats get _chats => widget.connection.chats;
+  GameTable get _table => widget.connection.table;
   late final Listenable _changes = Listenable.merge([
     _gateway,
     _voice,
     _chats,
+    _table,
     ref.read(updatesProvider),
     ref.read(preferencesProvider),
   ]);
@@ -134,6 +138,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     gateway: _gateway,
     voice: _voice,
     chats: _chats,
+    table: _table,
     preferences: ref.read(preferencesProvider),
     toast: _toast,
     openSettings: _openSettings,
@@ -572,6 +577,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                     gateway: _gateway,
                     voice: _voice,
                     pip: widget.connection.pip,
+                    table: _table,
                     showName: false,
                     onPerson: _manager.personMenu,
                     actions: _callActions(call),
@@ -619,6 +625,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
                 gateway: _gateway,
                 voice: _voice,
                 pip: widget.connection.pip,
+                table: _table,
                 onPerson: _manager.personMenu,
                 actions: _callActions(_gateway.channel(_voice.channel ?? '')),
               ),
@@ -1162,6 +1169,17 @@ class _ChannelRow extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (view.game case final game?)
+                          Tooltip(
+                            message: texts.gamesPlayedHere(
+                              texts.gameName(game),
+                            ),
+                            child: Icon(
+                              Icons.casino_outlined,
+                              size: 16,
+                              color: palette.accent,
+                            ),
+                          ),
                         if (!view.locked)
                           _ChatButton(
                             open: chats.open == view.channel.id,
@@ -1211,6 +1229,17 @@ class _ChannelRow extends StatelessWidget {
                             message: texts.handRaised,
                             child: Icon(
                               Icons.back_hand,
+                              size: 14,
+                              color: palette.accent,
+                            ),
+                          ),
+                        if (p.sound case final sound?)
+                          Tooltip(
+                            message: sound.title == null
+                                ? texts.soundMark
+                                : '${texts.soundMark}: ${sound.title}',
+                            child: Icon(
+                              Icons.music_note,
                               size: 14,
                               color: palette.accent,
                             ),

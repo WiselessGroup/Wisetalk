@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 
 import '../l10n/app_localizations.dart';
 import 'address.dart';
+import 'games.dart';
 import 'language.dart';
 import 'problem.dart';
 import 'protocol.dart';
@@ -459,6 +460,31 @@ class Api {
   /// channels outside any space.
   Future<void> setLayout(List<Map<String, dynamic>> items) =>
       _send('PUT', '/layout', {'items': items});
+
+  // --- Games ---------------------------------------------------------------
+
+  /// What games can be played with, those that are switched on.
+  Future<List<PresetInfo>> gamePresets() async {
+    final json = await _send('GET', '/games') as Map<String, dynamic>;
+    return [
+      for (final p in json['presets'] as List<dynamic>)
+        if (PresetInfo.fromJson(p as Map<String, dynamic>) case final preset
+            when preset.enabled)
+          preset,
+    ];
+  }
+
+  /// The characters of the game in [channel], for who is in that call.
+  Future<List<PresetCharacter>> gameCharacters(String channel) async {
+    final json = await _send(
+      'GET',
+      '/channels/$channel/game/preset',
+    ) as Map<String, dynamic>;
+    return [
+      for (final c in json['characters'] as List<dynamic>)
+        PresetCharacter.fromJson(c as Map<String, dynamic>),
+    ];
+  }
 
   // --- Me -----------------------------------------------------------------
 

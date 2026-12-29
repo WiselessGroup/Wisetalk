@@ -22,3 +22,8 @@ Future<bool> playSound({
   rate: rate,
   device: device,
 );
+
+/// The id of the system's default output or microphone, as flutter_webrtc
+/// lists it. Windows only, `None` elsewhere.
+Future<String?> defaultDevice({required bool input}) =>
+    RustLib.instance.api.crateApiSoundDefaultDevice(input: input);

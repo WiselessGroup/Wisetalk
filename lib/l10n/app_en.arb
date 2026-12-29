@@ -51,6 +51,24 @@
   "signInNameLength": "A name is 1 to 32 characters.",
   "callMute": "Mute",
   "callUnmute": "Unmute",
+  "talkHold": "Hold {key} to talk, click to mute",
+  "@talkHold": {
+    "description": "Tooltip of the microphone button with Push to Talk.",
+    "placeholders": {
+      "key": {
+        "type": "String",
+        "example": "Ctrl+Shift+Space"
+      }
+    }
+  },
+  "talkHoldHere": "Hold to talk, tap to mute",
+  "@talkHoldHere": {
+    "description": "The same on a phone, where the button itself is held."
+  },
+  "talkTalking": "Talking",
+  "@talkTalking": {
+    "description": "The same while the key is held and the others hear you."
+  },
   "callCameraOn": "Turn Camera On",
   "callCameraOff": "Turn Camera Off",
   "callShareScreen": "Share Screen",
@@ -304,6 +322,7 @@
   },
   "voiceCannotConnect": "Cannot connect to voice.",
   "voiceMicrophoneUnavailable": "Microphone unavailable: you can listen, but not speak.",
+  "voiceCleaningFailed": "Voice cleaning does not work on this computer. Simpler noise suppression is on instead.",
   "voiceListenOnly": "You can only listen in this channel.",
   "videoYou": "You",
   "@videoYou": {
@@ -814,9 +833,36 @@
   "@settingsSpeakerphoneDetail": {
     "description": "Under settingsSpeakerphone."
   },
+  "microphoneMode": "Microphone Mode",
+  "@microphoneMode": {
+    "description": "Settings: whether the microphone is always open or opens with a key."
+  },
+  "microphoneOpen": "Open",
+  "@microphoneOpen": {
+    "description": "Microphone Mode: always open."
+  },
+  "microphonePush": "Push to Talk",
+  "@microphonePush": {
+    "description": "Microphone Mode: open while a key or the button is held."
+  },
+  "microphonePushHint": "Hold the talk key while you speak. You choose it under Shortcuts.",
+  "microphonePushHintTouch": "Hold the microphone button while you speak. A tap mutes you.",
   "settingsVoiceProcessing": "Voice Processing",
-  "settingsVoiceProcessingDetail": "Noise suppression and echo cancellation",
-  "settingsVoiceProcessingHint": "Turn it off for the best sound, and wear headphones then: without echo cancellation others hear themselves through your speakers.",
+  "settingsVoiceProcessingOff": "Off",
+  "@settingsVoiceProcessingOff": {
+    "description": "Voice Processing is off"
+  },
+  "settingsVoiceProcessingStandard": "Standard",
+  "@settingsVoiceProcessingStandard": {
+    "description": "Voice Processing takes away noise and echo"
+  },
+  "settingsVoiceProcessingIsolation": "Voice Isolation",
+  "@settingsVoiceProcessingIsolation": {
+    "description": "Voice Processing also holds back the voices of people nearby; the name macOS gives the same thing"
+  },
+  "settingsVoiceProcessingOffHint": "The best sound, but wear headphones: without echo cancellation others hear themselves through your speakers.",
+  "settingsVoiceProcessingStandardHint": "Removes background noise and echo.",
+  "settingsVoiceProcessingIsolationHint": "Removes noise and echo, and holds back other people nearby while you are silent. While you speak, they may still be heard.",
   "settingsCues": "Join and Leave Sounds",
   "settingsCuesDetail": "An owl hoots when someone comes or goes, and shortcuts tick",
   "@settingsCuesDetail": {
@@ -950,11 +996,16 @@
     "description": "Header, Linux on Wayland: shortcuts the desktop delivers whatever app is in front."
   },
   "settingsSystemShortcutsHint": "In a call they work whatever app is in front. Your system assigns the keys and keeps them in its own settings.",
+  "settingsSystemShortcutsTalk": "On GNOME, any other key you press while holding the talk key closes the microphone.",
+  "@settingsSystemShortcutsTalk": {
+    "description": "Follows settingsSystemShortcutsHint on GNOME while Push to Talk is chosen."
+  },
   "settingsSystemShortcutsSetUp": "Set Up…",
   "@settingsSystemShortcutsSetUp": {
     "description": "Opens the desktop's own dialog that binds keys to the call's actions."
   },
   "settingsSystemShortcutsChange": "Change in System Settings…",
+  "shortcutTalk": "Talk Key",
   "shortcutToggleMute": "Microphone On or Off",
   "@shortcutToggleMute": {
     "description": "A keyboard shortcut action."
@@ -1380,6 +1431,82 @@
     "description": "Linux on Wayland: waiting while the system asks which screen to share."
   },
   "screenShareChooseHint": "Pick the screen to share in your system's window. Wisetalk will keep using it until it restarts. To be asked every time and to share single windows, install the PipeWire plugin for GStreamer.",
+  "soundStream": "Stream Sound…",
+  "@soundStream": {
+    "description": "In the menu of the channel I am in: play the sound of a program into the call."
+  },
+  "soundStop": "Stop Streaming Sound",
+  "soundEnd": "Stop",
+  "@soundEnd": {
+    "description": "Button next to my own sound stream; ends it."
+  },
+  "soundTaken": "{name} is streaming sound already.",
+  "@soundTaken": {
+    "description": "Why I cannot stream sound now: one stream at a time.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundTitle": "Stream Sound",
+  "@soundTitle": {
+    "description": "Title of the dialog that asks what to stream."
+  },
+  "soundStart": "Stream",
+  "@soundStart": {
+    "description": "Button of that dialog; starts the stream."
+  },
+  "soundPrograms": "Playing Now",
+  "@soundPrograms": {
+    "description": "Header over the programs that play sound now."
+  },
+  "soundOpenPrograms": "Open Programs",
+  "@soundOpenPrograms": {
+    "description": "The same header on macOS, which doesn’t tell who plays: the programs that are open."
+  },
+  "soundEverything": "Everything but Wisetalk",
+  "@soundEverything": {
+    "description": "A choice next to those programs: all the computer plays, without the call."
+  },
+  "soundNothing": "No program is playing. Start one and it will show up here.",
+  "soundHint": "Wear headphones, or your microphone will pick the sound up again. Others hear the program as loud as its own volume is set.",
+  "soundHintMac": "On a Mac the sound goes out in mono. While your microphone is on, it is mixed into your voice, and others can’t turn it down separately. macOS must allow Wisetalk to record the screen.",
+  "@soundHintMac": {
+    "description": "On macOS, after soundHint."
+  },
+  "soundName": "What’s playing",
+  "@soundName": {
+    "description": "Field for what the others see as the title of the stream."
+  },
+  "soundOptional": "Optional",
+  "@soundOptional": {
+    "description": "In that field while it is empty."
+  },
+  "soundScreenFirst": "Your screen already goes out with its sound. Stop sharing it first.",
+  "soundFailed": "Cannot stream the sound.",
+  "soundQuit": "The program has quit, so your sound stream has ended.",
+  "soundEnded": "Your sound stream has ended.",
+  "soundStrip": "Sound stream",
+  "soundStreams": "{name} is streaming sound",
+  "@soundStreams": {
+    "description": "Under the title of someone’s stream, over the call.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "soundYours": "You are streaming sound",
+  "soundMark": "Streaming sound",
+  "@soundMark": {
+    "description": "Label of the note next to someone’s name."
+  },
+  "soundVolume": "Volume of the stream",
+  "soundMute": "Mute the Stream for Me",
+  "soundUnmute": "Unmute the Stream for Me",
+  "problemOnlyManagersStreamSound": "Only people who manage the channel stream sound into it.",
+  "problemSoundTitleLength": "A title is at most 60 characters.",
   "problemNotSignedIn": "You’re not signed in.",
   "problemAccountRequired": "Sign in with an account first.",
   "problemAccountBanned": "This account is banned.",
@@ -1520,5 +1647,1058 @@
   "signOutFailed": "You’re still signed in here. Wisetalk can’t reach the server or open your system’s password storage. Check your connection or unlock the storage, then try again.",
   "@signOutFailed": {
     "description": "In a message with a Try Again button, when signing out neither reached the server nor removed the session from this device."
+  },
+  "gamesSpy": "Spy",
+  "gamesSpyAbout": "Everybody has the same word except the spy, who bluffs and wants somebody innocent convicted.",
+  "gamesMafia": "Mafia",
+  "gamesMafiaAbout": "By night the mafia picks a victim. By day everybody talks and votes on who the mafia is.",
+  "gamesWhoAmI": "Who Am I",
+  "gamesWhoAmIAbout": "You see everybody’s character but your own, and find out who you are with yes-or-no questions.",
+  "gamesStart": "Start a Game…",
+  "gamesEnd": "End the Game",
+  "gamesEndTitle": "End the Game?",
+  "gamesEndMessage": "The round stops here for everybody, and nobody wins it.",
+  "gamesPlayedHere": "Game on: {game}",
+  "@gamesPlayedHere": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesHushed": "The game keeps your microphone off for now",
+  "gamesTable": "Table: {game}",
+  "@gamesTable": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesRound": "Round {count}",
+  "@gamesRound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWatching": "You are watching. The cards stay secret until the round is over, and then you can sit down for the next one.",
+  "gamesTimeLeft": "Time left: {time}",
+  "@gamesTimeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesTenSeconds": "Ten seconds left",
+  "gamesVotedBy": "Votes from {names}",
+  "@gamesVotedBy": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesCardYours": "Your card",
+  "gamesCardPeek": "Hold to peek, tap to turn over",
+  "gamesCardCover": "Tap to cover it again",
+  "gamesCardSharing": "You are sharing your screen: others may see your card",
+  "gamesSeatYou": "You",
+  "gamesSeatSeated": "At the table",
+  "gamesSeatWatching": "Watching",
+  "gamesSeatDropped": "Lost the connection, the seat is kept for a minute",
+  "gamesSeatGone": "Left the game",
+  "gamesLobbyReady": "Enough players. Start when you like.",
+  "gamesLobbyWait": "Waiting for the start.",
+  "gamesLobbyStart": "Start",
+  "gamesLobbySitDown": "Sit Down",
+  "gamesLobbyGetUp": "Get Up",
+  "gamesLobbySitHere": "Sit here",
+  "gamesLobbyFree": "Free",
+  "gamesLobbyFull": "The table is full.",
+  "gamesLobbyChange": "Change…",
+  "gamesFactsCommissioner": "With a commissioner",
+  "gamesFactsDoctor": "With a doctor",
+  "gamesFactsNight": "A night lasts {time}",
+  "@gamesFactsNight": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesFactsHush": "Microphones are off at night",
+  "gamesFactsDealPlayers": "Everybody picks a character for somebody else",
+  "gamesFactsDealRandom": "Characters are drawn at random",
+  "gamesFactsTurn": "{time} for a question",
+  "@gamesFactsTurn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesFactsNoLimit": "Questions take as long as they take",
+  "gamesPresetEverywhere": "All languages",
+  "gamesLaunchTitle": "Start a Game",
+  "gamesLaunchChangeTitle": "Change the Game",
+  "gamesLaunchWhich": "Game",
+  "gamesLaunchPlayers": "{min} to {max} players",
+  "@gamesLaunchPlayers": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesLaunchMinutes": "{min} to {max} minutes",
+  "@gamesLaunchMinutes": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesLaunchPreset": "Preset",
+  "gamesLaunchSearch": "Search",
+  "gamesLaunchNoMatch": "Nothing matches.",
+  "gamesLaunchNoPresets": "No presets for this game are switched on. An admin can add some.",
+  "gamesLaunchLoadFailed": "Cannot load the presets.",
+  "gamesLaunchSettings": "Settings",
+  "gamesLaunchOpen": "Open the Table",
+  "gamesLaunchChange": "Change",
+  "gamesSetupByPlayers": "By number of players",
+  "gamesSetupMinutes": "Time for all hints",
+  "gamesSetupSpies": "Spies",
+  "gamesSetupSpiesDetail": "Two only from 7 players on",
+  "gamesSetupMafia": "Mafiosi",
+  "gamesSetupCommissioner": "Commissioner",
+  "gamesSetupCommissionerDetail": "Checks one person every night",
+  "gamesSetupDoctor": "Doctor",
+  "gamesSetupDoctorDetail": "Protects one person every night",
+  "gamesSetupWith": "Yes",
+  "gamesSetupWithout": "No",
+  "gamesSetupNight": "Night",
+  "gamesSetupDay": "Day",
+  "gamesSetupVote": "Vote",
+  "gamesSetupHush": "Turn microphones off",
+  "gamesSetupHushDetail": "At night for everybody, and for the fallen until the end",
+  "gamesSetupDeal": "Who picks the characters",
+  "gamesSetupDealPlayers": "Players, for each other",
+  "gamesSetupDealRandom": "Chance",
+  "gamesSetupOwnWords": "Own characters",
+  "gamesSetupOwnWordsDetail": "Write anybody, also from outside the preset",
+  "gamesSetupTurn": "Time for a question",
+  "gamesSetupNoLimit": "No limit",
+  "gamesMenuTitle": "Game options",
+  "gamesMenuChange": "Change the Game…",
+  "gamesMenuLeave": "Leave the Game",
+  "gamesMenuRemove": "Remove a Player",
+  "gamesResultsWinners": "Winners",
+  "gamesResultsAgain": "Play Again",
+  "gamesResultsWait": "Whoever runs the game can start another round.",
+  "gamesRulesOpen": "How to Play",
+  "gamesRulesTitle": "How to Play {game}",
+  "@gamesRulesTitle": {
+    "placeholders": {
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesRulesSpy1": "Vote for a theme. Everybody then gets a card with the same word of that theme, and only the spy’s card has none. In a big company there are two spies, who do not know each other.",
+  "gamesRulesSpy2": "Take turns to hint at the word aloud without naming it. Too vague a hint makes you look like the spy, too clear a one tells the spy the word.",
+  "gamesRulesSpy3": "Once a round you may accuse somebody. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.",
+  "gamesRulesSpy4": "The spy can also name the word at any time: right wins, wrong loses. When the time is up there is one last vote. If it does not catch a spy, the spy wins.",
+  "gamesRulesMafia1": "Everybody gets a secret role. The mafia know each other. The civilians know only themselves.",
+  "gamesRulesMafia2": "At night the mafia choose a victim, the commissioner checks somebody and the doctor protects somebody. The civilians tap a suspect too, so that nobody gives themselves away. In the first night nobody dies.",
+  "gamesRulesMafia3": "By day everybody talks and then votes on who has to go. After a tie there is one more vote. If that is a tie too, nobody goes. Whoever goes decides whether to show their card.",
+  "gamesRulesMafia4": "The town wins when no mafioso is left. The mafia win once they are as many as all the others.",
+  "gamesRulesWhoAmI1": "Everybody wears a note with a character on it. You see all the notes but your own.",
+  "gamesRulesWhoAmI2": "On your turn, ask aloud something the others can answer with yes or no. They tap their answers. Unless most say no, you ask on.",
+  "gamesRulesWhoAmI3": "When you think you know, guess. If you are right, you see your note and take your place. If you are wrong, the turn passes.",
+  "gamesRulesWhoAmI4": "The first to guess wins the round. The last one left gets three more questions before all the notes come off.",
+  "gamesCharacters": "{count, plural, one{{count} character} other{{count} characters}}",
+  "@gamesCharacters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesLobbyMissing": "{count, plural, one{One more player is needed.} other{{count} more players are needed.}}",
+  "@gamesLobbyMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesLobbySeated": "{count, plural, one{{count} at the table} other{{count} at the table}}",
+  "@gamesLobbySeated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesFactsSpies": "{count, plural, one{One spy} other{{count} spies}}",
+  "@gamesFactsSpies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesFactsMafia": "{count, plural, one{One mafioso} other{{count} mafiosi}}",
+  "@gamesFactsMafia": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSeatWins": "{count, plural, one{Won {count} round} other{Won {count} rounds}}",
+  "@gamesSeatWins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "problemGameTextInvalid": "Write one line of at most 60 characters.",
+  "gamesNewer": "This game is newer than your app. Update the app to play it.",
+  "problemNoSuchPreset": "This preset is not on the server any more.",
+  "problemPresetBuiltIn": "This preset came with the server. It can only be turned off.",
+  "problemPresetInvalid": "The preset does not fit: {path} {detail}",
+  "@problemPresetInvalid": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "problemTooManyPresets": "This server has as many presets as it can. Delete one first.",
+  "problemOnlyManagersRunGames": "Only people who manage the channel can run games in it.",
+  "problemGameOff": "This game is switched off on this server.",
+  "problemNoGame": "There is no game in this channel.",
+  "problemGameAlreadyOpen": "A game is already on in this channel.",
+  "problemGameSetupInvalid": "These settings don’t fit the game.",
+  "problemGameNeedsPlayers": "Not enough players yet. This game needs at least {min}.",
+  "@problemGameNeedsPlayers": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "problemGameFull": "The table is full. This game takes at most {max} players.",
+  "@problemGameFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "problemNotAPlayer": "You are watching this game, not playing it.",
+  "problemNotNow": "That can’t be done at this moment of the game.",
+  "gamesMinutes": "{count, plural, one{{count} minute} other{{count} minutes}}",
+  "@gamesMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSeconds": "{count, plural, one{{count} second} other{{count} seconds}}",
+  "@gamesSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesFactsHints": "Hints for {time}",
+  "@gamesFactsHints": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesFactsHint": "{time} for a hint",
+  "@gamesFactsHint": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesFactsWords": "Everybody sees all the words",
+  "gamesLaunchThemeVote": "Players vote for the theme at the table.",
+  "gamesSetupHint": "Time for one hint",
+  "gamesSetupWords": "Show all the words",
+  "gamesSetupWordsDetail": "Everybody sees the list of the theme. Easier for the spy",
+  "gamesSpyDossier": "Your file",
+  "gamesSpyTheme": "Theme: {theme}",
+  "@gamesSpyTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyCardSpy": "You are the spy",
+  "gamesSpyCardSpyHint": "On your turn, say something vague that could fit the theme. Get somebody innocent convicted, or guess the word.",
+  "gamesSpyCardSaid": "Your word: {word}.",
+  "@gamesSpyCardSaid": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyTurnYours": "Your turn: give a hint",
+  "gamesSpyTurnHow": "Give a hint aloud without naming the word. No word? Bluff.",
+  "gamesSpyTurnOther": "{name} gives a hint",
+  "@gamesSpyTurnOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyTurnNext": "Next: {name}",
+  "@gamesSpyTurnNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyTurnYouNext": "You are next. Think of a hint.",
+  "gamesSpyTurnSaid": "Said It",
+  "gamesSpyTurnPass": "Pass the Turn On",
+  "gamesSpyNotesTitle": "Who said what",
+  "gamesSpyNotesPrivate": "Only you see your notes.",
+  "gamesSpyNotesOf": "Your note on {name}",
+  "@gamesSpyNotesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyNotesPlaceholder": "What is the hint?",
+  "gamesSpyWordsTitle": "Words of the theme",
+  "gamesSpyWordsHint": "Tap a word to cross it off. Only you see the marks.",
+  "gamesSpyThemesTitle": "Vote for a theme",
+  "gamesSpyThemesHint": "Tap the one you want. You can change your mind until the start.",
+  "gamesSpyThemesSit": "Those who sit at the table vote.",
+  "gamesSpyThemesDefault": "default",
+  "gamesSpyThemesNone": "Played if nobody votes",
+  "gamesSpyThemesLeads": "Leads the vote",
+  "gamesSpyThemesLeader": "{theme} leads the vote.",
+  "@gamesSpyThemesLeader": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyThemesTie": "A tie: chance decides",
+  "gamesSpyAccuseOpen": "Accuse…",
+  "gamesSpyAccuseOnce": "You may accuse somebody once a round.",
+  "gamesSpyAccuseUsed": "You have made your accusation for this round.",
+  "gamesSpyAccuseTitle": "Whom do you accuse?",
+  "gamesSpyAccuseDetail": "Tap a person. The clock stops and the others vote.",
+  "gamesSpyAccusationTitle": "Is {suspect} a spy?",
+  "@gamesSpyAccusationTitle": {
+    "placeholders": {
+      "suspect": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyAccusationBy": "{by} thinks so.",
+  "@gamesSpyAccusationBy": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyAccusationAll": "Everybody has to agree.",
+  "gamesSpyAccusationButOne": "One of you may disagree.",
+  "gamesSpyAccusationYou": "{by} accuses you",
+  "@gamesSpyAccusationYou": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyAccusationDefend": "Defend yourself aloud while the others vote.",
+  "gamesSpyAccusationYours": "You accuse {suspect}",
+  "@gamesSpyAccusationYours": {
+    "placeholders": {
+      "suspect": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyAccusationConvince": "Your vote is in. Convince the others.",
+  "gamesSpyAccusationStopped": "The clock has stopped with {time} left",
+  "@gamesSpyAccusationStopped": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyAccusationChoice": "Your vote",
+  "gamesSpyAccusationYes": "Yes, a spy",
+  "gamesSpyAccusationNo": "No",
+  "gamesSpyAccusationFailed": "Not enough votes against {suspect}. The hints go on.",
+  "@gamesSpyAccusationFailed": {
+    "placeholders": {
+      "suspect": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyGuessOpen": "Name the Word…",
+  "gamesSpyVotesTitle": "Who has voted",
+  "gamesSpyVotesIn": "Has voted",
+  "gamesSpyVotesWaiting": "Has not voted yet",
+  "gamesSpyLastTap": "Tap a photo. The most votes convict, and after a tie the spy gets away.",
+  "gamesSpyLastVoted": "Your vote is in. You can change it until everybody has voted.",
+  "gamesSpyLastWatch": "Everybody names a suspect. The most votes convict, and after a tie the spy gets away.",
+  "gamesSpyGuessTitle": "Name the Word",
+  "gamesSpyGuessLabel": "The word",
+  "gamesSpyGuessSpy": "The round ends with this. If you are right, the spy wins; if not, everybody else does.",
+  "gamesSpyGuessOthers": "Only the spy can do this. Nothing happens if you do. The button is there for everybody so that no screen gives the spy away.",
+  "gamesSpyGuessAction": "Name It",
+  "gamesSpyJudgeTitle": "{name} is the spy. Does it count?",
+  "@gamesSpyJudgeTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyJudgeDetail": "Compare the answer with the word on your card. Only those who have the word are counted.",
+  "gamesSpyJudgeWatch": "The players compare the answer with the word.",
+  "gamesSpyJudgeMine": "The others decide",
+  "gamesSpyJudgeMineDetail": "They are voting on whether you named the word.",
+  "gamesSpyJudgeYes": "It Counts",
+  "gamesSpyJudgeNo": "It Doesn’t",
+  "gamesSpyTagAccuse": "Accuse",
+  "gamesSpyTagVote": "Vote",
+  "gamesSpyTagSuspect": "Accused",
+  "gamesSpyTagSpy": "Spy",
+  "gamesSpyEndCaught": "The spy is caught",
+  "gamesSpyEndCalledOff": "The round is called off",
+  "gamesSpyEndConvicted": "The votes were right about {player}.",
+  "@gamesSpyEndConvicted": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyEndInnocent": "The votes went against {player}, who was no spy.",
+  "@gamesSpyEndInnocent": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyEndGuessed": "{player} named the word: {guess}.",
+  "@gamesSpyEndGuessed": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "guess": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyEndWrong": "{player} named the wrong word: {guess}.",
+  "@gamesSpyEndWrong": {
+    "placeholders": {
+      "player": {
+        "type": "String"
+      },
+      "guess": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesSpyEndNoVerdict": "The last vote did not settle on anybody.",
+  "gamesSpyEndTooFew": "The spy left, or too few players stayed. Nobody wins.",
+  "gamesSpyEndWord": "The word",
+  "gamesSpyStampSolved": "Solved",
+  "gamesSpyStampUnsolved": "Unsolved",
+  "gamesSpyStampCalledOff": "Called off",
+  "gamesSpySealed": "Sealed file",
+  "gamesSkipVote": "Go to the Vote",
+  "gamesSkipNight": "Start the Night",
+  "gamesSkipWord": "End the Last Word",
+  "gamesSkipQuestions": "Start the Questions",
+  "gamesSkipQuestion": "End This Question",
+  "gamesSkipTitle": "Go On Now?",
+  "gamesSkipMessage": "This ends at once for everybody, however much time is left.",
+  "gamesSetupTheme": "Theme if nobody votes",
+  "gamesSpyUntilVote": "until the last vote",
+  "gamesWords": "{count, plural, one{{count} word} other{{count} words}}",
+  "@gamesWords": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSpyAmong": "{count, plural, one{One spy among you} other{{count} spies among you}}",
+  "@gamesSpyAmong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSpyLastTitle": "{count, plural, one{Time is up. Who is the spy?} other{Time is up. Who is a spy?}}",
+  "@gamesSpyLastTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSpyEndAway": "{count, plural, one{The spy wins} other{The spies win}}",
+  "@gamesSpyEndAway": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesSpyEndSpies": "{count, plural, one{The spy} other{The spies}}",
+  "@gamesSpyEndSpies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesMafiaRoleCivilian": "Civilian",
+  "gamesMafiaRoleMafia": "Mafia",
+  "gamesMafiaRoleCommissioner": "Commissioner",
+  "gamesMafiaRoleDoctor": "Doctor",
+  "gamesMafiaRoleIs": "Role: {role}",
+  "@gamesMafiaRoleIs": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaRoleSecret": "The role stays a secret until the end.",
+  "gamesMafiaAboutCivilian": "Work out by day who the mafia is, and vote them out.",
+  "gamesMafiaAboutMafia": "Choose who falls at night. By day, pass for a civilian.",
+  "gamesMafiaAboutCommissioner": "Check one person every night. The answers are in your notebook.",
+  "gamesMafiaAboutDoctor": "Protect one person every night, or yourself. Never the same one twice running.",
+  "gamesMafiaCardsTitle": "The cards are dealt",
+  "gamesMafiaCardsDetail": "Look at yours so that nobody else sees it. Night falls when everybody is ready.",
+  "gamesMafiaCardsWatch": "Everybody is looking at their card. Night falls when they are ready.",
+  "gamesMafiaCardsReady": "I Am Ready",
+  "gamesMafiaCardsDeck": "In this round",
+  "gamesMafiaReady": "Ready",
+  "gamesMafiaWaiting": "Waiting for the others.",
+  "gamesMafiaNightTitle": "Night {day}",
+  "@gamesMafiaNightTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesMafiaNightAsleep": "The town is asleep. Morning comes when the candle has burned down.",
+  "gamesMafiaNightMafia": "Whom does the town lose tonight?",
+  "gamesMafiaNightMafiaTeam": "Whom does the town lose tonight? You see each other’s marks, and most marks decide.",
+  "gamesMafiaNightCommissioner": "Whom do you check tonight? In the morning the answer is in your notebook.",
+  "gamesMafiaNightDoctor": "Whom do you protect tonight?",
+  "gamesMafiaNightCivilian": "Whom do you suspect? It changes nothing, but it covers those who have work to do.",
+  "gamesMafiaNightMeetTeam": "You are in this together: {names}. Nobody falls on the first night. Mark somebody to agree on a plan.",
+  "@gamesMafiaNightMeetTeam": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaNightMeetAlone": "You are the only mafioso. Nobody falls on the first night. Mark anybody.",
+  "gamesMafiaNightMeetDoctor": "Nobody is in danger on the first night. Tap anybody, so that nobody can tell who you are.",
+  "gamesMafiaNightPrivate": "You are sharing your screen, so what you do tonight is written on your card. Turn it over only when nobody watches.",
+  "gamesMafiaChange": "You can change your choice until the time is up.",
+  "gamesMafiaTagTeam": "With you",
+  "gamesMafiaTagLastNight": "Last night",
+  "gamesMafiaDayWaking": "The town wakes up",
+  "gamesMafiaDayTitle": "Day {day}",
+  "@gamesMafiaDayTitle": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesMafiaDayTalk": "Talk it over. The vote begins once enough people are ready.",
+  "gamesMafiaDayCheck": "Your checks are in your notebook. Turn your card over to read them.",
+  "gamesMafiaDayReady": "Ready to Vote",
+  "gamesMafiaDayCount": "Ready: {count} of {needed} needed",
+  "@gamesMafiaDayCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesMafiaPaperName": "The Morning Paper",
+  "gamesMafiaPaperKilled": "{name} did not wake up",
+  "@gamesMafiaPaperKilled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaPaperYou": "You did not wake up",
+  "gamesMafiaPaperQuiet": "Everybody woke up",
+  "gamesMafiaPaperQuietWhy": "Nobody was killed. Why, the paper does not say.",
+  "gamesMafiaPaperFirst": "The mafia have met. From the next night on, nobody is safe.",
+  "gamesMafiaVoteTitle": "Who leaves the town?",
+  "gamesMafiaVoteDetail": "The votes stay face down until the count.",
+  "gamesMafiaVoteAgain": "A tie. Vote once more",
+  "gamesMafiaVoteAmong": "Only between {names}. If it is a tie again, nobody leaves.",
+  "@gamesMafiaVoteAmong": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaVoteNobody": "Nobody",
+  "gamesMafiaVoteVoted": "Voted",
+  "gamesMafiaVoteCount": "Voted: {count} of {all}",
+  "@gamesMafiaVoteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesMafiaVerdictCounting": "Counting the votes",
+  "gamesMafiaVerdictOpen": "One ballot after another.",
+  "gamesMafiaVerdictOut": "{name} leaves the town",
+  "@gamesMafiaVerdictOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaVerdictYou": "You leave the town",
+  "gamesMafiaVerdictWord": "The last word is theirs. Let them speak.",
+  "gamesMafiaVerdictYourWord": "The last word is yours. Say it before the candle burns down.",
+  "gamesMafiaVerdictNobody": "Nobody leaves the town",
+  "gamesMafiaVerdictTie": "The votes are tied.",
+  "gamesMafiaVerdictMost": "Most votes were for nobody to leave.",
+  "gamesMafiaVerdictNone": "Nobody voted.",
+  "gamesMafiaFallKilled": "Killed at night",
+  "gamesMafiaFallVotedOut": "Voted out",
+  "gamesMafiaFallLeft": "Left the game",
+  "gamesMafiaFallenYou": "You are out of the round. Watch and listen: the roles of the living stay secret until the end.",
+  "gamesMafiaHushNight": "Your microphone is off until morning.",
+  "gamesMafiaHushFallen": "Your microphone stays off until the round is over.",
+  "gamesMafiaNotesWith": "With you: {names}",
+  "@gamesMafiaNotesWith": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaNotesAlone": "You work alone.",
+  "gamesMafiaNotesEmpty": "No checks yet.",
+  "gamesMafiaNotesNotMafia": "Not mafia",
+  "gamesMafiaNotesLastNight": "Last night: {name}. Tonight it has to be somebody else.",
+  "@gamesMafiaNotesLastNight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaEndTown": "The town wins",
+  "gamesMafiaEndTownWhy": "No mafioso is left.",
+  "gamesMafiaEndHidden": "The mafia wins",
+  "gamesMafiaEndHiddenWhy": "They are as many as everybody else, and the town is theirs.",
+  "gamesMafiaEndNobody": "Nobody wins",
+  "gamesMafiaEndNobodyWhy": "Three nights and days in a row went by without a loss.",
+  "gamesMafiaEndRoles": "Who was who",
+  "gamesMafiaEndStory": "How it went",
+  "gamesMafiaEndChecks": "Your notebook",
+  "gamesMafiaStoryMet": "The mafia met. Everybody woke up.",
+  "gamesMafiaStoryQuietNight": "Everybody woke up.",
+  "gamesMafiaStoryQuietDay": "The town let everybody stay.",
+  "gamesMafiaStoryKilled": "{name} did not wake up.",
+  "@gamesMafiaStoryKilled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaStoryVotedOut": "The town voted {name} out.",
+  "@gamesMafiaStoryVotedOut": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaStoryLeft": "{name} left the game.",
+  "@gamesMafiaStoryLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaRevealCard": "Card of {name}",
+  "@gamesMafiaRevealCard": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaRevealAsk": "Do you show your card?",
+  "gamesMafiaRevealShow": "Show My Card",
+  "gamesMafiaRevealHide": "Keep It Hidden",
+  "gamesMafiaRevealSilence": "If you do not choose, it stays hidden.",
+  "gamesMafiaRevealChoosing": "{name} decides whether to show the card.",
+  "@gamesMafiaRevealChoosing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesMafiaHushLeft": "You left the round. Your microphone stays off until it is over.",
+  "gamesWhoAnswerYes": "Yes",
+  "gamesWhoAnswerNo": "No",
+  "gamesWhoAnswerUnsure": "Can’t Say",
+  "gamesWhoAnswerYours": "Your answer",
+  "gamesWhoReady": "Ready",
+  "gamesWhoReadyCount": "Ready: {count} of {all}",
+  "@gamesWhoReadyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "all": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoOthers": "The others",
+  "gamesWhoRoster": "Who Is Who",
+  "gamesWhoPlace": "Place {place}",
+  "@gamesWhoPlace": {
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoStreak": "{count} in a row",
+  "@gamesWhoStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoGaveUp": "Gave up",
+  "gamesWhoGiveUp": "Give Up",
+  "gamesWhoGiveUpTitle": "Give Up?",
+  "gamesWhoGiveUpMessage": "You will see your note and go on answering the others, but you get no place this round.",
+  "gamesWhoPass": "Pass",
+  "gamesWhoSharing": "You are sharing your screen, so the notes are folded. If you unfold one, everybody will see it.",
+  "gamesWhoNoteOf": "Note of {name}",
+  "@gamesWhoNoteOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoNoteMine": "hidden from you",
+  "gamesWhoNoteFolded": "folded",
+  "gamesWhoNoteMineWhy": "Everybody but you can read this note. Ask them about it.",
+  "gamesWhoNoteCovered": "You are watching, so the notes stay folded until the round is over. That way nobody gets a hint by accident.",
+  "gamesWhoPickTitle": "Who is {name}?",
+  "@gamesWhoPickTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoPickDetail": "Pick a character and stick the note on. Everybody will read it but {name}.",
+  "@gamesWhoPickDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoPickSearch": "Find a character",
+  "gamesWhoPickSurprise": "Surprise Me",
+  "gamesWhoPickIdeas": "Three ideas",
+  "gamesWhoPickNone": "No character by that name here.",
+  "gamesWhoPickWords": "Write “{text}”",
+  "@gamesWhoPickWords": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoPickWordsDetail": "Not on the list, in your own words",
+  "gamesWhoPickStick": "Stick It On",
+  "gamesWhoPickLoadFailed": "Cannot load the characters.",
+  "gamesWhoPickedTitle": "Your note is on {name}",
+  "@gamesWhoPickedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoPickedDetail": "You can change it until everybody is ready. Somebody here is picking for you too.",
+  "gamesWhoPickedChange": "Pick Another",
+  "gamesWhoWaitTitle": "The notes are being written",
+  "gamesWhoWaitDetail": "Every player picks a character for somebody else. The questions start when all the notes are on.",
+  "gamesWhoTurnMine": "Your turn: ask aloud",
+  "gamesWhoTurnMineDetail": "Ask something they can answer with yes or no.",
+  "gamesWhoTurnYes": "They said yes. Ask on.",
+  "gamesWhoTurnUnsure": "They cannot say. Ask something else.",
+  "gamesWhoTurnOther": "{name} asks",
+  "@gamesWhoTurnOther": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoTurnListen": "Listen to the question, then answer.",
+  "gamesWhoTurnAnswered": "You can change your answer until everybody has answered.",
+  "gamesWhoTurnWatch": "The players answer.",
+  "gamesWhoGuessOpen": "I Know Who I Am",
+  "gamesWhoGuessTitle": "Who are you?",
+  "gamesWhoGuessDetail": "If you are wrong, the turn passes.",
+  "gamesWhoGuessSearch": "Your guess",
+  "gamesWhoGuessWords": "Say “{text}”",
+  "@gamesWhoGuessWords": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoGuessWordsDetail": "Not on the list, so the others will decide whether it counts.",
+  "gamesWhoGuessKnown": "You will know at once whether it is right.",
+  "gamesWhoGuessSay": "That’s Me",
+  "gamesWhoJudgeTitle": "Does it count?",
+  "gamesWhoJudgeDetail": "{name} put it in other words. Compare them with the note.",
+  "@gamesWhoJudgeDetail": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoJudgeWatch": "The players compare it with the note.",
+  "gamesWhoJudgeMine": "The others decide",
+  "gamesWhoJudgeMineDetail": "They are voting on whether your words fit the note.",
+  "gamesWhoJudgeYes": "It Counts",
+  "gamesWhoJudgeNo": "It Doesn’t",
+  "gamesWhoJudgeVoted": "Voted",
+  "gamesWhoRevealSays": "I am {guess}",
+  "@gamesWhoRevealSays": {
+    "placeholders": {
+      "guess": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoRevealRight": "{name} takes place {place}",
+  "@gamesWhoRevealRight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoRevealRightMine": "That is you. Your place: {place}",
+  "@gamesWhoRevealRightMine": {
+    "placeholders": {
+      "place": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoRevealWrong": "Wrong guess: {name} goes on looking",
+  "@gamesWhoRevealWrong": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoRevealWrongMine": "That is not you. The turn passes.",
+  "gamesWhoRevealNo": "The answer to {name} is no",
+  "@gamesWhoRevealNo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoRevealNoMine": "They said no. The turn passes.",
+  "gamesWhoRevealGaveUp": "{name} gives up",
+  "@gamesWhoRevealGaveUp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoRevealGaveUpMine": "So this is who you were",
+  "gamesWhoNotebookTitle": "My Notebook",
+  "gamesWhoNotebookOnly": "Only you see it",
+  "gamesWhoNotebookNow": "What are you asking?",
+  "gamesWhoNotebookUnnamed": "What did you ask?",
+  "gamesWhoNotebookNot": "Not {guess}",
+  "@gamesWhoNotebookNot": {
+    "placeholders": {
+      "guess": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoNotebookEmpty": "The answers to your questions will be kept here.",
+  "gamesWhoEndFirst": "{name} guessed first",
+  "@gamesWhoEndFirst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoEndFirstMine": "You guessed first",
+  "gamesWhoEndNobody": "Nobody guessed",
+  "gamesWhoEndYou": "Your note said: {name}.",
+  "@gamesWhoEndYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoEndNotGuessed": "Did not guess",
+  "gamesWhoSharingPick": "You are sharing your screen, so {name} can see what you pick.",
+  "@gamesWhoSharingPick": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWhoQuestions": "{count, plural, one{{count} question} other{{count} questions}}",
+  "@gamesWhoQuestions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoLeft": "{count, plural, one{{count} question left.} other{{count} questions left.}}",
+  "@gamesWhoLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoEndAfter": "{count, plural, one{After {count} question} other{After {count} questions}}",
+  "@gamesWhoEndAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesWhoPickFound": "{count, plural, one{{count} match} other{{count} matches}}",
+  "@gamesWhoPickFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesLeaveTitle": "Leave the Game?",
+  "gamesLeaveMessage": "You cannot come back into this round.",
+  "gamesRemoveTitle": "Remove {name}?",
+  "@gamesRemoveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesRemoveMessage": "They cannot come back into this round.",
+  "gamesRemoveAction": "Remove",
+  "gamesLobbyStanding": "Not at the table yet: {names}",
+  "@gamesLobbyStanding": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   }
 }

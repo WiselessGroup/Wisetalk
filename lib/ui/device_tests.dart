@@ -10,6 +10,7 @@ import '../data/mic_check.dart';
 import '../data/sounds.dart';
 import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
+import '../src/rust/api/voice.dart';
 import '../theme.dart';
 import 'settings_sheet.dart';
 
@@ -28,7 +29,7 @@ class DeviceTests extends StatefulWidget {
 
   final Voice voice;
   final String? microphone;
-  final bool processing;
+  final VoiceProcessing processing;
   final String? speaker;
   final String? camera;
 

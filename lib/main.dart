@@ -25,6 +25,7 @@ import 'data/updates.dart';
 import 'l10n/app_localizations.dart';
 import 'router.dart';
 import 'src/rust/api/update.dart';
+import 'src/rust/api/voice.dart';
 import 'src/rust/frb_generated.dart';
 import 'theme.dart';
 import 'ui/call_stage.dart';
@@ -39,6 +40,11 @@ Future<void> main(List<String> args) async {
   quietAndroidLogs();
   crashReports.watch();
   await RustLib.init();
+  if (Platform.isWindows) {
+    await useOwnEchoCanceller().catchError(
+      (Object e) => debugPrint('the echo canceller of Windows stays: $e'),
+    );
+  }
   await inputFilters.detect();
   // First: while installing or updating, Velopack may end the process here.
   startUpdates();

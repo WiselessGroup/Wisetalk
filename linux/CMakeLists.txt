@@ -93,6 +93,7 @@ pkg_check_modules(SCREEN_SHARE REQUIRED IMPORTED_TARGET
 pkg_check_modules(SCREEN_SOUND IMPORTED_TARGET libpulse libpulse-simple)
 add_library(screen_share STATIC
   "runner/screen_share.cc"
+  "../native/voice_hook.cc"
   "${WEBRTC_PLUGIN_DIR}/loopback_capturer_factory.cc"
   "${WEBRTC_PLUGIN_DIR}/pulse_loopback_capturer.cc")
 apply_standard_settings(screen_share)

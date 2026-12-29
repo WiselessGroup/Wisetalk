@@ -56,7 +56,7 @@ class MicrophoneTest {
   }
 
   Future<void> _open(Voice voice) async {
-    await voice.selectMicrophone();
+    await voice.prepareMicrophone();
     final microphone = _microphone = await lk.LocalAudioTrack.create(
       voice.audioCapture(),
     );

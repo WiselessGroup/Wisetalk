@@ -2,7 +2,8 @@
 // portal session for the life of the app, so it asks once, and it can't take
 // windows. This asks the portal anew for every share, reads the picture with
 // GStreamer's pipewiresrc, and feeds it to WebRTC through a custom video
-// source registered with flutter_webrtc like any other track.
+// source registered with flutter_webrtc like any other track. Sound without a
+// picture goes the same way, over a channel of its own.
 
 #include "screen_share.h"
 
@@ -22,6 +23,8 @@
 #include <memory>
 #include <string>
 #include <vector>
+
+#include "../../native/voice_hook.h"
 
 namespace {
 
@@ -129,6 +132,7 @@ struct Share {
 
 FlMethodChannel* g_channel = nullptr;
 Share* g_share = nullptr;
+std::unique_ptr<LoopbackCapturer> g_sound;
 
 void Answer(Share* share, const char* outcome) {
   if (share->call == nullptr) return;
@@ -522,12 +526,11 @@ void Start(FlMethodCall* call) {
 }
 
 // Records the system's sound into the stream, for screen_sound.rs to move
-// onto the mix without the call.
-bool AddSound() {
+// onto the mix without the call; null when it can't.
+std::unique_ptr<LoopbackCapturer> RecordSound(const std::string& stream_id) {
   RTCPeerConnectionFactory* factory = Plugin::Factory();
-  if (g_share == nullptr || g_share->sound || factory == nullptr) return false;
-  scoped_refptr<RTCMediaStream> stream = Plugin::Stream(g_share->stream_id);
-  if (!stream) return false;
+  scoped_refptr<RTCMediaStream> stream = Plugin::Stream(stream_id);
+  if (!stream || factory == nullptr) return nullptr;
   libwebrtc::RTCAudioOptions untouched;
   untouched.echo_cancellation = false;
   untouched.auto_gain_control = false;
@@ -536,10 +539,20 @@ bool AddSound() {
   auto source = factory->CreateAudioSource(
       id, libwebrtc::RTCAudioSource::SourceType::kCustom, untouched);
   auto capturer = flutter_webrtc_plugin::CreateLoopbackCapturer("");
-  if (!capturer || !capturer->Start(source)) return false;
-  g_share->sound = std::move(capturer);
+  if (!capturer || !capturer->Start(source)) return nullptr;
   stream->AddTrack(factory->CreateAudioTrack(source, id));
-  return true;
+  return capturer;
+}
+
+bool AddSound() {
+  if (g_share == nullptr || g_share->sound) return false;
+  g_share->sound = RecordSound(g_share->stream_id);
+  return g_share->sound != nullptr;
+}
+
+void StopSound() {
+  if (g_sound) g_sound->Stop();
+  g_sound.reset();
 }
 
 void MethodCalled(FlMethodChannel*, FlMethodCall* call, gpointer) {
@@ -557,6 +570,29 @@ void MethodCalled(FlMethodChannel*, FlMethodCall* call, gpointer) {
   }
 }
 
+// Which program it is, screen_sound.rs knows.
+void SoundMethodCalled(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  const gchar* method = fl_method_call_get_name(call);
+  if (g_strcmp0(method, "start") == 0) {
+    StopSound();
+    FlValue* stream =
+        fl_value_lookup_string(fl_method_call_get_args(call), "stream");
+    g_sound = RecordSound(fl_value_get_string(stream));
+    g_autoptr(FlValue) started = fl_value_new_bool(g_sound != nullptr);
+    fl_method_call_respond_success(call, started, nullptr);
+  } else if (g_strcmp0(method, "stop") == 0) {
+    StopSound();
+    fl_method_call_respond_success(call, nullptr, nullptr);
+  } else if (g_strcmp0(method, "cleanVoice") == 0) {
+    g_autoptr(FlValue) hooked = fl_value_new_bool(
+        HookVoice(flutter_webrtc_plugin_get_shared_instance(),
+                  fl_value_get_int(fl_method_call_get_args(call))));
+    fl_method_call_respond_success(call, hooked, nullptr);
+  } else {
+    fl_method_call_respond_not_implemented(call, nullptr);
+  }
+}
+
 }  // namespace
 
 void screen_share_register(FlBinaryMessenger* messenger) {
@@ -565,5 +601,10 @@ void screen_share_register(FlBinaryMessenger* messenger) {
                                     "net.wiseless.wisetalk/screen_share",
                                     FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(g_channel, MethodCalled, nullptr,
+                                            nullptr);
+  // Lives as long as the application, as the one above.
+  FlMethodChannel* sound = fl_method_channel_new(
+      messenger, "net.wiseless.wisetalk/app_sound", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(sound, SoundMethodCalled, nullptr,
                                             nullptr);
 }

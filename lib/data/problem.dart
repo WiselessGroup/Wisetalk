@@ -21,6 +21,8 @@ String problemText(
     };
   }
   final by = problem['by'] is String ? problem['by'] as String : '';
+  final most = problem['max'] is int ? problem['max'] as int : 0;
+  final least = problem['min'] is int ? problem['min'] as int : 0;
   return switch (problem['key'] as String) {
     'not_signed_in' => texts.problemNotSignedIn,
     'account_required' => texts.problemAccountRequired,
@@ -139,6 +141,26 @@ String problemText(
     'guest_removed_by' => texts.problemGuestRemovedBy(by),
     'banned_from_server' => texts.problemBannedFromServer,
     'guest_sign_in_closed_by_admin' => texts.problemGuestSignInClosedByAdmin,
+    'only_managers_stream_sound' => texts.problemOnlyManagersStreamSound,
+    'sound_stream_taken' => texts.soundTaken(by),
+    'sound_title_length' => texts.problemSoundTitleLength,
+    'only_managers_run_games' => texts.problemOnlyManagersRunGames,
+    'game_off' => texts.problemGameOff,
+    'no_game' => texts.problemNoGame,
+    'game_already_open' => texts.problemGameAlreadyOpen,
+    'game_setup_invalid' => texts.problemGameSetupInvalid,
+    'game_needs_players' => texts.problemGameNeedsPlayers(least),
+    'game_full' => texts.problemGameFull(most),
+    'not_a_player' => texts.problemNotAPlayer,
+    'not_now' => texts.problemNotNow,
+    'game_text_invalid' => texts.problemGameTextInvalid,
+    'no_such_preset' => texts.problemNoSuchPreset,
+    'preset_built_in' => texts.problemPresetBuiltIn,
+    'preset_invalid' => texts.problemPresetInvalid(
+      '${problem['path'] ?? ''}',
+      '${problem['detail'] ?? ''}',
+    ),
+    'too_many_presets' => texts.problemTooManyPresets,
     'hello_first' => texts.problemHelloFirst,
     'unreadable_command' => texts.problemUnreadableCommand,
     'unsupported_protocol' => texts.problemUnsupportedProtocol,

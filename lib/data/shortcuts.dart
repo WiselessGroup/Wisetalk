@@ -18,6 +18,8 @@ bool get _apple =>
 
 /// What a shortcut can do in a call.
 enum CallAction {
+  /// Push to talk: the one action that lasts as long as its key is held.
+  talk(0x0007002c), // Space
   toggleMute(0x00070010), // M
   toggleAway(0x00070004), // A
   mute(null),
@@ -29,14 +31,15 @@ enum CallAction {
 
   /// What Settings calls it, in [texts].
   String label(AppLocalizations texts) => switch (this) {
+    CallAction.talk => texts.shortcutTalk,
     CallAction.toggleMute => texts.shortcutToggleMute,
     CallAction.toggleAway => texts.shortcutToggleAway,
     CallAction.mute => texts.shortcutMute,
     CallAction.unmute => texts.shortcutUnmute,
   };
 
-  /// Ctrl+Shift+M and Ctrl+Shift+A, with Command for Ctrl on a Mac; the
-  /// one-way actions start unbound.
+  /// Ctrl+Shift+Space, Ctrl+Shift+M and Ctrl+Shift+A, with Command for Ctrl
+  /// on a Mac; the one-way actions start unbound.
   KeyCombo? get defaultCombo {
     final key = _defaultKey;
     if (key == null) return null;
@@ -48,6 +51,9 @@ enum CallAction {
     );
   }
 }
+
+/// A shortcut's key went down, or up again.
+typedef ShortcutPress = ({CallAction action, bool down});
 
 /// A key with the modifiers held while pressing it.
 @immutable
@@ -154,6 +160,14 @@ class KeyCombo {
       keyboard.isAltPressed == alt &&
       keyboard.isShiftPressed == shift &&
       keyboard.isMetaPressed == meta;
+
+  /// Whether [keyboard] still holds all of this, whatever else is down.
+  bool stillHeldIn(HardwareKeyboard keyboard) =>
+      keyboard.isPhysicalKeyPressed(key) &&
+      (!control || keyboard.isControlPressed) &&
+      (!alt || keyboard.isAltPressed) &&
+      (!shift || keyboard.isShiftPressed) &&
+      (!meta || keyboard.isMetaPressed);
 
   bool get _functionKey =>
       (key.usbHidUsage >= 0x0007003a && key.usbHidUsage <= 0x00070045) ||

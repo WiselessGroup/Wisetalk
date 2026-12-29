@@ -57,6 +57,15 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# runner/app_sound.cpp works inside flutter_webrtc: with its headers, built as
+# the plugin builds itself (its classes change shape without the first), and
+# with the libraries of the plugin's recorder.
+target_compile_definitions(${BINARY_NAME} PRIVATE
+  RTC_DESKTOP_DEVICE LIB_WEBRTC_API_DLL)
+target_link_libraries(${BINARY_NAME} PRIVATE
+  "${flutter_webrtc_bundled_libraries}.lib"
+  avrt.lib mmdevapi.lib runtimeobject.lib winmm.lib)
+
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/downloads.cmake")
 
 

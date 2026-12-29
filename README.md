@@ -67,6 +67,8 @@ Then type your server's address and sign in through your browser, or as a guest 
 - Moderators mute people, kick them, and move them to another channel from their menu.
 - Connection bars with ping and loss, so you can tell whose network it is.
 - Ctrl+Shift+M and Ctrl+Shift+A (⌘ on a Mac) while the window is in front, and global hotkeys on Windows, macOS and Linux (on Wayland, where the desktop has the GlobalShortcuts portal).
+- Voice cleaning on your own computer, on Linux and Windows: typing and room noise go away before anything is sent. Voice Isolation also holds back other people nearby while you are silent. A Mac and most phones do this themselves.
+- Push to Talk with a hotkey, over other windows too, or by holding the microphone button on a phone.
 - Guest passports: a guest the server knows and never kicked isn't held back by the limits of a shared address.
 - Moderation and everyday admin: mutes, kicks, bans, owners, channel and space settings, creating and reordering. Whitelists, per-role permissions and setting channel icons stay in the web client, which gets every admin feature first.
 - Settings for devices, voice processing, sounds, summons and notifications, with a test of the microphone, the output and the camera before a call. Phones get a one-column layout and full-screen sheets.

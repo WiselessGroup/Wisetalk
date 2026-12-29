@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/data/mic_check.dart';
 import 'package:wisetalk/data/voice.dart';
 import 'package:wisetalk/l10n/app_localizations.dart';
+import 'package:wisetalk/src/rust/api/voice.dart';
 import 'package:wisetalk/theme.dart';
 import 'package:wisetalk/ui/device_tests.dart';
 
@@ -50,7 +51,7 @@ void main() {
           body: DeviceTests(
             voice: voice,
             microphone: null,
-            processing: true,
+            processing: VoiceProcessing.standard,
             speaker: null,
             camera: null,
             onAllowed: () {},

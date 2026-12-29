@@ -14,6 +14,7 @@ import '../src/rust/api/text.dart';
 import 'address.dart';
 import 'api.dart';
 import 'device.dart';
+import 'games.dart';
 import 'language.dart';
 import 'problem.dart';
 import 'protocol.dart';
@@ -39,6 +40,9 @@ class Gateway extends ChangeNotifier {
   /// The server's custom emoji, for channel and space icons (WLK-50).
   List<CustomEmoji> emoji = [];
   List<ChannelView> channels = [];
+
+  /// The games that are switched on here; servers before 2.0 have none.
+  List<GameKind> games = [];
   String? error;
 
   /// Why this session is over: banned, signed out elsewhere.
@@ -377,10 +381,13 @@ class Gateway extends ChangeNotifier {
             ChannelView.fromJson(c as Map<String, dynamic>),
         ];
         emoji = _emojiList(ready['emoji']);
+        games = GameKind.listOf(ready['games']);
         status = GatewayStatus.ready;
         error = null;
       case 'emoji_updated':
         emoji = _emojiList((data as Map<String, dynamic>)['emoji']);
+      case 'games_updated':
+        games = GameKind.listOf((data as Map<String, dynamic>)['games']);
       case 'channel_updated':
         final view = ChannelView.fromJson(data as Map<String, dynamic>);
         final index = channels.indexWhere(

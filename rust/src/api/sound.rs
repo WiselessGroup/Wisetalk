@@ -13,3 +13,9 @@
 pub fn play_sound(pcm: Vec<u8>, rate: u32, device: Option<String>) -> bool {
     crate::sound::play(&pcm, rate, device.as_deref())
 }
+
+/// The id of the system's default output or microphone, as flutter_webrtc
+/// lists it. Windows only, `None` elsewhere.
+pub fn default_device(input: bool) -> Option<String> {
+    crate::sound::default_device(input)
+}

@@ -38,41 +38,43 @@ class _PeerConnection extends Fake implements rtc.RTCPeerConnection {
   Future<void> setRemoteDescription(
     rtc.RTCSessionDescription description,
   ) async => remote.add(description);
+
+  @override
+  Future<void> setLocalDescription(
+    rtc.RTCSessionDescription description,
+  ) async {}
 }
 
-String section(String mid, String fmtp) => [
+String section(String mid, String fmtp, {String? track}) => [
   'm=audio 9 UDP/TLS/RTP/SAVPF 111',
   'a=mid:$mid',
+  if (track != null) 'a=msid:- $track',
   'a=rtpmap:111 opus/48000/2',
   'a=fmtp:111 $fmtp',
   '',
 ].join('\r\n');
 
-lk_rtc.SignalRequest addTrack(
-  lk_models.TrackType type,
-  lk_models.TrackSource source,
-) => lk_rtc.SignalRequest(
-  addTrack: lk_rtc.AddTrackRequest(cid: 'c', type: type, source: source),
-);
+lk_rtc.SignalRequest addTrack(String id, lk_models.TrackSource source) =>
+    lk_rtc.SignalRequest(
+      addTrack: lk_rtc.AddTrackRequest(
+        cid: id,
+        type: lk_models.TrackType.AUDIO,
+        source: source,
+      ),
+    );
 
 void main() {
-  test('marks the microphone stereo, and only it', () {
+  test('marks the tracks that are stereo, and only them', () {
     final socket = _Socket();
     final audio = StereoAudio();
     final stereo = StereoSocket(socket, audio);
-    final microphone = addTrack(
-      lk_models.TrackType.AUDIO,
-      lk_models.TrackSource.MICROPHONE,
-    );
-    final camera = addTrack(
-      lk_models.TrackType.VIDEO,
-      lk_models.TrackSource.CAMERA,
-    );
+    final microphone = addTrack('voice', lk_models.TrackSource.MICROPHONE);
+    final music = addTrack('music', lk_models.TrackSource.SCREEN_SHARE_AUDIO);
 
+    stereo.send(music.writeToBuffer());
+    audio.bitrates['music'] = 192000;
+    stereo.send(music.writeToBuffer());
     stereo.send(microphone.writeToBuffer());
-    audio.stereo = true;
-    stereo.send(microphone.writeToBuffer());
-    stereo.send(camera.writeToBuffer());
     stereo.send(
       lk_rtc.SignalRequest(leave: lk_rtc.LeaveRequest()).writeToBuffer(),
     );
@@ -96,29 +98,62 @@ void main() {
     expect(pc.onSelectedCandidatePairChanged, heard);
   });
 
-  test('publishes in stereo while the microphone is stereo', () async {
-    final audio = StereoAudio()..bitrate = 128000;
-    final inner = _PeerConnection(section('0', 'minptime=10'));
+  test('tells of what it publishes, not of what it subscribes to', () async {
+    var told = 0;
+    final audio = StereoAudio()..onNegotiated = () => told++;
+    final pc = StereoPeerConnection(_PeerConnection(''), audio);
+
+    await pc.setRemoteDescription(rtc.RTCSessionDescription('', 'offer'));
+    await pc.setLocalDescription(rtc.RTCSessionDescription('', 'answer'));
+    expect(told, 0);
+    await pc.setLocalDescription(rtc.RTCSessionDescription('', 'offer'));
+    await pc.setRemoteDescription(rtc.RTCSessionDescription('', 'answer'));
+    expect(told, 2);
+  });
+
+  test('each track goes out in stereo or mono by itself', () async {
+    final audio = StereoAudio();
+    final inner = _PeerConnection(
+      section('0', 'minptime=10', track: 'voice') +
+          section('1', 'minptime=10', track: 'music'),
+    );
     final pc = StereoPeerConnection(inner, audio);
 
     expect((await pc.createOffer()).sdp, inner.sdp);
-    audio.stereo = true;
+    audio.bitrates['music'] = 192000;
     final offer = await pc.createOffer();
     expect(offer.type, 'offer');
     expect(
       offer.sdp,
-      contains('a=fmtp:111 minptime=10;stereo=1;sprop-stereo=1'),
+      section('0', 'minptime=10', track: 'voice') +
+          section('1', 'minptime=10;stereo=1;sprop-stereo=1', track: 'music'),
     );
 
+    const answer = 'minptime=10;stereo=1;maxaveragebitrate=510000';
     await pc.setRemoteDescription(
       rtc.RTCSessionDescription(
-        section('0', 'minptime=10;stereo=1;maxaveragebitrate=510000'),
+        section('0', 'minptime=10') + section('1', answer),
         'answer',
       ),
     );
     expect(
       inner.remote.single.sdp,
-      contains('a=fmtp:111 minptime=10;stereo=1;maxaveragebitrate=128000'),
+      section('0', 'minptime=10') +
+          section('1', 'minptime=10;stereo=1;maxaveragebitrate=192000'),
+    );
+
+    audio.bitrates['voice'] = 128000;
+    await pc.createOffer();
+    await pc.setRemoteDescription(
+      rtc.RTCSessionDescription(
+        section('0', answer) + section('1', answer),
+        'answer',
+      ),
+    );
+    expect(
+      inner.remote.last.sdp,
+      section('0', 'minptime=10;stereo=1;maxaveragebitrate=128000') +
+          section('1', 'minptime=10;stereo=1;maxaveragebitrate=192000'),
     );
   });
 

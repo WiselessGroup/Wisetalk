@@ -9,3 +9,4 @@ pub mod sound;
 pub mod text;
 pub mod trust;
 pub mod update;
+pub mod voice;

@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "app_sound.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -36,6 +37,8 @@ class FlutterWindow : public Win32Window {
   // off for closing (lib/data/app_window.dart).
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       window_channel_;
+
+  std::unique_ptr<AppSound> app_sound_;
 
   // Covers the whole monitor without a frame, or puts the window back as
   // it was.

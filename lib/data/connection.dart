@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat.dart';
 import 'device.dart';
+import 'game_table.dart';
 import 'gateway.dart';
 import 'global_shortcuts.dart';
 import 'picture_in_picture.dart';
@@ -19,12 +20,13 @@ import 'trust.dart';
 import 'voice.dart';
 
 class Connection {
-  const Connection(this.gateway, this.voice, this.chats, this.pip);
+  const Connection(this.gateway, this.voice, this.chats, this.pip, this.table);
 
   final Gateway gateway;
   final Voice voice;
   final Chats chats;
   final PictureInPicture pip;
+  final GameTable table;
 }
 
 final connectionProvider = FutureProvider<Connection?>((ref) async {
@@ -45,6 +47,7 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
   final shortcuts = GlobalShortcuts(voice, ref.read(preferencesProvider));
   final chats = Chats(gateway, device, account: session.me.id, trust: trust);
   final pip = PictureInPicture(voice);
+  final table = GameTable(gateway, voice);
   void signedOut() {
     if (gateway.mustSignIn) {
       gateway.removeListener(signedOut);
@@ -79,10 +82,11 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
     pip.dispose();
     chats.dispose();
     shortcuts.dispose();
+    table.dispose();
     voice.dispose();
     trust.dispose();
     gateway.dispose();
   });
   unawaited(gateway.connect());
-  return Connection(gateway, voice, chats, pip);
+  return Connection(gateway, voice, chats, pip, table);
 });

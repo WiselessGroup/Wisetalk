@@ -1,10 +1,11 @@
-// Stereo Opus for the microphone, which LiveKit's Flutter SDK can't publish
-// on its own: it has no stereo publish option and never touches Opus in the
-// SDP. The room gets an engine of its own instead, with two hooks the SDK
-// takes as constructor arguments, so nothing of it is forked:
+// Stereo Opus for the microphone and for streamed sound, which LiveKit's
+// Flutter SDK can't publish on its own: it has no stereo publish option and
+// never touches Opus in the SDP. The room gets an engine of its own instead,
+// with two hooks the SDK takes as constructor arguments, so nothing of it is
+// forked:
 //
-// - the signal socket marks the microphone's AddTrackRequest TF_STEREO,
-//   as the JavaScript SDK does with forceStereo. The server then answers
+// - the signal socket marks a stereo track's AddTrackRequest TF_STEREO, as
+//   the JavaScript SDK does with forceStereo. The server then answers
 //   with stereo=1 (the encoder sends two channels) and offers the track to
 //   everyone else with sprop-stereo=1, so browsers decode it in stereo;
 // - every peer connection goes through StereoPeerConnection, which sets
@@ -34,15 +35,15 @@ import 'package:livekit_client/src/support/websocket.dart' as lk_ws;
 
 import 'opus_sdp.dart';
 
-/// How the microphone goes out of the rooms made by [room]. Read when the
-/// track is published and while it negotiates, so set it before publishing.
+/// Which tracks go out in stereo of the rooms made by [room].
 class StereoAudio {
-  /// Two channels instead of one.
-  bool stereo = false;
+  /// Their ids, each with its bitrate, which caps the encoder from the start
+  /// (the server's answer says 510 kbps). Read when a track is published and
+  /// while it negotiates, so put it here before publishing.
+  final bitrates = <String, int>{};
 
-  /// The channel's audio bitrate, which caps the stereo encoder from the
-  /// start (the server's answer says 510 kbps).
-  int bitrate = 64000;
+  /// The connection a room publishes with has taken an offer or its answer.
+  void Function()? onNegotiated;
 
   lk.Room room(lk.RoomOptions options) => lk.Room(
     engine: lk_engine.Engine(
@@ -59,9 +60,9 @@ class StereoAudio {
   );
 }
 
-/// The signal connection to LiveKit, marking the microphone's AddTrackRequest
-/// on its way out: SignalClient sends it from an extension method, which
-/// can't be overridden.
+/// The signal connection to LiveKit, marking the AddTrackRequest of a stereo
+/// track on its way out: SignalClient sends it from an extension method,
+/// which can't be overridden.
 @visibleForTesting
 class StereoSocket extends lk_ws.LiveKitWebSocket {
   StereoSocket(this._socket, this._audio) {
@@ -84,12 +85,11 @@ class StereoSocket extends lk_ws.LiveKitWebSocket {
 
   @override
   void send(List<int> data) {
-    if (_audio.stereo) {
+    if (_audio.bitrates.isNotEmpty) {
       final request = lk_rtc.SignalRequest.fromBuffer(data);
       if (request.hasAddTrack()) {
         final track = request.addTrack;
-        if (track.type == lk_models.TrackType.AUDIO &&
-            track.source == lk_models.TrackSource.MICROPHONE &&
+        if (_audio.bitrates.containsKey(track.cid) &&
             !track.audioFeatures.contains(
               lk_models.AudioTrackFeature.TF_STEREO,
             )) {
@@ -117,6 +117,9 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
   /// Mids of the tracks the server sends in stereo, from its last offer.
   Set<String> _stereoMids = const {};
 
+  /// Bitrates by mid of the tracks we send in stereo, from our last offer.
+  Map<String, int> _bitrates = const {};
+
   @override
   Future<rtc.RTCSessionDescription> createOffer([
     Map<String, dynamic>? constraints,
@@ -126,9 +129,17 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
         ? await _pc.createOffer()
         : await _pc.createOffer(constraints);
     final sdp = offer.sdp;
-    if (!_audio.stereo || sdp == null) return offer;
+    _bitrates = {
+      if (sdp != null)
+        for (final MapEntry(key: mid, value: track) in tracksByMid(sdp).entries)
+          mid: ?_audio.bitrates[track],
+    };
+    if (_bitrates.isEmpty || sdp == null) return offer;
     return rtc.RTCSessionDescription(
-      setOpusParameters(sdp, const {'stereo': '1', 'sprop-stereo': '1'}),
+      setOpusParameters(sdp, const {
+        'stereo': '1',
+        'sprop-stereo': '1',
+      }, where: _bitrates.containsKey),
       offer.type,
     );
   }
@@ -150,23 +161,29 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
   }
 
   @override
-  Future<void> setRemoteDescription(rtc.RTCSessionDescription description) {
+  Future<void> setRemoteDescription(
+    rtc.RTCSessionDescription description,
+  ) async {
+    await _pc.setRemoteDescription(_munged(description));
+    if (description.type == 'answer') _audio.onNegotiated?.call();
+  }
+
+  rtc.RTCSessionDescription _munged(rtc.RTCSessionDescription description) {
     final sdp = description.sdp;
-    if (sdp == null) return _pc.setRemoteDescription(description);
+    if (sdp == null) return description;
     if (description.type == 'offer') {
       _stereoMids = stereoMids(sdp);
-    } else if (description.type == 'answer' && _audio.stereo) {
-      return _pc.setRemoteDescription(
-        rtc.RTCSessionDescription(
-          setOpusParameters(sdp, {
-            'stereo': '1',
-            'maxaveragebitrate': '${_audio.bitrate}',
-          }),
-          description.type,
-        ),
-      );
+    } else if (description.type == 'answer' && _bitrates.isNotEmpty) {
+      var munged = sdp;
+      for (final MapEntry(key: mid, value: bitrate) in _bitrates.entries) {
+        munged = setOpusParameters(munged, {
+          'stereo': '1',
+          'maxaveragebitrate': '$bitrate',
+        }, where: (section) => section == mid);
+      }
+      return rtc.RTCSessionDescription(munged, description.type);
     }
-    return _pc.setRemoteDescription(description);
+    return description;
   }
 
   // Everything else as the real connection does it.
@@ -298,8 +315,13 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
   Future<rtc.RTCSessionDescription?> getLocalDescription() =>
       _pc.getLocalDescription();
   @override
-  Future<void> setLocalDescription(rtc.RTCSessionDescription description) =>
-      _pc.setLocalDescription(description);
+  Future<void> setLocalDescription(
+    rtc.RTCSessionDescription description,
+  ) async {
+    await _pc.setLocalDescription(description);
+    if (description.type == 'offer') _audio.onNegotiated?.call();
+  }
+
   @override
   Future<rtc.RTCSessionDescription?> getRemoteDescription() =>
       _pc.getRemoteDescription();

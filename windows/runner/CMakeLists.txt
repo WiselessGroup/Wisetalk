@@ -7,14 +7,21 @@ project(runner LANGUAGES CXX)
 #
 # Any new source files that you add to the application should be added here.
 add_executable(${BINARY_NAME} WIN32
+  "app_sound.cpp"
+  "application_loopback_capturer.cc"
   "flutter_window.cpp"
   "main.cpp"
   "utils.cpp"
   "win32_window.cpp"
+  "../../native/voice_hook.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
   "Runner.rc"
   "runner.exe.manifest"
 )
+
+# Its copyright notice is not in Latin letters.
+set_source_files_properties("application_loopback_capturer.cc" PROPERTIES
+  COMPILE_OPTIONS "/utf-8")
 
 # Apply the standard set of build settings. This can be removed for applications
 # that need different build settings.

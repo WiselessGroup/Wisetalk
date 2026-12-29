@@ -107,6 +107,19 @@ void main() {
     ]);
   });
 
+  test('knows which section sends which track', () {
+    final offer = sdp([
+      ...session,
+      ...audio('0'),
+      'a=msid:- voice',
+      ...audio('1'),
+      ...video,
+      'a=msid:camera picture',
+    ]);
+    expect(tracksByMid(offer), {'0': 'voice', '2': 'picture'});
+    expect(tracksByMid(''), isEmpty);
+  });
+
   test('finds no stereo where there is none', () {
     expect(stereoMids(sdp([...session, ...audio('0'), ...video])), isEmpty);
     expect(stereoMids(''), isEmpty);

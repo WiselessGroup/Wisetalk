@@ -4,14 +4,15 @@
 //! flutter_webrtc records a screen share's sound from the monitor of the
 //! default output, where the voices of the call play too, so everyone would
 //! hear themselves. Windows leaves our own process out in the plugin
-//! (WASAPI process loopback), Android in ScreenSound.kt. Here a session
+//! (WASAPI process loopback), Android in ScreenSound.kt. On Linux a session
 //! does it from the outside, through libpulse, which PipeWire speaks as
 //! well (pipewire-pulse):
 //!
 //! 1. it loads a null sink of its own, `wisetalk_screen_sound`;
-//! 2. it records every playback stream of every other process from its
-//!    sink's monitor (`pa_stream_set_monitor_stream`), mixes them and plays
-//!    the mix into that sink. What the person hears doesn't change;
+//! 2. it records every playback stream of every other process, or of one
+//!    program alone, from its sink's monitor (`pa_stream_set_monitor_stream`),
+//!    mixes them and plays the mix into that sink. What the person hears
+//!    doesn't change. The monitor comes after the stream's own volume;
 //! 3. when the plugin opens its recording ("System audio loopback"), it
 //!    moves it to the null sink's monitor, so the plugin records the mix.
 //!
@@ -19,11 +20,19 @@
 //! stops it, and unloads its sink. libpulse is loaded at run time, as for
 //! the owl's cues (`sound.rs`): without it there is no sound to share.
 
-pub(crate) use imp::{attached, start, stop};
+pub(crate) use imp::{apps, attached, runs, start, stop};
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
 mod imp {
-    pub fn start() -> bool {
+    pub fn apps() -> Vec<(String, String)> {
+        Vec::new()
+    }
+
+    pub fn runs(_app: &str) -> bool {
+        false
+    }
+
+    pub fn start(_app: Option<String>) -> bool {
         false
     }
 
@@ -34,8 +43,197 @@ mod imp {
     pub fn stop() {}
 }
 
+/// The running processes: the parent of each, and the file it runs.
+#[cfg(any(target_os = "windows", test))]
+type Processes = std::collections::HashMap<u32, (u32, String)>;
+
+/// The process whose tree is the program that plays from `pid`: Chromium
+/// plays from a child of its own. `None` for what has `own` in its tree, as
+/// a browser that opened a wisetalk: link does: the call would be recorded.
+#[cfg(any(target_os = "windows", test))]
+fn program(processes: &Processes, own: u32, pid: u32) -> Option<u32> {
+    // A process keeps its parent's id after that is gone, and another may get
+    // it, so the way up can go in circles.
+    let mut passed = std::collections::HashSet::new();
+    let mut next = own;
+    while passed.insert(next) {
+        match processes.get(&next) {
+            Some((parent, _)) => next = *parent,
+            None => break,
+        }
+    }
+    let mut process = processes.get(&pid)?;
+    if !passed.insert(pid) {
+        return None;
+    }
+    let mut top = pid;
+    while let Some(parent) = processes.get(&process.0) {
+        // WebView2 plays for the program that shows it.
+        let same = parent.1 == process.1 || process.1 == "msedgewebview2.exe";
+        if !same || !passed.insert(process.0) {
+            break;
+        }
+        top = process.0;
+        process = parent;
+    }
+    Some(top)
+}
+
+/// Who plays on Windows. The recording itself is the runner's
+/// (windows/runner/app_sound.cpp).
+#[cfg(target_os = "windows")]
+mod imp {
+    use std::collections::BTreeMap;
+    use std::path::Path;
+
+    use windows::Win32::Foundation::{CloseHandle, RPC_E_CHANGED_MODE, S_OK};
+    use windows::Win32::Media::Audio::{
+        AudioSessionStateExpired, DEVICE_STATE_ACTIVE, IAudioSessionControl, IAudioSessionControl2,
+        IAudioSessionManager2, IMMDevice, IMMDeviceEnumerator, MMDeviceEnumerator, eRender,
+    };
+    use windows::Win32::System::Com::{
+        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+    };
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
+    };
+    use windows::core::{Interface, Result};
+
+    use super::{Processes, program};
+
+    /// The id is `pid/file`: Windows gives a pid out again.
+    pub fn apps() -> Vec<(String, String)> {
+        // SAFETY: joins this thread to COM; undone below when it worked.
+        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        // A thread already in a single-threaded apartment does as well.
+        if com.is_err() && com != RPC_E_CHANGED_MODE {
+            return Vec::new();
+        }
+        let players = players().unwrap_or_default();
+        if com.is_ok() {
+            // SAFETY: pairs the CoInitializeEx above; `players` has released
+            // every COM object it made.
+            unsafe { CoUninitialize() };
+        }
+        let processes = processes().unwrap_or_default();
+        let apps: BTreeMap<_, _> = players
+            .into_iter()
+            .filter_map(|pid| {
+                let pid = program(&processes, std::process::id(), pid)?;
+                let (_, file) = processes.get(&pid)?;
+                let name = Path::new(file).file_stem()?.to_string_lossy();
+                Some((format!("{pid}/{file}"), name.into_owned()))
+            })
+            .collect();
+        let mut apps: Vec<_> = apps.into_iter().collect();
+        apps.sort_by_key(|(_, name)| name.to_lowercase());
+        apps
+    }
+
+    pub fn runs(app: &str) -> bool {
+        let Some((pid, file)) = app.split_once('/') else {
+            return false;
+        };
+        let Ok(pid) = pid.parse::<u32>() else {
+            return false;
+        };
+        // Not knowing is no reason to end a stream.
+        processes().map_or(true, |running| {
+            running
+                .get(&pid)
+                .is_some_and(|(_, its_file)| its_file == file)
+        })
+    }
+
+    pub fn start(_app: Option<String>) -> bool {
+        false
+    }
+
+    pub fn attached(_timeout_ms: u32) -> bool {
+        false
+    }
+
+    pub fn stop() {}
+
+    /// The processes with a sound session on any output, as the volume mixer
+    /// shows them.
+    fn players() -> Result<Vec<u32>> {
+        let mut players = Vec::new();
+        // SAFETY: COM calls, on a thread in COM; the results own their
+        // references.
+        unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let outputs = enumerator.EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)?;
+            for i in 0..outputs.GetCount()? {
+                // One just unplugged fails alone.
+                let on_it = outputs.Item(i).and_then(|output| players_on(&output));
+                players.extend(on_it.unwrap_or_default());
+            }
+        }
+        Ok(players)
+    }
+
+    fn players_on(output: &IMMDevice) -> Result<Vec<u32>> {
+        // SAFETY: as in `players`.
+        unsafe {
+            let manager: IAudioSessionManager2 = output.Activate(CLSCTX_ALL, None)?;
+            let sessions = manager.GetSessionEnumerator()?;
+            Ok((0..sessions.GetCount()?)
+                .filter_map(|i| player(&sessions.GetSession(i).ok()?).ok()?)
+                .collect())
+        }
+    }
+
+    fn player(session: &IAudioSessionControl) -> Result<Option<u32>> {
+        // SAFETY: as in `players`.
+        unsafe {
+            let session: IAudioSessionControl2 = session.cast()?;
+            if session.IsSystemSoundsSession() == S_OK
+                || session.GetState()? == AudioSessionStateExpired
+            {
+                return Ok(None);
+            }
+            session.GetProcessId().map(Some)
+        }
+    }
+
+    fn processes() -> Result<Processes> {
+        let mut processes = Processes::new();
+        let mut entry = PROCESSENTRY32W {
+            dwSize: size_of::<PROCESSENTRY32W>() as u32,
+            ..Default::default()
+        };
+        // SAFETY: `entry` has its size set and outlives the calls; the
+        // snapshot is closed once, after the last of them.
+        unsafe {
+            let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)?;
+            let mut more = Process32FirstW(snapshot, &mut entry);
+            while more.is_ok() {
+                // One that has quit stays while somebody holds a handle.
+                if entry.cntThreads > 0 {
+                    let file = entry
+                        .szExeFile
+                        .split(|&c| c == 0)
+                        .next()
+                        .unwrap_or_default();
+                    processes.insert(
+                        entry.th32ProcessID,
+                        (entry.th32ParentProcessID, String::from_utf16_lossy(file)),
+                    );
+                }
+                more = Process32NextW(snapshot, &mut entry);
+            }
+            let _ = CloseHandle(snapshot);
+        }
+        Ok(processes)
+    }
+}
+
 #[cfg(target_os = "linux")]
 mod imp {
+    use std::collections::BTreeMap;
     use std::collections::HashMap;
     use std::collections::VecDeque;
     use std::ffi::{CStr, c_char, c_int, c_void};
@@ -48,6 +246,11 @@ mod imp {
     const MONITOR_NAME: &CStr = c"wisetalk_screen_sound.monitor";
     const SINK_ARGUMENTS: &CStr = c"sink_name=wisetalk_screen_sound rate=48000 channels=2 \
         sink_properties=device.description=Wisetalk\\ screen\\ sound";
+    /// Without any other sink (Bluetooth headphones went away) the system
+    /// plays everything, the call too, into ours, and the call would be in the
+    /// recording. This one comes before it.
+    const SPARE_SINK_ARGUMENTS: &CStr = c"sink_name=wisetalk_screen_sound_spare \
+        sink_properties='device.description=\"Wisetalk without speakers\" priority.session=1'";
     /// What flutter_webrtc calls its recording (linux/pulse_loopback_capturer.cc).
     const PLUGIN_STREAM: &[u8] = b"System audio loopback";
 
@@ -371,7 +574,117 @@ mod imp {
 
     static SESSION: Mutex<Option<Session>> = Mutex::new(None);
 
-    pub fn start() -> bool {
+    /// What tells a program from the others: its file and the name it goes
+    /// by, as `file/name`. Not a stream or a process: a player opens a stream
+    /// for every song, a browser a process for its sound. The file alone is
+    /// the same for everything Wine, Java or Python runs.
+    ///
+    /// # Safety
+    ///
+    /// A live proplist or null.
+    unsafe fn app_id(pulse: &Pulse, proplist: P) -> Option<String> {
+        let text = |key| {
+            let value = unsafe { property(pulse, proplist, key) }.unwrap_or_default();
+            String::from_utf8_lossy(value).into_owned()
+        };
+        let id = format!(
+            "{}/{}",
+            text(c"application.process.binary"),
+            text(c"application.name")
+        );
+        (id != "/").then_some(id)
+    }
+
+    /// The programs with a playback stream now, as (id, name), by name.
+    pub fn apps() -> Vec<(String, String)> {
+        let Some(pulse) = pulse() else {
+            return Vec::new();
+        };
+        let mut found = Found {
+            pulse,
+            own_pid: std::process::id().to_string(),
+            apps: BTreeMap::new(),
+        };
+        // SAFETY: the libpulse sequence on a main loop private to this call;
+        // the callback runs inside `wait`, while `found` lives.
+        unsafe {
+            let mainloop = (pulse.mainloop_new)();
+            if mainloop.is_null() {
+                return Vec::new();
+            }
+            let context =
+                (pulse.context_new)((pulse.mainloop_get_api)(mainloop), c"Wisetalk".as_ptr());
+            if !context.is_null() {
+                if connect(pulse, mainloop, context) {
+                    let op = (pulse.context_get_sink_input_info_list)(
+                        context,
+                        found_app,
+                        (&raw mut found).cast(),
+                    );
+                    wait(pulse, mainloop, op);
+                }
+                (pulse.context_disconnect)(context);
+                (pulse.context_unref)(context);
+            }
+            (pulse.mainloop_free)(mainloop);
+        }
+        let mut apps: Vec<_> = found.apps.into_iter().collect();
+        apps.sort_by_key(|(_, name)| name.to_lowercase());
+        apps
+    }
+
+    struct Found {
+        pulse: &'static Pulse,
+        own_pid: String,
+        apps: BTreeMap<String, String>,
+    }
+
+    unsafe extern "C" fn found_app(_: P, info: *const SinkInputInfo, eol: c_int, data: P) {
+        if eol != 0 || info.is_null() {
+            return;
+        }
+        // SAFETY: a live pa_sink_input_info; `data` is the Found in `apps`.
+        unsafe {
+            let found = &mut *data.cast::<Found>();
+            let proplist = (*info).proplist;
+            // The desktop's own dings.
+            if property(found.pulse, proplist, c"media.role") == Some(b"event")
+                || property(found.pulse, proplist, c"application.process.id")
+                    == Some(found.own_pid.as_bytes())
+            {
+                return;
+            }
+            if let Some(id) = app_id(found.pulse, proplist) {
+                let (file, name) = id.split_once('/').unwrap_or_default();
+                let name = if name.is_empty() { file } else { name }.to_owned();
+                found.apps.insert(id, name);
+            }
+        }
+    }
+
+    /// Whether a process of the program with this id is there. Any copy of
+    /// it, not the one that played: Chromium plays from a process that goes
+    /// when idle.
+    pub fn runs(app: &str) -> bool {
+        let (file, name) = app.split_once('/').unwrap_or_default();
+        let wanted = if file.is_empty() { name } else { file };
+        let Ok(processes) = std::fs::read_dir("/proc") else {
+            return false;
+        };
+        processes.flatten().any(|process| {
+            let path = process.path();
+            // The kernel keeps 15 bytes of a process's name.
+            std::fs::read_to_string(path.join("comm")).is_ok_and(|comm| {
+                let comm = comm.trim_end();
+                comm == wanted || (comm.len() == 15 && wanted.starts_with(comm))
+            }) || std::fs::read_link(path.join("exe")).is_ok_and(|exe| {
+                exe.file_name()
+                    .is_some_and(|f| f.to_string_lossy().trim_end_matches(" (deleted)") == wanted)
+            })
+        })
+    }
+
+    pub fn start(app: Option<String>) -> bool {
         stop();
         if pulse().is_none() {
             return false;
@@ -381,7 +694,7 @@ mod imp {
             let shared = shared.clone();
             std::thread::Builder::new()
                 .name("screen sound".into())
-                .spawn(move || run(&shared))
+                .spawn(move || run(&shared, app))
         };
         let Ok(thread) = thread else {
             return false;
@@ -432,6 +745,8 @@ mod imp {
         pulse: &'static Pulse,
         shared: Arc<Shared>,
         own_pid: String,
+        /// The one program to record; everything but us without it.
+        app: Option<String>,
         inputs: HashMap<u32, Box<Input>>,
         /// The plugin's recording, once moved here.
         plugin: Option<u32>,
@@ -444,7 +759,7 @@ mod imp {
         sink_input: u32,
     }
 
-    fn run(shared: &Arc<Shared>) {
+    fn run(shared: &Arc<Shared>, app: Option<String>) {
         let pulse = pulse().unwrap();
         // SAFETY: the libpulse sequence on a main loop private to this
         // thread; every callback runs inside mainloop_iterate here, while
@@ -462,15 +777,16 @@ mod imp {
                 pulse,
                 shared: shared.clone(),
                 own_pid: std::process::id().to_string(),
+                app,
                 inputs: HashMap::new(),
                 plugin: None,
                 mix: Vec::new(),
             });
-            let mut module = INVALID_INDEX;
+            let mut modules = [INVALID_INDEX; 2];
             let mut output: P = std::ptr::null_mut();
             let ok = !context.is_null() && {
                 let m: *mut Mixer = &raw mut *mixer;
-                set_up(pulse, mainloop, context, m, &mut module, &mut output)
+                set_up(pulse, mainloop, context, m, &mut modules, &mut output)
             };
             shared.update(|s| s.ready = Some(ok));
             if ok {
@@ -491,7 +807,7 @@ mod imp {
                 (pulse.stream_set_write_callback)(output, None, std::ptr::null_mut());
                 close(pulse, output);
             }
-            if module != INVALID_INDEX {
+            for module in modules.into_iter().filter(|&m| m != INVALID_INDEX) {
                 let op =
                     (pulse.context_unload_module)(context, module, done_ok, std::ptr::null_mut());
                 wait(pulse, mainloop, op);
@@ -508,7 +824,31 @@ mod imp {
         shared.update(|s| s.ended = true);
     }
 
-    /// Connects, loads the sink, starts the mix and listens for streams.
+    /// Connects `context` to the sound server; whether it did.
+    ///
+    /// # Safety
+    ///
+    /// Live `mainloop` and `context`.
+    unsafe fn connect(pulse: &Pulse, mainloop: P, context: P) -> bool {
+        unsafe {
+            if (pulse.context_connect)(context, std::ptr::null(), 0, std::ptr::null()) < 0 {
+                return false;
+            }
+            loop {
+                match (pulse.context_get_state)(context) {
+                    CONTEXT_READY => return true,
+                    CONTEXT_FAILED | CONTEXT_TERMINATED => return false,
+                    _ => {
+                        if (pulse.mainloop_iterate)(mainloop, 1, std::ptr::null_mut()) < 0 {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Connects, loads the sinks, starts the mix and listens for streams.
     ///
     /// # Safety
     ///
@@ -518,23 +858,12 @@ mod imp {
         mainloop: P,
         context: P,
         mixer: *mut Mixer,
-        module: &mut u32,
+        modules: &mut [u32; 2],
         output: &mut P,
     ) -> bool {
         unsafe {
-            if (pulse.context_connect)(context, std::ptr::null(), 0, std::ptr::null()) < 0 {
+            if !connect(pulse, mainloop, context) {
                 return false;
-            }
-            loop {
-                match (pulse.context_get_state)(context) {
-                    CONTEXT_READY => break,
-                    CONTEXT_FAILED | CONTEXT_TERMINATED => return false,
-                    _ => {
-                        if (pulse.mainloop_iterate)(mainloop, 1, std::ptr::null_mut()) < 0 {
-                            return false;
-                        }
-                    }
-                }
             }
 
             // A sink left over by an app that didn't get to unload it.
@@ -551,16 +880,21 @@ mod imp {
                 wait(pulse, mainloop, op);
             }
 
-            let op = (pulse.context_load_module)(
-                context,
-                c"module-null-sink".as_ptr(),
-                SINK_ARGUMENTS.as_ptr(),
-                loaded,
-                (module as *mut u32).cast(),
-            );
-            wait(pulse, mainloop, op);
-            if *module == INVALID_INDEX {
-                return false;
+            for (module, arguments) in modules
+                .iter_mut()
+                .zip([SPARE_SINK_ARGUMENTS, SINK_ARGUMENTS])
+            {
+                let op = (pulse.context_load_module)(
+                    context,
+                    c"module-null-sink".as_ptr(),
+                    arguments.as_ptr(),
+                    loaded,
+                    (&raw mut *module).cast(),
+                );
+                wait(pulse, mainloop, op);
+                if *module == INVALID_INDEX {
+                    return false;
+                }
             }
 
             let spec = SampleSpec {
@@ -728,8 +1062,9 @@ mod imp {
         }
     }
 
-    /// A playback stream came or changed: anyone's but ours goes into the
-    /// mix, recorded from the monitor of the sink it plays on.
+    /// A playback stream came or changed: anyone's but ours, or the chosen
+    /// program's, goes into the mix, recorded from the monitor of the sink it
+    /// plays on.
     unsafe extern "C" fn sink_input(context: P, info: *const SinkInputInfo, eol: c_int, data: P) {
         if eol != 0 || info.is_null() {
             return;
@@ -742,6 +1077,9 @@ mod imp {
             let pid = property(pulse, info.proplist, c"application.process.id");
             // Not playing anywhere yet: a change follows once it does.
             if pid == Some(mixer.own_pid.as_bytes()) || info.sink == INVALID_INDEX {
+                return;
+            }
+            if mixer.app.is_some() && app_id(pulse, info.proplist) != mixer.app {
                 return;
             }
             if mixer
@@ -969,41 +1307,37 @@ mod imp {
             assert_eq!(size_of::<BufferAttr>(), 20);
         }
 
-        /// Against the real sound server: records what the plugin would
-        /// while Wisetalk plays a tone (must stay out) and another process
-        /// plays one (must come in). Plays quietly on the speakers.
-        /// `cargo test -- --ignored live_mix --nocapture`
         #[test]
-        #[ignore = "needs PulseAudio or PipeWire and pw-play, plays sound"]
-        fn live_mix() {
-            type New = unsafe extern "C" fn(
-                *const c_char,
-                *const c_char,
-                c_int,
-                *const c_char,
-                *const c_char,
-                *const SampleSpec,
-                *const c_void,
-                *const c_void,
-                *mut c_int,
-            ) -> P;
-            type Read = unsafe extern "C" fn(P, *mut c_void, usize, *mut c_int) -> c_int;
-            let tone = |hz: f32, seconds: f32, gain: f32| -> Vec<i16> {
-                (0..(48_000.0 * seconds) as usize)
-                    .map(|i| {
-                        ((i as f32 * hz * std::f32::consts::TAU / 48_000.0).sin() * gain * 32767.0)
-                            as i16
-                    })
-                    .collect()
-            };
-            // SAFETY: test-only FFI against pulse/simple.h.
-            unsafe {
-                let l = libc::dlopen(c"libpulse-simple.so.0".as_ptr(), libc::RTLD_NOW);
-                assert!(!l.is_null());
-                let new: New = symbol(l, c"pa_simple_new").unwrap();
-                let read: Read = symbol(l, c"pa_simple_read").unwrap();
+        fn a_running_program_is_found_by_file_or_name() {
+            let me = std::env::current_exe().unwrap();
+            let me = me.file_name().unwrap().to_str().unwrap();
+            assert!(runs(&format!("{me}/Some Player")));
+            assert!(runs(&format!("/{me}")));
+            assert!(!runs("no-such-player/Some Player"));
+        }
 
-                assert!(start(), "session didn't start");
+        type New = unsafe extern "C" fn(
+            *const c_char,
+            *const c_char,
+            c_int,
+            *const c_char,
+            *const c_char,
+            *const SampleSpec,
+            *const c_void,
+            *const c_void,
+            *mut c_int,
+        ) -> P;
+        type Read = unsafe extern "C" fn(P, *mut c_void, usize, *mut c_int) -> c_int;
+
+        /// The recording the plugin makes, through pulse/simple.h as it does.
+        struct Plugin {
+            stream: P,
+            read: Read,
+            free: unsafe extern "C" fn(P),
+        }
+
+        impl Plugin {
+            fn open() -> Self {
                 let spec = SampleSpec {
                     format: 3,
                     rate: 48_000,
@@ -1018,50 +1352,96 @@ mod imp {
                     fragsize: 1920,
                 };
                 let mut error = 0;
-                let plugin = new(
-                    std::ptr::null(),
-                    c"flutter_webrtc".as_ptr(),
-                    2,
-                    c"@DEFAULT_MONITOR@".as_ptr(),
-                    c"System audio loopback".as_ptr(),
-                    &spec,
-                    std::ptr::null(),
-                    (&raw const attr).cast(),
-                    &mut error,
-                );
-                assert!(!plugin.is_null(), "pa_simple_new: {error}");
-                assert!(attached(2000), "plugin's recording wasn't moved");
-                let loudness = |seconds: f32| -> f32 {
-                    let mut buffer = vec![0i16; (48_000.0 * seconds) as usize * 2];
-                    let mut error = 0;
-                    assert!(
-                        read(
-                            plugin,
-                            buffer.as_mut_ptr().cast(),
-                            buffer.len() * 2,
-                            &mut error
-                        ) >= 0
+                // SAFETY: test-only FFI against pulse/simple.h.
+                unsafe {
+                    let l = libc::dlopen(c"libpulse-simple.so.0".as_ptr(), libc::RTLD_NOW);
+                    assert!(!l.is_null());
+                    let new: New = symbol(l, c"pa_simple_new").unwrap();
+                    let stream = new(
+                        std::ptr::null(),
+                        c"flutter_webrtc".as_ptr(),
+                        2,
+                        c"@DEFAULT_MONITOR@".as_ptr(),
+                        c"System audio loopback".as_ptr(),
+                        &spec,
+                        std::ptr::null(),
+                        (&raw const attr).cast(),
+                        &mut error,
                     );
-                    // The last half: past the start of whatever plays.
-                    let tail = &buffer[buffer.len() / 2..];
-                    let sum: f64 = tail.iter().map(|&s| (s as f64 / 32768.0).powi(2)).sum();
-                    (sum / tail.len() as f64).sqrt() as f32
+                    assert!(!stream.is_null(), "pa_simple_new: {error}");
+                    assert!(attached(2000), "plugin's recording wasn't moved");
+                    Self {
+                        stream,
+                        read: symbol(l, c"pa_simple_read").unwrap(),
+                        free: symbol(l, c"pa_simple_free").unwrap(),
+                    }
+                }
+            }
+
+            /// Left and right of what comes in, the first half left out: past
+            /// the start of whatever plays.
+            fn record(&self, seconds: f32) -> [Vec<f32>; 2] {
+                let mut buffer = vec![0i16; (48_000.0 * seconds) as usize * 2];
+                let mut error = 0;
+                // SAFETY: a live stream and a buffer of that many bytes.
+                let read = unsafe {
+                    (self.read)(
+                        self.stream,
+                        buffer.as_mut_ptr().cast(),
+                        buffer.len() * 2,
+                        &mut error,
+                    )
                 };
+                assert!(read >= 0, "pa_simple_read: {error}");
+                let half = buffer.len() / 4 * 2;
+                [0, 1].map(|side| {
+                    let samples = buffer[half..].iter().skip(side).step_by(2);
+                    samples.map(|&s| f32::from(s) / 32768.0).collect()
+                })
+            }
+        }
 
-                // Ours: a tone from this process, on the default output.
-                let own = tone(440.0, 1.5, 0.05);
-                let player = std::thread::spawn(move || {
-                    let bytes: Vec<u8> = own.iter().flat_map(|s| s.to_le_bytes()).collect();
-                    crate::sound::play(&bytes, 48_000, None)
-                });
-                let ours = loudness(1.2);
-                assert!(player.join().unwrap(), "couldn't play our own tone");
+        impl Drop for Plugin {
+            fn drop(&mut self) {
+                // SAFETY: the stream from pa_simple_new, freed once.
+                unsafe { (self.free)(self.stream) };
+            }
+        }
 
-                // Theirs: pw-play is another process.
-                let path = std::env::temp_dir().join("wisetalk-screen-sound-test.wav");
-                let pcm: Vec<u8> = tone(660.0, 1.5, 0.05)
+        fn tone(hz: f32, seconds: f32) -> Vec<i16> {
+            (0..(48_000.0 * seconds) as usize)
+                .map(|i| {
+                    ((i as f32 * hz * std::f32::consts::TAU / 48_000.0).sin() * GAIN * 32767.0)
+                        as i16
+                })
+                .collect()
+        }
+
+        /// One percent of full scale: next to nothing on the speakers.
+        const GAIN: f32 = 0.01;
+
+        /// How much of one frequency there is, as the height of its sine.
+        fn level(sound: &[f32], hz: f32) -> f32 {
+            let (mut sin, mut cos) = (0.0f64, 0.0f64);
+            for (i, &sample) in sound.iter().enumerate() {
+                let at = i as f64 * f64::from(hz) * std::f64::consts::TAU / 48_000.0;
+                sin += f64::from(sample) * at.sin();
+                cos += f64::from(sample) * at.cos();
+            }
+            (sin.hypot(cos) * 2.0 / sound.len() as f64) as f32
+        }
+
+        /// Another process that plays a tone on the left and one on the right.
+        struct Player(std::process::Child);
+
+        impl Player {
+            fn new(name: &str, left: f32, right: f32) -> Self {
+                let path =
+                    std::env::temp_dir().join(format!("wisetalk-sound-test-{left}-{right}.wav"));
+                let pcm: Vec<u8> = tone(left, 20.0)
                     .iter()
-                    .flat_map(|s| s.to_le_bytes())
+                    .zip(&tone(right, 20.0))
+                    .flat_map(|(l, r)| [l.to_le_bytes(), r.to_le_bytes()].concat())
                     .collect();
                 let mut wav = Vec::new();
                 wav.extend(b"RIFF");
@@ -1069,34 +1449,146 @@ mod imp {
                 wav.extend(b"WAVEfmt ");
                 wav.extend(16u32.to_le_bytes());
                 wav.extend(1u16.to_le_bytes()); // PCM
-                wav.extend(1u16.to_le_bytes()); // mono
-                wav.extend(48_000u32.to_le_bytes());
-                wav.extend(96_000u32.to_le_bytes());
                 wav.extend(2u16.to_le_bytes());
+                wav.extend(48_000u32.to_le_bytes());
+                wav.extend(192_000u32.to_le_bytes());
+                wav.extend(4u16.to_le_bytes());
                 wav.extend(16u16.to_le_bytes());
                 wav.extend(b"data");
                 wav.extend((pcm.len() as u32).to_le_bytes());
                 wav.extend(pcm);
                 std::fs::write(&path, wav).unwrap();
-                let mut other = std::process::Command::new("pw-play")
+                let player = std::process::Command::new("pw-play")
+                    .args(["-P", &format!("{{ application.name = \"{name}\" }}")])
                     .arg(&path)
                     .spawn()
                     .expect("pw-play");
-                let others = loudness(1.2);
-                other.wait().unwrap();
+                std::thread::sleep(Duration::from_millis(500));
                 let _ = std::fs::remove_file(path);
-
-                libc::dlsym(l, c"pa_simple_free".as_ptr())
-                    .cast::<c_void>()
-                    .is_null()
-                    .then(|| panic!("no pa_simple_free"));
-                let free: unsafe extern "C" fn(P) = symbol(l, c"pa_simple_free").unwrap();
-                free(plugin);
-                stop();
-                println!("ours {ours:.4}, theirs {others:.4}");
-                assert!(ours < 0.002, "our own sound got in: {ours}");
-                assert!(others > 0.01, "the other app's sound didn't: {others}");
+                Self(player)
             }
         }
+
+        impl Drop for Player {
+            fn drop(&mut self) {
+                let _ = self.0.kill();
+                let _ = self.0.wait();
+            }
+        }
+
+        /// Against the real sound server: records what the plugin would
+        /// while Wisetalk plays a tone (must stay out) and another process
+        /// plays one (must come in).
+        /// `cargo test -- --ignored live_ --nocapture --test-threads 1`
+        #[test]
+        #[ignore = "needs PulseAudio or PipeWire and pw-play, plays sound"]
+        fn live_mix() {
+            assert!(start(None), "session didn't start");
+            let plugin = Plugin::open();
+            let player = std::thread::spawn(|| {
+                let own = tone(440.0, 1.5);
+                let bytes: Vec<u8> = own.iter().flat_map(|s| s.to_le_bytes()).collect();
+                crate::sound::play(&bytes, 48_000, None)
+            });
+            let ours = level(&plugin.record(1.2)[0], 440.0);
+            assert!(player.join().unwrap(), "couldn't play our own tone");
+
+            let _other = Player::new("Wisetalk test", 660.0, 660.0);
+            let others = level(&plugin.record(1.2)[0], 660.0);
+            drop(plugin);
+            stop();
+            println!("ours {ours:.4}, theirs {others:.4}");
+            assert!(ours < GAIN / 20.0, "our own sound got in: {ours}");
+            assert!(
+                others > GAIN / 2.0,
+                "the other app's sound didn't: {others}"
+            );
+        }
+
+        /// The same with two programs playing and one of them chosen, which
+        /// then plays another song and runs twice.
+        #[test]
+        #[ignore = "needs PulseAudio or PipeWire and pw-play, plays sound"]
+        fn live_one_app() {
+            const CHOSEN: &str = "Wisetalk test, chosen";
+            let other = Player::new("Wisetalk test, other", 1500.0, 1500.0);
+            let song = Player::new(CHOSEN, 440.0, 880.0);
+            let listed = apps();
+            println!("{listed:?}");
+            let (id, _) = listed.iter().find(|(_, name)| name == CHOSEN).unwrap();
+            assert!(
+                listed
+                    .iter()
+                    .any(|(_, name)| name == "Wisetalk test, other")
+            );
+            assert!(start(Some(id.clone())), "session didn't start");
+            let plugin = Plugin::open();
+            let levels = |left: f32, right: f32| {
+                let [l, r] = plugin.record(1.2);
+                let got = [
+                    level(&l, left),
+                    level(&r, right),
+                    level(&l, right),
+                    level(&r, left),
+                    level(&l, 1500.0),
+                    level(&r, 1500.0),
+                ];
+                println!("{left}/{right}: {got:.5?}");
+                let (heard, strange) = got.split_at(2);
+                assert!(heard.iter().all(|&h| h > GAIN / 2.0), "missing: {got:?}");
+                assert!(strange.iter().all(|&s| s < GAIN / 20.0), "leaks: {got:?}");
+            };
+            levels(440.0, 880.0);
+            drop(song);
+            let _next = Player::new(CHOSEN, 550.0, 990.0);
+            levels(550.0, 990.0);
+            let _copy = Player::new(CHOSEN, 660.0, 1210.0);
+            levels(550.0, 990.0);
+            levels(660.0, 1210.0);
+            drop((plugin, other));
+            stop();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Processes, program};
+
+    #[test]
+    fn finds_the_program_behind_a_process() {
+        const OWN: u32 = 50;
+        let processes: Processes = [
+            (4, 0, "System"),
+            (10, 4, "explorer.exe"),
+            (20, 10, "chrome.exe"),
+            (21, 20, "chrome.exe"),
+            (22, 21, "chrome.exe"),
+            (30, 10, "Teams.exe"),
+            (31, 30, "msedgewebview2.exe"),
+            (32, 31, "msedgewebview2.exe"),
+            (OWN, 40, "wisetalk.exe"),
+            (40, 10, "firefox.exe"),
+            (41, 40, "firefox.exe"),
+            (60, 61, "loop.exe"),
+            (61, 60, "loop.exe"),
+            (70, 999, "orphan.exe"),
+        ]
+        .into_iter()
+        .map(|(pid, parent, file)| (pid, (parent, file.to_owned())))
+        .collect();
+        let found = |pid| program(&processes, OWN, pid);
+
+        assert_eq!(found(22), Some(20));
+        assert_eq!(found(20), Some(20));
+        assert_eq!(found(32), Some(30));
+        assert_eq!(found(70), Some(70));
+        assert_eq!(found(60), Some(61));
+        assert_eq!(found(12345), None);
+        // Wisetalk itself, and the browser it was opened from. A child of that
+        // browser has no call in its tree.
+        assert_eq!(found(OWN), None);
+        assert_eq!(found(40), None);
+        assert_eq!(found(41), Some(41));
     }
 }

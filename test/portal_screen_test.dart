@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
+import 'package:wisetalk/data/native_tracks.dart';
 import 'package:wisetalk/data/portal_screen.dart';
 
 class _Stream extends Fake implements rtc.MediaStream {
@@ -96,7 +97,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(webrtc, null));
 
     final stream = _Stream();
-    await portal.addTracks(stream);
+    await addNativeTracks(stream);
     expect(
       [for (final (track, native) in stream.added) (track.id, native)],
       [('sound', false), ('picture', false)],

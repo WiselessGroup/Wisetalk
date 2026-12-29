@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../src/rust/api/voice.dart';
 import 'crash_reports.dart' as reports;
 import 'language.dart';
 import 'protocol.dart';
@@ -40,13 +41,21 @@ class Preferences extends ChangeNotifier {
 
   /// Noise suppression, echo cancellation and automatic gain. Needs
   /// headphones when off.
-  bool processing = true;
+  VoiceProcessing processing = VoiceProcessing.standard;
+
+  /// The microphone opens only while the talk key or the microphone button is
+  /// held.
+  bool pushToTalk = false;
 
   /// Per person (see [personKey]): 0 to 2, 1 is unchanged.
   Map<String, double> volumes = {};
 
   /// Per person: muted only for me.
   Set<String> silenced = {};
+
+  /// The same two for the sound they stream into a call, apart from the voice.
+  Map<String, double> streamVolumes = {};
+  Set<String> silencedStreams = {};
 
   /// Hoot when someone comes into or leaves my call, and tick when a
   /// shortcut turns something on or off.
@@ -90,6 +99,10 @@ class Preferences extends ChangeNotifier {
   /// Spaces folded in the channel list.
   Set<String> collapsed = {};
 
+  /// The actions there is a use for now.
+  Iterable<CallAction> get callActions =>
+      CallAction.values.where((a) => a != CallAction.talk || pushToTalk);
+
   /// What [action] is bound to now, if anything.
   KeyCombo? shortcut(CallAction action) => shortcutChanges.containsKey(action)
       ? shortcutChanges[action]
@@ -111,6 +124,10 @@ class Preferences extends ChangeNotifier {
 
   double volumeOf(Participant p) =>
       silenced.contains(personKey(p)) ? 0 : volumes[personKey(p)] ?? 1;
+
+  double streamVolumeOf(Participant p) => silencedStreams.contains(personKey(p))
+      ? 0
+      : streamVolumes[personKey(p)] ?? 1;
 
   /// The store didn't answer: what it holds must not be written over.
   bool get unread => _unread;
@@ -141,7 +158,12 @@ class Preferences extends ChangeNotifier {
       camera = json['camera'] as String?;
       speaker = json['speaker'] as String?;
       speakerphone = json['speakerphone'] as bool? ?? true;
-      processing = json['processing'] as bool? ?? true;
+      processing = switch ((json['processing'], json['voice_isolation'])) {
+        (false, _) => VoiceProcessing.off,
+        (_, true) => VoiceProcessing.isolation,
+        _ => VoiceProcessing.standard,
+      };
+      pushToTalk = json['push_to_talk'] as bool? ?? false;
       volumes = {
         for (final MapEntry(:key, :value)
             in (json['volumes'] as Map<String, dynamic>? ?? {}).entries)
@@ -149,6 +171,15 @@ class Preferences extends ChangeNotifier {
       };
       silenced = {
         for (final key in json['silenced'] as List<dynamic>? ?? [])
+          key as String,
+      };
+      streamVolumes = {
+        for (final MapEntry(:key, :value)
+            in (json['stream_volumes'] as Map<String, dynamic>? ?? {}).entries)
+          key: (value as num).toDouble(),
+      };
+      silencedStreams = {
+        for (final key in json['silenced_streams'] as List<dynamic>? ?? [])
           key as String,
       };
       cues = json['cues'] as bool? ?? true;
@@ -202,9 +233,14 @@ class Preferences extends ChangeNotifier {
           'camera': camera,
           'speaker': speaker,
           'speakerphone': speakerphone,
-          'processing': processing,
+          // Two, as versions before 2.0 read the first.
+          'processing': processing != VoiceProcessing.off,
+          'voice_isolation': processing == VoiceProcessing.isolation,
+          'push_to_talk': pushToTalk,
           'volumes': volumes,
           'silenced': silenced.toList(),
+          'stream_volumes': streamVolumes,
+          'silenced_streams': silencedStreams.toList(),
           'cues': cues,
           'shortcuts': {
             for (final MapEntry(:key, :value) in shortcutChanges.entries)

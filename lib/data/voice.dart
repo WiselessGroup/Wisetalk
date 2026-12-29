@@ -29,12 +29,17 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/call.dart';
 import '../src/rust/api/screen_sound.dart';
+import '../src/rust/api/sound.dart';
+import '../src/rust/api/voice.dart';
+import 'app_sound.dart';
+import 'app_window.dart' show isDesktop;
 import 'call_service.dart';
 import 'gateway.dart';
 import 'input_filters.dart';
 import 'language.dart';
 import 'link.dart';
 import 'link_stats.dart';
+import 'native_tracks.dart';
 import 'portal_screen.dart';
 import 'preferences.dart';
 import 'problem.dart';
@@ -45,6 +50,7 @@ import 'sounds.dart';
 import 'stay_connected.dart' show awayFrom;
 import 'stereo_audio.dart';
 import 'trust.dart';
+import 'voice_cleaner.dart';
 
 /// LiveKit keeps this many keys; our key epoch picks the slot.
 const _keyringSize = 16;
@@ -167,6 +173,21 @@ bool recordsMacSound(String version) {
   return major != null && int.parse(major) >= 13;
 }
 
+/// Whether this computer can stream the sound of a program without a picture.
+bool get soundStreamAvailable =>
+    isDesktop &&
+    screenSoundAvailable &&
+    (!Platform.isWindows ||
+        recordsWindowsApps(Platform.operatingSystemVersion));
+
+/// Whether this Windows records one program apart: 10 2004 (build 19041) and
+/// newer do. [version] as Dart tells it, `"Windows 11 Pro" 10.0 (Build 26100)`.
+@visibleForTesting
+bool recordsWindowsApps(String version) {
+  final build = RegExp(r'Build (\d+)').firstMatch(version)?.group(1);
+  return build != null && int.parse(build) >= 19041;
+}
+
 /// Screen sound is music and films more than speech: no pauses in the quiet
 /// parts (DTX), a music bitrate. Mono: LiveKit's Flutter SDK publishes no
 /// stereo, and the Windows and Android captures mix down to one channel.
@@ -175,6 +196,42 @@ const _screenSound = lk.AudioPublishOptions(
   encoding: lk.AudioEncoding.presetMusicHighQuality,
   dtx: false,
 );
+
+/// A sound stream is all there is to hear in it: stereo (see [StereoAudio]),
+/// at what the web client sends. The name says nothing of the program: LiveKit
+/// sees it.
+const _streamedSound = lk.AudioPublishOptions(
+  name: 'app_audio',
+  encoding: lk.AudioEncoding(maxBitrate: 192 * 1000),
+  dtx: false,
+);
+
+/// What to stream: a program, or everything but Wisetalk without one, and what
+/// to call it.
+typedef SoundChoice = ({String? app, String? title});
+
+/// A sound stream of ours, from asking the server for it until it is over.
+class _Streaming {
+  _Streaming(this.choice);
+
+  final SoundChoice choice;
+  bool asked = false;
+
+  /// The server said yes.
+  bool granted = false;
+}
+
+/// The device with this [id], or the one [byDefault] when it isn't there.
+@visibleForTesting
+lk.MediaDevice? pickDevice(
+  List<lk.MediaDevice> devices,
+  String? id, {
+  String? byDefault,
+}) {
+  lk.MediaDevice? find(String? id) =>
+      devices.where((d) => d.deviceId == id).firstOrNull;
+  return find(id) ?? find(byDefault);
+}
 
 /// The tick a shortcut is expected to end with, played before the action
 /// finishes (see [Voice.perform]). Away, the microphone is off already:
@@ -192,7 +249,8 @@ Cue expectedCue(
   CallAction.toggleMute when !muted => Cue.mute,
   CallAction.unmute when away => Cue.back,
   CallAction.toggleMute ||
-  CallAction.unmute => serverMuted ? Cue.mute : Cue.unmute,
+  CallAction.unmute ||
+  CallAction.talk => serverMuted ? Cue.mute : Cue.unmute,
 };
 
 /// The sleepy owl's cue when [participant], someone in my call, steps away
@@ -228,12 +286,29 @@ Cue? handCue(
 }
 
 class Voice extends ChangeNotifier {
-  Voice(this.gateway, this.preferences, {this.trust}) {
+  Voice(this.gateway, this.preferences, {this.trust, AppSound? appSound})
+    : _appSound = appSound ?? AppSound() {
+    _appSound.onEnded = _appQuit;
+    _cleaner.onFailed = _cleaningFailed;
+    _audio.onNegotiated = _keepProcessing;
     _subscription = gateway.events.listen(_onEvent);
     gateway.addListener(_gatewayChanged);
     preferences.addListener(_preferencesChanged);
     if (Platform.isAndroid) {
       _lifecycle = AppLifecycleListener(onStateChange: _sightChanged);
+    }
+    if (Platform.isWindows) {
+      _deviceChanges = lk.Hardware.instance.onDeviceChange.stream.listen((_) {
+        _settle?.cancel();
+        _settle = Timer(
+          const Duration(seconds: 1),
+          () => unawaited(_reselectDevices()),
+        );
+      });
+      _defaultsTimer = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) => unawaited(_followDefaults()),
+      );
     }
     unawaited(_applyOutput());
   }
@@ -258,14 +333,20 @@ class Voice extends ChangeNotifier {
   }
 
   /// What the microphone was published with, to notice a change.
-  (String?, bool, AudioQuality)? _published;
+  ({String? microphone, bool processing, AudioQuality quality})? _published;
   final _audio = StereoAudio();
+  final _cleaner = VoiceCleaner();
   final _service = CallService();
 
   /// Android and macOS: the screen's sound, mixed into what the microphone
   /// records (see [_mixedSoundFollows]); whether it runs.
   final _mixedSound = ScreenSound();
   bool _mixedSoundOn = false;
+
+  /// What I stream, or am about to: kept over a lost connection, to go on
+  /// once back in the channel.
+  _Streaming? _streaming;
+  final AppSound _appSound;
 
   /// Wayland: what the person picked in the system's dialog.
   late final _portal = PortalScreen(
@@ -280,6 +361,9 @@ class Voice extends ChangeNotifier {
   VoiceState state = VoiceState.idle;
   bool muted = false;
   bool serverMuted = false;
+
+  /// The rules of a game keep the microphone closed, see [hush].
+  bool hushed = false;
 
   /// Stepped away (ADR-0026): the microphone off and nobody heard. We
   /// unsubscribe from everyone's sound rather than turn it down, so none of
@@ -302,6 +386,9 @@ class Voice extends ChangeNotifier {
 
   /// The server knows raised hands; those up to 1.12 don't.
   bool hands = false;
+
+  /// The server knows sound streams; those before 2.0 don't.
+  bool soundStreams = false;
 
   /// Session ids of who is talking right now.
   Set<String> speaking = {};
@@ -402,6 +489,8 @@ class Voice extends ChangeNotifier {
     error = null;
     elsewhere = null;
     _askForSeat(takeOver: takeOver);
+    // The model loads while the room connects.
+    if (!_keepMuted) unawaited(_cleaner.use(preferences.processing));
     notifyListeners();
   }
 
@@ -462,7 +551,9 @@ class Voice extends ChangeNotifier {
     final id = channel;
     if (id == null) return;
     final wasMuted = muted || _stayMuted;
+    final streaming = _streaming;
     _reset(keepService: true);
+    if (streaming != null) _streaming = _Streaming(streaming.choice);
     channel = id;
     state = VoiceState.joining;
     _returning = true;
@@ -504,7 +595,7 @@ class Voice extends ChangeNotifier {
 
   /// Someone came, went, stepped away or came back: hoot, once we're in
   /// the call ourselves and listening.
-  void _cue(Cue cue) {
+  void cue(Cue cue) {
     if (state != VoiceState.connected || away || !preferences.cues) return;
     unawaited(sounds.play(cue, output: preferences.speaker));
   }
@@ -541,7 +632,7 @@ class Voice extends ChangeNotifier {
 
   Future<void> toggleMute() async {
     final room = _room;
-    if (room == null) return;
+    if (room == null || hushed) return;
     // Away the microphone is off: turning it on means coming back, to talk
     // and to hear the answer.
     if (away) return _comeBack(unmute: true);
@@ -568,11 +659,81 @@ class Voice extends ChangeNotifier {
     if (on == muted) await toggleMute();
   }
 
+  /// Closes the microphone for a game, or lets it go. It stays published, as
+  /// with Push to Talk: whether it is on is still the person's or a
+  /// moderator's word, and holds again as soon as the game lets go.
+  void hush(bool on) {
+    if (hushed == on) return;
+    hushed = on;
+    // A button turned off under a finger never tells it was let go.
+    if (on) talk(false, atOnce: true);
+    unawaited(_applyMicrophone());
+    notifyListeners();
+  }
+
+  /// Push to talk: the key or the button is held, or was a moment ago.
+  bool talking = false;
+  Timer? _talkEnd;
+  static const _talkTail = Duration(milliseconds: 250);
+
+  /// The microphone lets my voice out now.
+  bool get _open => !muted && !hushed && (!preferences.pushToTalk || talking);
+
+  /// The talk key or the microphone button went down or up. Never turns on a
+  /// microphone that is off. [atOnce] when nobody can tell any more whether it
+  /// is held.
+  void talk(bool on, {bool atOnce = false}) {
+    _talkEnd?.cancel();
+    if (on || atOnce) {
+      _setTalking(on);
+    } else {
+      _talkEnd = Timer(_talkTail, () => _setTalking(false));
+    }
+  }
+
+  void _setTalking(bool on) {
+    if (talking == on) return;
+    talking = on;
+    unawaited(_applyMicrophone());
+    notifyListeners();
+  }
+
+  /// Opens or closes the microphone that is published, as the mode and the key
+  /// say. One at a time: LiveKit ignores an unmute while a mute is under way.
+  Future<void> _applyMicrophone() => _applying = _applying.then((_) async {
+    try {
+      if (_mixedSoundOn) await _mixedSound.microphone(on: _open);
+      final microphone = _room?.localParticipant?.getTrackPublicationBySource(
+        lk.TrackSource.microphone,
+      );
+      // With a sound mixed in the track goes on, and the voice alone is
+      // silenced. The capture never stops: starting it takes a moment.
+      if (_open || (_mixedSoundOn && !muted)) {
+        await microphone?.unmute(stopOnMute: false);
+      } else {
+        await microphone?.mute(stopOnMute: false);
+      }
+    } catch (e) {
+      debugPrint('cannot open or close the microphone: $e');
+    }
+  });
+  Future<void> _applying = Future.value();
+
+  /// A shortcut's key went down or up, in the window or anywhere else.
+  void shortcut(ShortcutPress press) {
+    if (press.action == CallAction.talk) {
+      talk(press.down);
+    } else if (press.down) {
+      unawaited(perform(press.action));
+    }
+  }
+
   /// Does what a shortcut asks (ADR-0027) and ticks the outcome, since the
   /// window may be out of sight: away and back, or the microphone off and
   /// on. A refused unmute ticks off.
   Future<void> perform(CallAction action) async {
     if (_room == null || state != VoiceState.connected) return;
+    if (hushed && action != CallAction.toggleAway) return;
     // A key both the window and the system catch must not act twice.
     final now = DateTime.now();
     if (_performed case (final last, final at)
@@ -602,6 +763,8 @@ class Voice extends ChangeNotifier {
         await setMicrophone(on: false);
       case CallAction.unmute:
         await setMicrophone(on: true);
+      case CallAction.talk:
+        return;
     }
     final cue = away != wasAway
         ? (away ? Cue.away : Cue.back)
@@ -700,7 +863,7 @@ class Voice extends ChangeNotifier {
   /// otherwise as the person chose (WLK-2).
   bool get _processing => processingOn(
     byDevice: inputFilters.byDevice,
-    chosen: preferences.processing,
+    chosen: preferences.processing != VoiceProcessing.off,
   );
 
   /// What the microphone goes out with: the channel's quality, as the web
@@ -720,55 +883,93 @@ class Voice extends ChangeNotifier {
     );
   }
 
-  /// Whether the microphone went out otherwise than it would now.
-  bool get _publishedStale {
-    final published = _published;
-    if (published == null) return false;
-    final (microphone, processing, quality) = published;
-    final now = _quality();
-    return microphone != preferences.microphone ||
-        processing != _processing ||
-        quality.bitrate != now.bitrate ||
-        quality.stereo != now.stereo;
-  }
-
   lk.AudioCaptureOptions audioCapture() => lk.AudioCaptureOptions(
-    deviceId: preferences.microphone,
-    noiseSuppression: _processing,
+    deviceId: preferences.microphone ?? _defaultMicrophone,
+    noiseSuppression: _processing && !_cleaner.on,
     echoCancellation: _processing,
-    autoGainControl: _processing,
+    autoGainControl: _processing && !_cleaner.on,
     highPassFilter: _processing,
   );
 
-  /// The chosen device among those there now; `null` when it's gone.
+  /// The chosen device among those there now; `null` when it's gone. On
+  /// Windows the system's default one then.
   Future<lk.MediaDevice?> _device(String kind, String? id) async {
-    if (id == null) return null;
+    final named = Platform.isWindows && kind != 'videoinput';
+    if (id == null && !named) return null;
     final devices = await lk.Hardware.instance.enumerateDevices(type: kind);
-    return devices.where((d) => d.deviceId == id).firstOrNull;
+    return pickDevice(
+      devices,
+      id,
+      byDefault: named
+          ? await defaultDevice(input: kind == 'audioinput')
+          : null,
+    );
   }
+
+  /// Windows: the microphone [prepareMicrophone] found to be the default.
+  /// Without a name flutter_webrtc takes the first one in the list.
+  String? _defaultMicrophone;
 
   /// Desktop libwebrtc records from one device for the whole app, set
   /// apart from the track; Android picks it with the track's constraints.
-  Future<void> selectMicrophone() async {
+  Future<void> prepareMicrophone() async {
+    await _cleaner.use(preferences.processing);
     if (Platform.isAndroid || Platform.isIOS) return;
-    final device = await _device('audioinput', preferences.microphone);
-    if (device == null) return;
     try {
+      final device = await _device('audioinput', preferences.microphone);
+      if (Platform.isWindows) _defaultMicrophone = device?.deviceId;
+      if (device == null) return;
       await lk.Hardware.instance.selectAudioInput(device);
     } catch (e) {
       debugPrint('cannot select the microphone: $e');
     }
   }
 
-  Future<void> _applyOutput() async {
+  /// The output that plays now, by its id.
+  String? _output;
+
+  /// Selecting an output restarts it, so it is left alone while it stays the
+  /// same. libwebrtc keeps its place in the list of devices, though: [again]
+  /// where that list may be another.
+  Future<void> _applyOutput({bool again = false}) async {
     if (Platform.isAndroid) return _applySpeakerphone();
-    final device = await _device('audiooutput', preferences.speaker);
-    if (device == null) return;
     try {
-      await lk.Hardware.instance.selectAudioOutput(device);
+      final device = await _device('audiooutput', preferences.speaker);
+      final id = device?.deviceId;
+      if (id == _output && !again) return;
+      _output = id;
+      if (device != null) await lk.Hardware.instance.selectAudioOutput(device);
     } catch (e) {
       debugPrint('cannot select the speakers: $e');
     }
+  }
+
+  StreamSubscription<void>? _deviceChanges;
+  Timer? _settle;
+  Timer? _defaultsTimer;
+  (String?, String?)? _defaults;
+
+  /// Windows: the output before the microphone, for the echo canceller to
+  /// begin with the right one.
+  Future<void> _reselectDevices() async {
+    if (_room == null) return;
+    await _applyOutput(again: true);
+    if (!muted) await prepareMicrophone();
+  }
+
+  /// Windows: a device made the default during a call. flutter_webrtc tells
+  /// only of devices that come and go.
+  Future<void> _followDefaults() async {
+    if (_room == null) {
+      _defaults = null;
+      return;
+    }
+    final before = _defaults;
+    final now = _defaults = (
+      await defaultDevice(input: false),
+      await defaultDevice(input: true),
+    );
+    if (before != null && before != now) await _reselectDevices();
   }
 
   /// LiveKit chooses the output on Android, flutter_webrtc lists none there.
@@ -786,11 +987,13 @@ class Voice extends ChangeNotifier {
   /// Applies a changed setting to the call: speakers and volumes at once,
   /// the microphone by publishing it again, the camera by switching it.
   Future<void> _preferencesChanged() async {
+    unawaited(_applyMicrophone());
     await _applyOutput();
     _applyVolumes();
+    await _cleaner.use(preferences.processing);
     final room = _room;
     if (room == null || state != VoiceState.connected) return;
-    if (!muted && _publishedStale) await _republishMicrophone();
+    if (!muted) await _refreshMicrophone();
     final camera = await _device('videoinput', preferences.camera);
     if (camera != null && this.camera) {
       try {
@@ -812,10 +1015,15 @@ class Voice extends ChangeNotifier {
           .where((p) => p.session == remote.identity)
           .firstOrNull;
       if (person == null) continue;
-      final volume = preferences.volumeOf(person);
       for (final publication in remote.audioTrackPublications) {
         final track = publication.track;
         if (track == null) continue;
+        final streamed =
+            person.sound != null &&
+            publication.source == lk.TrackSource.screenShareAudio;
+        final volume = streamed
+            ? preferences.streamVolumeOf(person)
+            : preferences.volumeOf(person);
         unawaited(
           rtc.Helper.setVolume(
             volume,
@@ -826,9 +1034,80 @@ class Voice extends ChangeNotifier {
     }
   }
 
+  /// Has the microphone go out as it should now, if it doesn't.
+  Future<void> _refreshMicrophone() async {
+    final published = _published;
+    if (published == null) return;
+    final now = _quality();
+    if (published.microphone != preferences.microphone ||
+        published.quality.bitrate != now.bitrate ||
+        published.quality.stereo != now.stereo) {
+      await _republishMicrophone();
+    } else if (published.processing != _processing) {
+      await _reprocessMicrophone();
+    }
+  }
+
   Future<void> _republishMicrophone() async {
     await _unpublish(lk.TrackSource.microphone);
     await _publishMicrophone();
+  }
+
+  /// Turns WebRTC's processing of the microphone on or off in the track that
+  /// is out, so the others neither hear a gap nor see it go.
+  Future<void> _reprocessMicrophone() async {
+    final published = _published;
+    final track = _microphone;
+    // Not out yet: it will be, with what holds by then.
+    if (published == null || track == null) return;
+    var done = false;
+    // In turn with the talk key: a new track starts open.
+    await (_applying = _applying.then((_) async {
+      if (_microphone != track || track.muted) return;
+      try {
+        await track.restartTrack(audioCapture());
+        done = true;
+      } catch (e) {
+        debugPrint('cannot change the processing: $e');
+      }
+    }));
+    if (done) {
+      _published = (
+        microphone: published.microphone,
+        processing: _processing,
+        quality: published.quality,
+      );
+      _quietStats();
+    } else if (_microphone == track) {
+      await _republishMicrophone();
+    }
+  }
+
+  /// The microphone's track, while it is published.
+  lk.LocalAudioTrack? get _microphone {
+    final publication = _room?.localParticipant?.getTrackPublicationBySource(
+      lk.TrackSource.microphone,
+    );
+    return publication?.track as lk.LocalAudioTrack?;
+  }
+
+  void _cleaningFailed() {
+    error = _texts.voiceCleaningFailed;
+    notifyListeners();
+    unawaited(_reprocessMicrophone());
+  }
+
+  /// WebRTC has one set of processing for all it sends and takes it from the
+  /// track that came last: a screen's or a program's sound, which has none,
+  /// turns off the echo canceller of the microphone. Enabling the microphone's
+  /// track again brings its own back.
+  void _keepProcessing() {
+    if (!Platform.isLinux && !Platform.isWindows) return;
+    final track = _microphone?.mediaStreamTrack;
+    if (track == null || !track.enabled) return;
+    track
+      ..enabled = false
+      ..enabled = true;
   }
 
   /// Turns the microphone or camera off by unpublishing it. LiveKit's own
@@ -840,6 +1119,7 @@ class Voice extends ChangeNotifier {
     final publication = local?.getTrackPublicationBySource(source);
     if (local != null && publication != null) {
       await local.removePublishedTrack(publication.sid);
+      _audio.bitrates.remove(publication.track?.mediaStreamTrack.id);
     }
   }
 
@@ -861,11 +1141,12 @@ class Voice extends ChangeNotifier {
   Future<void> _mixedSoundFollows() async {
     final local = _room?.localParticipant;
     if (!_mixedSoundOn || local == null) return;
-    await _mixedSound.microphone(on: !muted);
+    await _applyMicrophone();
     final alone = local.getTrackPublicationBySource(
       lk.TrackSource.screenShareAudio,
     );
-    if (!muted || alone != null) return;
+    if (muted == (alone != null)) return;
+    if (!muted) return _unpublish(lk.TrackSource.screenShareAudio);
     try {
       final options = audioCapture();
       // livekit_client makes a screen-sound track only together with a
@@ -883,6 +1164,10 @@ class Voice extends ChangeNotifier {
         ),
         publishOptions: _screenSound,
       );
+      // Over, or the microphone came on, while it was being published.
+      if (!_mixedSoundOn || !muted) {
+        await _unpublish(lk.TrackSource.screenShareAudio);
+      }
     } catch (e) {
       debugPrint('screen sound alone: $e');
     }
@@ -892,8 +1177,146 @@ class Voice extends ChangeNotifier {
   Future<void> _stopMixedSound() async {
     if (!_mixedSoundOn) return;
     _mixedSoundOn = false;
-    await _mixedSound.stop();
+    // The tracks first: without the mix they would carry a closed voice.
+    await _applyMicrophone();
     await _unpublish(lk.TrackSource.screenShareAudio);
+    await _mixedSound.stop();
+  }
+
+  /// Whether I may stream sound into this call, and this computer can.
+  bool get canStreamSound =>
+      soundStreamAvailable &&
+      soundStreams &&
+      state == VoiceState.connected &&
+      (gateway.channel(channel ?? '')?.can('MANAGE') ?? false);
+
+  bool get streamingSound => _streaming != null;
+
+  /// My screen goes out with its sound, which takes the one place there is
+  /// for sound besides the microphone.
+  bool get sharingScreenSound =>
+      _streaming == null &&
+      (_mixedSoundOn ||
+          _room?.localParticipant?.getTrackPublicationBySource(
+                lk.TrackSource.screenShareAudio,
+              ) !=
+              null);
+
+  /// Whether the sound [session] streams comes apart from their voice: on
+  /// macOS, with the microphone on, it doesn't.
+  bool streamsApart(String session) =>
+      _room?.remoteParticipants[session]?.getTrackPublicationBySource(
+        lk.TrackSource.screenShareAudio,
+      ) !=
+      null;
+
+  Future<List<SoundApp>> soundApps() => _appSound.apps();
+
+  /// Asks the server to let me stream; the sound goes out once it says yes.
+  void streamSound(SoundChoice choice) {
+    if (_streaming != null) return;
+    _streaming = _Streaming(choice);
+    _askToStream();
+    notifyListeners();
+  }
+
+  void _askToStream() {
+    final streaming = _streaming;
+    if (streaming == null || streaming.asked) return;
+    streaming.asked = true;
+    gateway.send('stream_sound', {'title': ?streaming.choice.title});
+  }
+
+  /// What the server says I stream now.
+  void _streamTold(SoundStream? sound) {
+    final streaming = _streaming;
+    if (sound != null) {
+      if (streaming == null) {
+        // Given up before the answer came.
+        gateway.send('stop_sound');
+      } else if (streaming.asked && !streaming.granted) {
+        streaming.granted = true;
+        unawaited(_sendSound(streaming));
+      }
+    } else if (streaming != null && streaming.granted) {
+      error = _texts.soundEnded;
+      unawaited(_endSound());
+    }
+  }
+
+  Future<void> _sendSound(_Streaming streaming) async {
+    final room = _room;
+    final local = room?.localParticipant;
+    if (local == null) return;
+    // Whoever ends the stream meanwhile stops the recording too.
+    bool over() => _streaming != streaming;
+    try {
+      final stream = _appSound.intoMicrophone
+          ? null
+          : await rtc.createLocalMediaStream('local');
+      final started = await _appSound.start(streaming.choice.app, stream);
+      if (over() || !started) {
+        await stream?.dispose();
+        if (over()) return;
+        throw StateError('nothing to record with');
+      }
+      if (stream == null) {
+        _mixedSoundOn = true;
+        await _mixedSoundFollows();
+        if (over() ||
+            !muted ||
+            local.getTrackPublicationBySource(
+                  lk.TrackSource.screenShareAudio,
+                ) !=
+                null) {
+          return;
+        }
+        throw StateError('no microphone to carry it');
+      }
+      final track = stream.getAudioTracks().first;
+      _audio.bitrates[track.id!] = _streamedSound.encoding!.maxBitrate;
+      final publication = await local.publishAudioTrack(
+        // livekit_client makes tracks only from captures it starts itself, see
+        // [_mixedSoundFollows].
+        // ignore: invalid_use_of_internal_member
+        lk.LocalAudioTrack(
+          lk.TrackSource.screenShareAudio,
+          stream,
+          track,
+          const lk.AudioCaptureOptions(),
+        ),
+        publishOptions: _streamedSound,
+      );
+      if (over() && _room == room) {
+        await local.removePublishedTrack(publication.sid);
+      }
+    } catch (e) {
+      debugPrint('cannot stream sound: $e');
+      if (over()) return;
+      error = _texts.soundFailed;
+      await stopSound();
+    }
+  }
+
+  Future<void> stopSound() async {
+    if (_streaming == null) return;
+    gateway.send('stop_sound');
+    await _endSound();
+  }
+
+  Future<void> _endSound() async {
+    _streaming = null;
+    _mixedSoundOn = false;
+    notifyListeners();
+    await _applyMicrophone();
+    await _unpublish(lk.TrackSource.screenShareAudio);
+    await _appSound.stop();
+  }
+
+  void _appQuit({bool quit = true}) {
+    if (_streaming == null) return;
+    error = quit ? _texts.soundQuit : _texts.soundEnded;
+    unawaited(stopSound());
   }
 
   /// Shares a screen or a window: [source] from the desktop source list,
@@ -906,6 +1329,7 @@ class Voice extends ChangeNotifier {
   }) async {
     final local = _room?.localParticipant;
     if (local == null) return;
+    if (_streaming != null) sound = false;
     // Android asks first (whole screen or one app), then wants the
     // foreground service running before capture starts.
     if (Platform.isAndroid) {
@@ -973,8 +1397,10 @@ class Voice extends ChangeNotifier {
         }
         return answer != PortalAnswer.noPlugin;
       }
-      if (sound && await screenSoundStart()) await _portal.addSound();
-      await _portal.addTracks(stream);
+      if (sound && _streaming == null && await screenSoundStart()) {
+        await _portal.addSound();
+      }
+      await addNativeTracks(stream);
       final audio = stream.getAudioTracks().firstOrNull;
       // livekit_client makes tracks only from captures it starts itself, see
       // [_mixedSoundFollows].
@@ -1114,17 +1540,19 @@ class Voice extends ChangeNotifier {
   /// Linux: the mix of other apps' sound goes once nothing records it.
   /// It also ends by itself when the plugin stops recording.
   void _stopDesktopSound() {
-    if (Platform.isLinux) unawaited(screenSoundStop());
+    if (Platform.isLinux && _streaming == null) unawaited(screenSoundStop());
   }
 
   Future<void> stopScreen() async {
     final local = _room?.localParticipant;
     if (local == null) return;
-    await _stopMixedSound();
+    if (_streaming == null) await _stopMixedSound();
     unawaited(_portal.stop());
     try {
-      // Takes the screen's sound down with it.
-      await local.setScreenShareEnabled(false);
+      await _unpublish(lk.TrackSource.screenShareVideo);
+      if (_streaming == null) {
+        await _unpublish(lk.TrackSource.screenShareAudio);
+      }
     } catch (e) {
       debugPrint('cannot stop screen share: $e');
     }
@@ -1142,6 +1570,9 @@ class Voice extends ChangeNotifier {
     leave();
     _disposed = true;
     _subscription.cancel();
+    _deviceChanges?.cancel();
+    _settle?.cancel();
+    _defaultsTimer?.cancel();
     qualities.dispose();
     link.dispose();
     super.dispose();
@@ -1172,7 +1603,12 @@ class Voice extends ChangeNotifier {
       unawaited(_mixedSound.stop());
     }
     unawaited(_portal.stop());
-    _stopDesktopSound();
+    if (_streaming != null) {
+      _streaming = null;
+      unawaited(_appSound.stop());
+    } else {
+      _stopDesktopSound();
+    }
     _awayPeople.clear();
     _roomEvents?.dispose();
     _roomEvents = null;
@@ -1188,9 +1624,12 @@ class Voice extends ChangeNotifier {
     speaking = {};
     micOff = {};
     muted = false;
+    _talkEnd?.cancel();
+    talking = false;
     serverMuted = false;
     _awayAsked = false;
     hands = false;
+    soundStreams = false;
     camera = false;
     screen = false;
     tiles = const [];
@@ -1302,6 +1741,8 @@ class Voice extends ChangeNotifier {
               if (p.away && p.session != gateway.sessionId) p.session,
           ]);
         hands = granted['hands'] as bool? ?? false;
+        soundStreams = granted['sound'] as bool? ?? false;
+        if (!soundStreams) _streaming = null;
         _raisedPeople
           ..clear()
           ..addAll([
@@ -1351,7 +1792,7 @@ class Voice extends ChangeNotifier {
           // seat does.
           serverMuted = newcomer.serverMuted;
         } else {
-          _cue(Cue.join);
+          cue(Cue.join);
         }
       case 'voice_left':
         final left = data as Map<String, dynamic>;
@@ -1364,7 +1805,7 @@ class Voice extends ChangeNotifier {
           _awayPeople.remove(left['session']);
           _raisedPeople.remove(left['session']);
           unawaited(_rotate());
-          _cue(Cue.leave);
+          cue(Cue.leave);
         }
       case 'participant_updated':
         final updated = data as Map<String, dynamic>;
@@ -1375,8 +1816,11 @@ class Voice extends ChangeNotifier {
         final cue =
             awayCue(_awayPeople, participant, me: gateway.sessionId) ??
             handCue(_raisedPeople, participant, me: gateway.sessionId);
-        if (cue != null) _cue(cue);
+        if (cue != null) this.cue(cue);
+        // Their stream may have begun after its track came.
+        _applyVolumes();
         if (participant.session != gateway.sessionId) return;
+        _streamTold(participant.sound);
         if (participant.away == away) _awayAsked = false;
         // Our own Away or hand coming back to us: nothing changed here.
         if (participant.serverMuted == serverMuted) return;
@@ -1385,6 +1829,7 @@ class Voice extends ChangeNotifier {
         final by = updated['by'] as String?;
         if (serverMuted) {
           muted = _keepMuted = true;
+          unawaited(_applyMicrophone());
           // The server takes the microphone down itself.
           unawaited(_mixedSoundFollows());
           error = by == null
@@ -1397,14 +1842,16 @@ class Voice extends ChangeNotifier {
         }
         _refreshMicStates();
       case 'channel_updated':
+        if (_streaming != null &&
+            !(gateway.channel(channel ?? '')?.can('MANAGE') ?? false)) {
+          error = _texts.soundEnded;
+          unawaited(stopSound());
+        }
         // A new audio quality: publish again with it, as the web client does.
         final view = data as Map<String, dynamic>;
         final updated = (view['channel'] as Map<String, dynamic>)['id'];
-        if (updated == channel &&
-            state == VoiceState.connected &&
-            !muted &&
-            _publishedStale) {
-          unawaited(_republishMicrophone());
+        if (updated == channel && state == VoiceState.connected && !muted) {
+          unawaited(_refreshMicrophone());
         }
       case 'channel_removed':
         if ((data as Map<String, dynamic>)['channel'] == channel) _reset();
@@ -1445,6 +1892,9 @@ class Voice extends ChangeNotifier {
           _awayAsked = false;
           _awayUnsupported = true;
           return;
+        }
+        if (_streaming case _Streaming(asked: true, granted: false)) {
+          _streaming = null;
         }
         error = problemText(
           _texts,
@@ -1541,12 +1991,14 @@ class Voice extends ChangeNotifier {
           if (e.publication.source == lk.TrackSource.screenShareVideo) {
             screen = false;
             unawaited(_portal.stop());
-            unawaited(
-              _mixedSoundOn
-                  ? _stopMixedSound()
-                  : _unpublish(lk.TrackSource.screenShareAudio)
-                        .then((_) => _stopDesktopSound()),
-            );
+            if (_streaming == null) {
+              unawaited(
+                _mixedSoundOn
+                    ? _stopMixedSound()
+                    : _unpublish(lk.TrackSource.screenShareAudio)
+                          .then((_) => _stopDesktopSound()),
+              );
+            }
             unawaited(_syncService());
           }
           if (e.publication.source == lk.TrackSource.camera) camera = false;
@@ -1596,6 +2048,8 @@ class Voice extends ChangeNotifier {
           }
         });
 
+      await _applyOutput(again: true);
+      if (attempt != _attempt) return;
       await room.connect(
         url,
         token,
@@ -1672,6 +2126,8 @@ class Voice extends ChangeNotifier {
     if (room == null || channel == null) return;
     state = VoiceState.connected;
     _returning = false;
+    // Back after a lost connection.
+    _askToStream();
     if (!canSpeak && !_stayMuted) error = _texts.voiceListenOnly;
     _keepMuted |= serverMuted;
     final off = _keepMuted || _stayMuted || away || !canSpeak;
@@ -1689,31 +2145,51 @@ class Voice extends ChangeNotifier {
     }
     final local = room.localParticipant;
     if (local == null) return;
+    lk.LocalAudioTrack? track;
     try {
-      await selectMicrophone();
+      await prepareMicrophone();
       // The microphone's track takes the screen's sound over: a moment of
       // nothing rather than the sound twice.
       if (_mixedSoundOn) await _unpublish(lk.TrackSource.screenShareAudio);
       // Low bitrates may pause in silence (DTX), RED repeats packets
       // against loss.
       final quality = _quality();
-      _audio
-        ..stereo = quality.stereo
-        ..bitrate = quality.bitrate;
+      track = await lk.LocalAudioTrack.create(audioCapture());
+      if (quality.stereo) {
+        _audio.bitrates[track.mediaStreamTrack.id!] = quality.bitrate;
+      }
+      if (preferences.pushToTalk || hushed) {
+        // Out at once but closed, so that it only has to be opened. A track
+        // that has not started ignores being silenced.
+        await track.start();
+        await track.mute(stopOnMute: false);
+      }
       await local.publishAudioTrack(
-        await lk.LocalAudioTrack.create(audioCapture()),
+        track,
         publishOptions: lk.AudioPublishOptions(
           encoding: lk.AudioEncoding(maxBitrate: quality.bitrate),
           dtx: quality.bitrate <= 64000,
           red: true,
         ),
       );
-      _published = (preferences.microphone, _processing, quality);
-      muted = false;
+      _published = (
+        microphone: preferences.microphone,
+        processing: _processing,
+        quality: quality,
+      );
+      // Turned off, or the talk key pressed, while it was starting.
+      muted = _keepMuted || serverMuted || away;
+      if (muted) {
+        await _unpublish(lk.TrackSource.microphone);
+      } else {
+        await _applyMicrophone();
+      }
     } catch (e) {
       debugPrint('microphone unavailable: $e');
       muted = true;
       error = _texts.voiceMicrophoneUnavailable;
+      // LiveKit stops only a track that it has started itself.
+      await track?.stop();
     }
     await _mixedSoundFollows();
     // After the microphone permission: the service needs it.

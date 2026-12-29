@@ -29,8 +29,10 @@ import '../data/shortcuts.dart';
 import '../data/stay_connected.dart';
 import '../data/updates.dart';
 import '../data/voice.dart';
+import '../data/voice_cleaner.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/picture.dart';
+import '../src/rust/api/voice.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'device_tests.dart';
@@ -325,17 +327,52 @@ class _SettingsDialogState extends State<SettingsDialog> {
           camera: _prefs.camera,
           onAllowed: () => unawaited(_refresh()),
         ),
+        SettingsGroup(
+          footer: _prefs.pushToTalk
+              ? hasShortcuts
+                    ? texts.microphonePushHint
+                    : texts.microphonePushHintTouch
+              : null,
+          children: [
+            PickerRow<bool>(
+              label: texts.microphoneMode,
+              value: _prefs.pushToTalk,
+              options: [
+                (false, texts.microphoneOpen),
+                (true, texts.microphonePush),
+              ],
+              onChanged: (on) => _change(() => _prefs.pushToTalk = on),
+            ),
+          ],
+        ),
         // Where the device filters the microphone itself there is
         // nothing to choose (WLK-2).
         if (!inputFilters.byDevice)
           SettingsGroup(
-            footer: texts.settingsVoiceProcessingHint,
+            footer: switch (_prefs.processing) {
+              VoiceProcessing.off => texts.settingsVoiceProcessingOffHint,
+              VoiceProcessing.standard =>
+                texts.settingsVoiceProcessingStandardHint,
+              VoiceProcessing.isolation =>
+                texts.settingsVoiceProcessingIsolationHint,
+            },
             children: [
-              SwitchRow(
+              PickerRow<VoiceProcessing>(
                 label: texts.settingsVoiceProcessing,
-                detail: texts.settingsVoiceProcessingDetail,
                 value: _prefs.processing,
-                onChanged: (on) => _change(() => _prefs.processing = on),
+                options: [
+                  (VoiceProcessing.off, texts.settingsVoiceProcessingOff),
+                  (
+                    VoiceProcessing.standard,
+                    texts.settingsVoiceProcessingStandard,
+                  ),
+                  if (VoiceCleaner.available)
+                    (
+                      VoiceProcessing.isolation,
+                      texts.settingsVoiceProcessingIsolation,
+                    ),
+                ],
+                onChanged: (how) => _change(() => _prefs.processing = how),
               ),
             ],
           ),
@@ -546,7 +583,7 @@ class _ShortcutsGroupState extends State<_ShortcutsGroup> {
             ? texts.settingsShortcutsGlobal
             : texts.settingsShortcutsWayland,
         children: [
-          for (final action in CallAction.values)
+          for (final action in _prefs.callActions)
             SettingsRow(
               label: action.label(texts),
               trailing: _Keys(
@@ -601,14 +638,21 @@ class _PortalShortcutsGroupState extends State<_PortalShortcutsGroup> {
         if (!portal.available) return const SizedBox.shrink();
         return SettingsGroup(
           header: texts.settingsSystemShortcuts,
-          footer: texts.settingsSystemShortcutsHint,
+          footer: [
+            texts.settingsSystemShortcutsHint,
+            if (portal.repeats && widget.preferences.pushToTalk)
+              texts.settingsSystemShortcutsTalk,
+          ].join(' '),
           children: [
             for (final MapEntry(:key, :value) in portal.keys.entries)
               SettingsRow(
                 label: key.label(texts),
                 value: value.isEmpty ? texts.settingsShortcutNone : value,
               ),
-            if (portal.keys.isEmpty)
+            // Push to Talk may have come after the rest was set up.
+            if (!widget.preferences.callActions.any(portal.keys.containsKey) ||
+                (widget.preferences.pushToTalk &&
+                    !portal.keys.containsKey(CallAction.talk)))
               ButtonRow(
                 label: texts.settingsSystemShortcutsSetUp,
                 onTap: () => portal.choose(this, widget.preferences),

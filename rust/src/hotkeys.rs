@@ -1,20 +1,20 @@
 //! The platform side of `api::hotkeys`, kept out of `api` so the bindings
 //! generator doesn't publish it.
 
-use crate::api::hotkeys::GlobalHotkey;
+use crate::api::hotkeys::{GlobalHotkey, GlobalHotkeyPress};
 use crate::frb_generated::StreamSink;
 
 pub(crate) use imp::{available, set, watch};
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 mod imp {
-    use super::{GlobalHotkey, StreamSink};
+    use super::{GlobalHotkey, GlobalHotkeyPress, StreamSink};
 
     pub fn available() -> bool {
         false
     }
 
-    pub fn watch(_sink: StreamSink<String>) {}
+    pub fn watch(_sink: StreamSink<GlobalHotkeyPress>) {}
 
     pub fn set(hotkeys: Vec<GlobalHotkey>) -> Vec<String> {
         hotkeys.into_iter().map(|h| h.action).collect()
@@ -30,11 +30,11 @@ mod imp {
     use global_hotkey::hotkey::{Code, HotKey, Modifiers};
     use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
-    use super::{GlobalHotkey, StreamSink};
+    use super::{GlobalHotkey, GlobalHotkeyPress, StreamSink};
 
     /// Action of each registered shortcut, by the crate's hot key id.
     static ACTIONS: Mutex<Option<HashMap<u32, String>>> = Mutex::new(None);
-    static SINK: Mutex<Option<StreamSink<String>>> = Mutex::new(None);
+    static SINK: Mutex<Option<StreamSink<GlobalHotkeyPress>>> = Mutex::new(None);
     /// Shortcuts down right now: a press counts once until released.
     static HELD: Mutex<Option<HashSet<u32>>> = Mutex::new(None);
 
@@ -57,29 +57,73 @@ mod imp {
         }
     }
 
-    pub fn watch(sink: StreamSink<String>) {
+    pub fn watch(sink: StreamSink<GlobalHotkeyPress>) {
         *SINK.lock().unwrap() = Some(sink);
         static HANDLER: Once = Once::new();
         HANDLER.call_once(|| {
             GlobalHotKeyEvent::set_event_handler(Some(|event: GlobalHotKeyEvent| {
-                let mut held = HELD.lock().unwrap();
-                let held = held.get_or_insert_with(HashSet::new);
-                if event.state == HotKeyState::Released {
-                    held.remove(&event.id);
-                    return;
-                }
-                if !held.insert(event.id) {
-                    return;
-                }
-                let action = ACTIONS
-                    .lock()
-                    .unwrap()
-                    .as_ref()
-                    .and_then(|a| a.get(&event.id).cloned());
-                if let (Some(action), Some(sink)) = (action, SINK.lock().unwrap().as_ref()) {
-                    let _ = sink.add(action);
-                }
+                turn(event.id, event.state == HotKeyState::Pressed);
             }));
+        });
+    }
+
+    /// Notes a shortcut as down or up, and tells the app if it was not already.
+    fn turn(id: u32, down: bool) {
+        let mut held = HELD.lock().unwrap();
+        let held = held.get_or_insert_with(HashSet::new);
+        let turned = if down {
+            held.insert(id)
+        } else {
+            held.remove(&id)
+        };
+        if !turned {
+            return;
+        }
+        #[cfg(target_os = "macos")]
+        if down {
+            release_once_up(id);
+        }
+        let action = ACTIONS
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|a| a.get(&id).cloned());
+        if let (Some(action), Some(sink)) = (action, SINK.lock().unwrap().as_ref()) {
+            let _ = sink.add(GlobalHotkeyPress { action, down });
+        }
+    }
+
+    /// macOS tells when a hot key is let go, unless something like the lock
+    /// screen took the keyboard in between. Windows and X11 need no such guard:
+    /// there the crate watches the key itself, or holds the keyboard until it
+    /// is up.
+    #[cfg(target_os = "macos")]
+    fn release_once_up(id: u32) {
+        const HID_SYSTEM_STATE: i32 = 1;
+        const CAPS_LOCK: u16 = 0x39;
+        #[link(name = "CoreGraphics", kind = "framework")]
+        unsafe extern "C" {
+            fn CGEventSourceKeyState(state: i32, key: u16) -> bool;
+        }
+        std::thread::spawn(move || {
+            // A system that shows no key down now can't be asked.
+            let mut asked = false;
+            while HELD
+                .lock()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|h| h.contains(&id))
+            {
+                let down = (0..128)
+                    .filter(|key| *key != CAPS_LOCK)
+                    .any(|key| unsafe { CGEventSourceKeyState(HID_SYSTEM_STATE, key) });
+                if asked && !down {
+                    turn(id, false);
+                    return;
+                }
+                asked |= down;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
         });
     }
 
@@ -126,10 +170,12 @@ mod imp {
                 (actions, refused)
             })
         });
-        *ACTIONS.lock().unwrap() = Some(actions);
-        if let Some(held) = HELD.lock().unwrap().as_mut() {
-            held.clear();
+        // Nobody tells of these any more.
+        let held: Vec<u32> = HELD.lock().unwrap().iter().flatten().copied().collect();
+        for id in held {
+            turn(id, false);
         }
+        *ACTIONS.lock().unwrap() = Some(actions);
         failed.extend(refused);
         failed
     }

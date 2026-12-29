@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dbus/dbus.dart';
@@ -96,18 +97,19 @@ class _Portal extends DBusObject {
     return DBusMethodSuccessResponse([request]);
   }
 
-  Future<void> press(String action, {DBusObjectPath? of}) => client!.emitSignal(
-    destination: sender,
-    path: path,
-    interface: _interface,
-    name: 'Activated',
-    values: [
-      of ?? session,
-      DBusString(action),
-      const DBusUint64(1),
-      DBusDict.stringVariant(const {}),
-    ],
-  );
+  Future<void> press(String action, {DBusObjectPath? of, bool down = true}) =>
+      client!.emitSignal(
+        destination: sender,
+        path: path,
+        interface: _interface,
+        name: down ? 'Activated' : 'Deactivated',
+        values: [
+          of ?? session,
+          DBusString(action),
+          const DBusUint64(1),
+          DBusDict.stringVariant(const {}),
+        ],
+      );
 }
 
 void main() {
@@ -129,7 +131,7 @@ void main() {
     await portalClient.registerObject(portal);
     await portalClient.requestName('org.freedesktop.portal.Desktop');
     client = DBusClient(address);
-    shortcuts = PortalShortcuts(client: client);
+    shortcuts = PortalShortcuts(client: client, repeats: false);
     preferences = Preferences(_Secrets());
   });
 
@@ -148,14 +150,14 @@ void main() {
   test('chosen once, then bound quietly for each call', () async {
     await shortcuts.choose('settings', preferences);
     expect(portal.calls, ['Register', 'CreateSession', 'BindShortcuts']);
-    expect(portal.bound, hasLength(CallAction.values.length));
+    expect(portal.bound, hasLength(preferences.callActions.length));
     final mute = portal.bound.first.asStruct();
     expect(mute[0].asString(), 'toggleMute');
     expect(
       mute[1].asStringVariantDict()['preferred_trigger']?.asString(),
       'CTRL+SHIFT+m',
     );
-    expect(preferences.portalShortcuts, CallAction.values.toSet());
+    expect(preferences.portalShortcuts, preferences.callActions.toSet());
     expect(shortcuts.keys[CallAction.toggleMute], 'Press something');
 
     // The settings closed during a call: the keys stay with the call.
@@ -163,10 +165,10 @@ void main() {
     await shortcuts.release('settings');
     expect(portal.closed, isEmpty);
 
-    final pressed = shortcuts.pressed.first;
+    final pressed = shortcuts.presses.first;
     await portal.press('toggleAway', of: DBusObjectPath('/another/session'));
     await portal.press('toggleMute');
-    expect(await pressed, CallAction.toggleMute);
+    expect(await pressed, (action: CallAction.toggleMute, down: true));
 
     await shortcuts.release('call');
     expect(portal.closed, [portal.session.value]);
@@ -174,6 +176,68 @@ void main() {
     preferences.portalShortcuts = {CallAction.toggleAway};
     await shortcuts.hold('call', preferences);
     expect(portal.bound.single.asStruct().first.asString(), 'toggleAway');
+  });
+
+  test('the talk key goes up whatever happens to the session', () async {
+    const down = (action: CallAction.talk, down: true);
+    const up = (action: CallAction.talk, down: false);
+    preferences.pushToTalk = true;
+    await shortcuts.choose('call', preferences);
+    expect(portal.bound.first.asStruct().first.asString(), 'talk');
+
+    final presses = StreamIterator(shortcuts.presses);
+    Future<ShortcutPress> next() async {
+      await presses.moveNext();
+      return presses.current;
+    }
+
+    for (final Future<void> Function() letGo in [
+      () => portal.press('talk', down: false),
+      () => portalClient.emitSignal(
+        path: DBusObjectPath('/org/gnome/ScreenSaver'),
+        interface: 'org.gnome.ScreenSaver',
+        name: 'ActiveChanged',
+        values: [const DBusBoolean(true)],
+      ),
+      () => portalClient.emitSignal(
+        path: portal.session,
+        interface: 'org.freedesktop.portal.Session',
+        name: 'Closed',
+      ),
+    ]) {
+      final first = next();
+      await portal.press('talk');
+      expect(await first, down);
+      final second = next();
+      await letGo();
+      expect(await second, up);
+    }
+
+    await shortcuts.hold('call', preferences);
+    final crashed = next();
+    await portalClient.releaseName('org.freedesktop.portal.Desktop');
+    expect(await crashed, up);
+    await presses.cancel();
+  });
+
+  test('where presses repeat, a key goes up once they stop', () async {
+    shortcuts = PortalShortcuts(client: client, repeats: true);
+    preferences.pushToTalk = true;
+    await shortcuts.choose('call', preferences);
+    final heard = <ShortcutPress>[];
+    final presses = shortcuts.presses.listen(heard.add);
+
+    for (var i = 0; i < 6; i++) {
+      await portal.press('talk');
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    expect(heard, [(action: CallAction.talk, down: true)]);
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(heard, [
+      (action: CallAction.talk, down: true),
+      (action: CallAction.talk, down: false),
+    ]);
+    await presses.cancel();
   });
 
   test('backing out leaves everything as it was', () async {

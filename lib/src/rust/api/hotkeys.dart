@@ -11,9 +11,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 bool globalHotkeysAvailable() =>
     RustLib.instance.api.crateApiHotkeysGlobalHotkeysAvailable();
 
-/// Sends the action of every global shortcut pressed, once per press: held
-/// keys don't repeat.
-Stream<String> watchGlobalHotkeys() =>
+/// Tells when the key of a global shortcut goes down and up: held keys don't
+/// repeat. Shortcuts that are replaced while held count as let go.
+Stream<GlobalHotkeyPress> watchGlobalHotkeys() =>
     RustLib.instance.api.crateApiHotkeysWatchGlobalHotkeys();
 
 /// Replaces the registered shortcuts with `hotkeys`; none to unregister them
@@ -39,4 +39,23 @@ class GlobalHotkey {
           runtimeType == other.runtimeType &&
           action == other.action &&
           combo == other.combo;
+}
+
+/// A shortcut's key went down, or up again.
+class GlobalHotkeyPress {
+  final String action;
+  final bool down;
+
+  const GlobalHotkeyPress({required this.action, required this.down});
+
+  @override
+  int get hashCode => action.hashCode ^ down.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GlobalHotkeyPress &&
+          runtimeType == other.runtimeType &&
+          action == other.action &&
+          down == other.down;
 }

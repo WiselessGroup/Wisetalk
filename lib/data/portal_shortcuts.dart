@@ -5,6 +5,7 @@
 // so binding the same actions again later is silent.
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:dbus/dbus.dart';
@@ -20,14 +21,35 @@ const _name = 'org.freedesktop.portal.Desktop';
 const _shortcuts = 'org.freedesktop.portal.GlobalShortcuts';
 final _path = DBusObjectPath('/org/freedesktop/portal/desktop');
 
+final bool _isGnome = (Platform.environment['XDG_CURRENT_DESKTOP'] ?? '')
+    .split(':')
+    .contains('GNOME');
+
 class PortalShortcuts extends ChangeNotifier {
-  PortalShortcuts({DBusClient? client}) : _given = client;
+  PortalShortcuts({DBusClient? client, bool? repeats})
+    : _given = client,
+      repeats = repeats ?? _isGnome;
 
   final DBusClient? _given;
+
+  /// GNOME says nothing of a key let go after its Ctrl or Shift, or under
+  /// another one. It repeats the press while the key is down, though, so there
+  /// a key counts as let go once the repeats stop, which any other key pressed
+  /// meanwhile does as well.
+  final bool repeats;
+
+  /// shortcut: GNOME's default is 500 ms, a key held longer closes until the
+  /// repeats begin; read the delay from its settings if people change it.
+  static const _firstRepeat = Duration(seconds: 1);
+  static const _nextRepeat = Duration(milliseconds: 300);
+
+  /// The keys that are down, each until its next repeat is overdue.
+  final _down = <CallAction, Timer>{};
+
   late final _client = _given ?? DBusClient.session();
   late final _portal = DBusRemoteObject(_client, name: _name, path: _path);
   final _random = Random();
-  final _pressed = StreamController<CallAction>.broadcast();
+  final _presses = StreamController<ShortcutPress>.broadcast();
   final _answers = <String, Completer<Map<String, DBusValue>?>>{};
 
   /// Who needs the keys now; the session closes with the last of them.
@@ -45,8 +67,8 @@ class PortalShortcuts extends ChangeNotifier {
   /// The keys of each bound action, in the desktop's words.
   Map<CallAction, String> keys = const {};
 
-  /// Actions as their keys go down, whatever app is in front.
-  Stream<CallAction> get pressed => _pressed.stream;
+  /// Keys going down and up, whatever app is in front.
+  Stream<ShortcutPress> get presses => _presses.stream;
 
   /// Looks for the portal, once. Not at start: by the time it is needed,
   /// [desktopEntryId] is settled.
@@ -66,6 +88,17 @@ class PortalShortcuts extends ChangeNotifier {
         debugPrint('the portal takes no app id: $e');
       }
       DBusSignalStream(_client, sender: _name).listen(_signal);
+      _client.nameOwnerChanged
+          .where((change) => change.name == _name)
+          .listen((_) => _letGo());
+      // GNOME's and KDE's lock screens: a key let go under them may go untold.
+      for (final desktop in const ['gnome', 'freedesktop']) {
+        DBusSignalStream(
+          _client,
+          interface: 'org.$desktop.ScreenSaver',
+          name: 'ActiveChanged',
+        ).listen((_) => _letGo());
+      }
       final version = await _portal.getProperty(_shortcuts, 'version');
       canConfigure = version.asUint32() >= 2;
       available = true;
@@ -103,7 +136,7 @@ class PortalShortcuts extends ChangeNotifier {
       // A session takes shortcuts only once.
       await _close();
       if (!await prepare()) return;
-      await _bind(preferences, CallAction.values.toSet());
+      await _bind(preferences, preferences.callActions.toSet());
       if (keys.isNotEmpty) {
         preferences.portalShortcuts = keys.keys.toSet();
         preferences.changed();
@@ -162,12 +195,33 @@ class PortalShortcuts extends ChangeNotifier {
     final session = _session;
     if (session == null) return;
     _session = null;
+    _letGo();
     await DBusRemoteObject(
       _client,
       name: _name,
       path: session,
     ).callMethod('org.freedesktop.portal.Session', 'Close', const []);
   }
+
+  void _press(CallAction action) {
+    final last = _down[action];
+    last?.cancel();
+    if (repeats) {
+      _down[action] = Timer(
+        last == null ? _firstRepeat : _nextRepeat,
+        () => _lift(action),
+      );
+    }
+    if (last == null) _presses.add((action: action, down: true));
+  }
+
+  void _lift(CallAction action) {
+    _down.remove(action)?.cancel();
+    _presses.add((action: action, down: false));
+  }
+
+  /// Nobody will tell when the talk key goes up.
+  void _letGo() => _lift(CallAction.talk);
 
   void _read(DBusValue? shortcuts) {
     if (shortcuts == null) return;
@@ -219,9 +273,13 @@ class PortalShortcuts extends ChangeNotifier {
       case ('org.freedesktop.portal.Session', 'Closed')
           when signal.path == _session:
         _session = null;
-      case (_shortcuts, 'Activated') when values[0] == _session:
+        _letGo();
+      case (_shortcuts, final name && ('Activated' || 'Deactivated'))
+          when values[0] == _session:
         final action = CallAction.values.asNameMap()[values[1].asString()];
-        if (action != null) _pressed.add(action);
+        if (action != null) {
+          name == 'Activated' ? _press(action) : _lift(action);
+        }
       case (_shortcuts, 'ShortcutsChanged') when values[0] == _session:
         _read(values[1]);
     }

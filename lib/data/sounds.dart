@@ -6,7 +6,9 @@
 // (WLK-42). Someone raising a hand is a single soft hoot that asks: it ends
 // higher than it began. Shortcuts answer with ticks of the same make
 // (ADR-0027): one sliding down when the microphone goes off, up when it comes
-// on, two for stepping away and coming back. Android plays them in Kotlin as
+// on, two for stepping away and coming back. The games have an owl for a
+// master: short hoots deal the cards, two rising ones say it is your turn,
+// slow sinking ones bring the night and rising ones the morning. Android plays them in Kotlin as
 // voice call sounds. Desktops play them on the output the call uses through
 // the Rust bridge (WLK-8: PulseAudio, WASAPI, CoreAudio); where that fails,
 // and on iOS, audioplayers plays a WAV file made once per run on the system's
@@ -32,7 +34,34 @@ enum Cue {
   back(784, 1046.5, 0.07, ticks: 2),
   asleep(293.66, 220, 0.07, sleepy: true),
   awake(392, 392, 0.06, bright: true),
-  hand(293.66, 293.66, 0.05, asks: true);
+  hand(293.66, 293.66, 0.05, asks: true),
+  deal.game(0.05, 0.02, [
+    (_g4, 0.15, _plain),
+    (_g4, 0.15, _plain),
+    (_c5, 0.18, _plain),
+  ]),
+  turn.game(0.09, 0.04, [(_c5, 0.16, _plain), (_e5, 0.26, (0.94, 1.03, 0.06))]),
+  time.game(0.07, 0.12, [(_d4, 0.15, _plain), (_d4, 0.15, _plain)]),
+  nightfall.game(0.07, 0.1, [
+    (_g4, 0.42, (0.98, 0.92, 0.1)),
+    (_d4, 0.5, (0.98, 0.9, 0.12)),
+    (_a3, 0.8, (0.98, 0.86, 0.14)),
+  ]),
+  dawn.game(0.065, 0.05, [
+    (_d4, 0.3, (0.92, 1, 0.1)),
+    (_g4, 0.3, (0.92, 1, 0.1)),
+    (_c5, 0.5, (0.94, 1.02, 0.12)),
+  ]),
+  vote.game(0.1, 0.08, [
+    (_a3, 0.22, (1.06, 0.92, 0.03)),
+    (_a3, 0.3, (1.06, 0.9, 0.03)),
+  ]),
+  win.game(0.075, 0.03, [
+    (_g4, 0.15, _plain),
+    (_c5, 0.15, _plain),
+    (_e5, 0.15, _plain),
+    (_g4 * 2, 0.45, (0.96, 0.99, 0.05)),
+  ]);
 
   const Cue(
     this.first,
@@ -42,7 +71,16 @@ enum Cue {
     this.sleepy = false,
     this.bright = false,
     this.asks = false,
-  });
+  }) : hoots = const [],
+       gap = 0;
+
+  const Cue.game(this.level, this.gap, this.hoots)
+    : first = 0,
+      second = 0,
+      ticks = 0,
+      sleepy = false,
+      bright = false,
+      asks = false;
 
   /// Hoots: the first and second note. Ticks: where each starts and ends.
   final double first;
@@ -60,7 +98,21 @@ enum Cue {
 
   /// Someone else raised a hand: one soft hoot going up, on [first].
   final bool asks;
+
+  /// The hoots of a game, [gap] seconds apart: pitch, length and how the
+  /// pitch moves, see [_hoot].
+  final List<(double, double, (double, double, double))> hoots;
+  final double gap;
 }
+
+const _a3 = 220.0;
+const _d4 = 293.66;
+const _g4 = 392.0;
+const _c5 = 523.25;
+const _e5 = 659.26;
+
+/// A hoot's usual `from`, `to` and `rise`.
+const _plain = (0.96, 0.97, 0.06);
 
 const _rate = 48000;
 const _android = MethodChannel('net.wiseless.wisetalk/sound');
@@ -83,7 +135,7 @@ class Sounds {
   /// the system's default); a cue is never worth an error.
   Future<void> play(Cue cue, {String? output}) async {
     try {
-      final pcm = _pcm[cue] ??= _synthesize(cue);
+      final pcm = _pcm[cue] ??= synthesize(cue);
       if (Platform.isAndroid) {
         await _android.invokeMethod<void>('play', {'pcm': pcm, 'rate': _rate});
         return;
@@ -104,7 +156,7 @@ class Sounds {
 
   /// The sound for trying an output out.
   Future<void> playTest({String? output}) =>
-      playRecording(_pcm[Cue.join] ??= _synthesize(Cue.join), output: output);
+      playRecording(_pcm[Cue.join] ??= synthesize(Cue.join), output: output);
 
   /// Plays 16-bit mono [pcm] at [rate] on [output] until it ends or [stop]
   /// is called. Unlike a cue it throws when it can't.
@@ -169,10 +221,28 @@ final sounds = Sounds();
 
 /// A cue as 16-bit mono PCM: two hoots, the second a little longer, or
 /// its ticks.
-Uint8List _synthesize(Cue cue) {
+@visibleForTesting
+Uint8List synthesize(Cue cue) {
   const start = 0.02;
   final Float64List samples;
-  if (cue.sleepy) {
+  if (cue.hoots.isNotEmpty) {
+    final length = cue.hoots.fold(0.0, (sum, h) => sum + h.$2 + cue.gap);
+    samples = Float64List((_rate * (start + length + 0.1)).round());
+    var at = start;
+    for (final (pitch, length, (from, to, rise)) in cue.hoots) {
+      _hoot(
+        samples,
+        at,
+        pitch,
+        cue.level,
+        length,
+        from: from,
+        to: to,
+        rise: rise,
+      );
+      at += length + cue.gap;
+    }
+  } else if (cue.sleepy) {
     samples = Float64List((_rate * 1.05).round());
     _hoot(samples, start, cue.first, cue.level, 0.34, to: 0.9, rise: 0.1);
     _hoot(samples, start + 0.46, cue.second, cue.level, 0.5, to: 0.84);

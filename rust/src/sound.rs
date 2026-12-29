@@ -21,6 +21,14 @@ pub(crate) fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
     })
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) use imp::default_device;
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn default_device(_input: bool) -> Option<String> {
+    None
+}
+
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 mod imp {
     /// Phones play their cues their own way (Android in Kotlin, iOS
@@ -374,10 +382,12 @@ mod imp {
     use windows::Win32::Media::Audio::{
         AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
         AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioClient, IAudioRenderClient,
-        IMMDeviceEnumerator, MMDeviceEnumerator, WAVE_FORMAT_PCM, WAVEFORMATEX, eConsole, eRender,
+        IMMDeviceEnumerator, MMDeviceEnumerator, WAVE_FORMAT_PCM, WAVEFORMATEX, eCapture, eConsole,
+        eRender,
     };
     use windows::Win32::System::Com::{
-        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
+        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoTaskMemFree,
+        CoUninitialize,
     };
     use windows::core::{HSTRING, Result};
 
@@ -385,19 +395,45 @@ mod imp {
     const BUFFER: i64 = 5_000_000;
 
     pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
+        in_com(|| render(pcm, rate, device, stopped)).is_some()
+    }
+
+    /// The endpoint of the console role. libwebrtc's own default is the one
+    /// for communications: a call on that makes Windows turn every other app
+    /// down (WLK-122).
+    pub fn default_device(input: bool) -> Option<String> {
+        in_com(|| {
+            let flow = if input { eCapture } else { eRender };
+            // SAFETY: COM calls on a thread in COM; the id is ours to free,
+            // and is copied before that.
+            unsafe {
+                let enumerator: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+                let id = enumerator
+                    .GetDefaultAudioEndpoint(flow, eConsole)?
+                    .GetId()?;
+                let text = id.to_string();
+                CoTaskMemFree(Some(id.0.cast()));
+                Ok(text?)
+            }
+        })
+    }
+
+    /// Runs `work`, which keeps no COM object, on a thread that is in COM.
+    fn in_com<T>(work: impl FnOnce() -> Result<T>) -> Option<T> {
         // SAFETY: joins this thread to COM; undone below when it worked.
         let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
         // A thread already in a single-threaded apartment does as well.
         if com.is_err() && com != RPC_E_CHANGED_MODE {
-            return false;
+            return None;
         }
-        let played = render(pcm, rate, device, stopped).is_ok();
+        let done = work().ok();
         if com.is_ok() {
-            // SAFETY: pairs the CoInitializeEx above; `render` has
-            // released every COM object it made.
+            // SAFETY: pairs the CoInitializeEx above; `work` has released
+            // every COM object it made.
             unsafe { CoUninitialize() };
         }
-        played
+        done
     }
 
     fn render(

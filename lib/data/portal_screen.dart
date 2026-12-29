@@ -61,22 +61,6 @@ class PortalScreen {
   Future<bool> addSound() async =>
       await _channel.invokeMethod<bool>('sound') ?? false;
 
-  /// Tells the Dart side of [stream] of the tracks the runner put into it.
-  Future<void> addTracks(rtc.MediaStream stream) async {
-    final native = await rtc.WebRTC.invokeMethod<Map<Object?, Object?>, void>(
-      'mediaStreamGetTracks',
-      {'streamId': stream.id},
-    );
-    for (final kind in const ['audioTracks', 'videoTracks']) {
-      for (final track in native![kind]! as List<Object?>) {
-        await stream.addTrack(
-          _PortalTrack(track! as Map<Object?, Object?>),
-          addToNative: false,
-        );
-      }
-    }
-  }
-
   /// Ends the share, or closes the dialog still open.
   Future<void> stop() async {
     if (!_active) return;
@@ -89,49 +73,4 @@ class PortalScreen {
     _active = false;
     onEnded(failed: call.arguments == true);
   }
-}
-
-/// flutter_webrtc has no public class for a track it didn't capture itself.
-class _PortalTrack extends rtc.MediaStreamTrack {
-  _PortalTrack(Map<Object?, Object?> track)
-    : id = track['id']! as String,
-      kind = track['kind']! as String,
-      _enabled = track['enabled']! as bool;
-
-  @override
-  final String id;
-  @override
-  final String kind;
-  bool _enabled;
-
-  @override
-  String get label => id;
-
-  @override
-  bool get enabled => _enabled;
-
-  @override
-  set enabled(bool on) {
-    _enabled = on;
-    unawaited(
-      rtc.WebRTC.invokeMethod<void, void>('mediaStreamTrackSetEnable', {
-        'trackId': id,
-        'enabled': on,
-        'peerConnectionId': 'local',
-      }),
-    );
-  }
-
-  @override
-  bool get muted => !_enabled;
-
-  @override
-  Map<String, dynamic> getSettings() => const {};
-
-  @override
-  Future<void> stop() =>
-      rtc.WebRTC.invokeMethod<void, void>('trackDispose', {'trackId': id});
-
-  @override
-  Future<void> dispose() => stop();
 }

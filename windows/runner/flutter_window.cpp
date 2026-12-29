@@ -53,6 +53,8 @@ bool FlutterWindow::OnCreate() {
         }
         result->Success();
       });
+  app_sound_ =
+      std::make_unique<AppSound>(flutter_controller_->engine()->messenger());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -149,6 +151,8 @@ void FlutterWindow::Present() {
 
 void FlutterWindow::OnDestroy() {
   window_channel_ = nullptr;
+  // Before the engine, which takes WebRTC with it.
+  app_sound_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

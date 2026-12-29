@@ -148,7 +148,9 @@ void main() {
   testWidgets('a phone gets a page: Cancel, the title, then Save on top', (
     tester,
   ) async {
-    await _pump(tester, size: _phone);
+    // The letters of tests are as wide as they are high.
+    const size = Size(560, 915);
+    await _pump(tester, size: size);
     expect(find.byType(Dialog), findsNothing);
     expect(find.widgetWithText(FilledButton, 'Save'), findsNothing);
     final cancel = tester.getRect(find.widgetWithText(TextButton, 'Cancel'));
@@ -158,7 +160,17 @@ void main() {
     expect(save.left, greaterThan(title.right));
     expect(save.top, lessThan(80));
     // The page covers the whole screen.
-    expect(tester.getSize(find.byType(Scaffold).last), _phone);
+    expect(tester.getSize(find.byType(Scaffold).last), size);
+  });
+
+  testWidgets('a title with no room in the bar goes over the list', (
+    tester,
+  ) async {
+    await _pump(tester, size: _phone);
+    final title = tester.getRect(find.text('Channel Settings'));
+    final save = tester.getRect(find.widgetWithText(TextButton, 'Save'));
+    expect(title.top, greaterThan(save.bottom));
+    expect(title.bottom, lessThan(tester.getRect(find.text('Name')).top));
   });
 
   testWidgets('a short sheet rises from the bottom on a phone', (tester) async {

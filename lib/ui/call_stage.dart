@@ -3,21 +3,29 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 
 import '../data/app_window.dart';
+import '../data/game_table.dart';
 import '../data/gateway.dart';
 import '../data/picture_in_picture.dart';
+import '../data/preferences.dart';
 import '../data/protocol.dart';
+import '../data/shortcuts.dart';
 import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'connection_status.dart';
+import 'games/game_stage.dart';
+import 'games/look.dart';
+import 'games/pins.dart';
 import 'grid.dart';
 import 'menus.dart';
 import 'screen_share_dialog.dart';
@@ -40,6 +48,7 @@ class CallArea extends StatefulWidget {
     required this.gateway,
     required this.voice,
     required this.pip,
+    required this.table,
     required this.onPerson,
     this.showName = true,
     this.actions = const [],
@@ -48,6 +57,7 @@ class CallArea extends StatefulWidget {
   final Gateway gateway;
   final Voice voice;
   final PictureInPicture pip;
+  final GameTable table;
   final PersonMenu onPerson;
 
   /// Buttons at the end of the call's title row.
@@ -159,24 +169,150 @@ class _CallAreaState extends State<CallArea> {
             ],
           ),
         ),
+        for (final p in view.participants)
+          if (p.sound != null)
+            SoundStrip(key: ValueKey(p.session), voice: _voice, person: p),
         Expanded(
-          child: _voice.tiles.isEmpty
-              ? _People(view: view, voice: _voice, onPerson: widget.onPerson)
-              : _VideoGrid(
-                  view: view,
-                  voice: _voice,
-                  onPerson: widget.onPerson,
-                  focused: _focused,
-                  onTap: (tile) => setState(
-                    () => _focused = _focused == tile.id ? null : tile.id,
+          child: GameStage(
+            table: widget.table,
+            video: _voice.tiles.isNotEmpty,
+            enlarged: _focused != null,
+            people: (seating) => _voice.tiles.isEmpty
+                ? _People(
+                    seating: seating,
+                    view: view,
+                    voice: _voice,
+                    table: widget.table,
+                    onPerson: widget.onPerson,
+                  )
+                : _VideoGrid(
+                    view: view,
+                    voice: _voice,
+                    table: widget.table,
+                    onPerson: widget.onPerson,
+                    focused: _focused,
+                    onTap: (tile) => setState(
+                      () => _focused = _focused == tile.id ? null : tile.id,
+                    ),
+                    onFullScreen: (tile) =>
+                        FullScreenVideo.open(context, _voice, tile),
+                    onFloat: isDesktop ? widget.pip.float : null,
                   ),
-                  onFullScreen: (tile) =>
-                      FullScreenVideo.open(context, _voice, tile),
-                  onFloat: isDesktop ? widget.pip.float : null,
-                ),
+            controls: CallControls(gateway: widget.gateway, voice: _voice),
+          ),
         ),
-        CallControls(gateway: widget.gateway, voice: _voice),
       ],
+    );
+  }
+}
+
+/// Someone's sound stream: what plays, who streams it, and how loud it is for
+/// me, or for my own stream its end.
+class SoundStrip extends StatelessWidget {
+  const SoundStrip({super.key, required this.voice, required this.person});
+
+  final Voice voice;
+  final Participant person;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final texts = AppLocalizations.of(context);
+    final preferences = voice.preferences;
+    final key = personKey(person);
+    final mine = person.session == voice.gateway.sessionId;
+    final apart = !mine && voice.streamsApart(person.session);
+    final volume = apart ? preferences.streamVolumeOf(person) : 1.0;
+    final who = mine
+        ? texts.soundYours
+        : texts.soundStreams(person.displayName);
+    final title = person.sound?.title;
+    return Center(
+      heightFactor: 1,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 480, minHeight: 48),
+        margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+        decoration: BoxDecoration(
+          color: palette.fill,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.music_note,
+              size: 20,
+              color: volume == 0 ? palette.tertiary : palette.accentText,
+              semanticLabel: texts.soundStrip,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (title != null)
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.text,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  Text(
+                    who,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: title == null
+                        ? TextStyle(color: palette.text)
+                        : TextStyle(color: palette.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            if (mine)
+              TextButton(
+                onPressed: voice.stopSound,
+                child: Text(texts.soundEnd, semanticsLabel: texts.soundStop),
+              )
+            else if (apart) ...[
+              IconButton(
+                tooltip: volume == 0 ? texts.soundUnmute : texts.soundMute,
+                icon: Icon(
+                  volume == 0 ? Icons.volume_off : Icons.volume_up,
+                  color: palette.muted,
+                ),
+                onPressed: () {
+                  if (volume > 0) {
+                    preferences.silencedStreams.add(key);
+                  } else {
+                    preferences.silencedStreams.remove(key);
+                    if (preferences.streamVolumes[key] == 0) {
+                      preferences.streamVolumes.remove(key);
+                    }
+                  }
+                  preferences.changed();
+                },
+              ),
+              SizedBox(
+                width: 112,
+                child: Slider(
+                  value: volume,
+                  semanticFormatterCallback: (value) =>
+                      '${texts.soundVolume}: ${(value * 100).round()}%',
+                  onChanged: (value) {
+                    preferences.silencedStreams.remove(key);
+                    preferences.streamVolumes[key] = value;
+                    preferences.changed();
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
@@ -193,7 +329,10 @@ class CallControls extends StatelessWidget {
     final choice = await showSettingsSheet<ScreenShareChoice>(
       context,
       short: true,
-      builder: (context) => ScreenShareDialog(preferences: voice.preferences),
+      builder: (context) => ScreenShareDialog(
+        preferences: voice.preferences,
+        sound: !voice.streamingSound,
+      ),
     );
     if (choice == null || !context.mounted) return;
     if (!systemPicksScreen) {
@@ -226,103 +365,221 @@ class CallControls extends StatelessWidget {
     final view = id == null ? null : gateway.channel(id);
     final connected = voice.state == VoiceState.connected;
     final canStream = connected && (view?.can('VIDEO') ?? false);
-    final canSpeak = voice.canSpeak;
-    final silent = voice.muted || !canSpeak;
     // iOS needs a broadcast extension to share its screen; not yet.
     final canShareScreen = canStream && !Platform.isIOS;
-    final count =
+    final all =
         3 +
         (voice.hands ? 1 : 0) +
         (canStream ? 1 : 0) +
         (canShareScreen ? 1 : 0);
-    return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 20),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Five buttons on a 360 pt phone: the gaps give way, the 56 pt
-          // buttons don't. Six are a little smaller there.
-          final size = ((constraints.maxWidth - 8 * count) / count).clamp(
-            44.0,
-            _RoundButton.fullSize,
-          );
-          final gap = ((constraints.maxWidth - 32 - count * size) / (count - 1))
-              .clamp(8.0, 16.0);
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: gap,
-            children: [
-              _RoundButton(
-                size: size,
-                icon: silent ? Icons.mic_off : Icons.mic,
-                label: !canSpeak
-                    ? texts.voiceListenOnly
-                    : voice.muted
-                    ? texts.callUnmute
-                    : texts.callMute,
-                background: silent
-                    ? palette.error.withValues(alpha: 0.12)
-                    : palette.fill,
-                foreground: silent ? palette.error : palette.text,
-                onPressed: connected && canSpeak ? voice.toggleMute : null,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        const least = 44.0;
+        // Beside a game on a phone that lies on its side: two rows.
+        final folded = width < all * (least + 8) - 8;
+        final count = folded ? (all / 2).ceil() : all;
+        // Five buttons on a 360 pt phone: the gaps give way, the 56 pt
+        // buttons don't. Six are a little smaller there.
+        final size = folded
+            ? least
+            : ((width - 8 * count) / count).clamp(least, _RoundButton.fullSize);
+        final gap = ((width - 32 - count * size) / (count - 1)).clamp(
+          8.0,
+          16.0,
+        );
+        return Padding(
+          padding: folded
+              ? const EdgeInsets.only(top: 6, bottom: 10)
+              : const EdgeInsets.only(top: 12, bottom: 20),
+          child: Center(
+            heightFactor: 1,
+            // The same wrap in one row and in two: a finger on the microphone
+            // stays on it when the phone turns.
+            child: SizedBox(
+              width: count * size + (count - 1) * gap + 1,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: gap,
+                runSpacing: 8,
+                children: [
+                  _MicrophoneButton(voice: voice, size: size),
+                  _RoundButton(
+                    size: size,
+                    icon: Icons.headset_off,
+                    label: texts.awayTitle,
+                    semanticLabel: texts.awayDescription,
+                    toggled: voice.away,
+                    background: voice.away
+                        ? palette.error.withValues(alpha: 0.12)
+                        : palette.fill,
+                    foreground: voice.away ? palette.error : palette.text,
+                    onPressed: connected ? voice.toggleAway : null,
+                  ),
+                  if (voice.hands)
+                    _RoundButton(
+                      size: size,
+                      icon: Icons.back_hand,
+                      label: voice.handRaised
+                          ? texts.handLower
+                          : texts.handRaise,
+                      semanticLabel: texts.handRaise,
+                      toggled: voice.handRaised,
+                      background: voice.handRaised
+                          ? palette.text
+                          : palette.fill,
+                      foreground: voice.handRaised ? palette.bg : palette.text,
+                      onPressed: connected ? voice.toggleHand : null,
+                    ),
+                  if (canStream)
+                    _RoundButton(
+                      size: size,
+                      icon: voice.camera ? Icons.videocam : Icons.videocam_off,
+                      label: voice.camera
+                          ? texts.callCameraOff
+                          : texts.callCameraOn,
+                      background: voice.camera ? palette.text : palette.fill,
+                      foreground: voice.camera ? palette.bg : palette.text,
+                      onPressed: voice.toggleCamera,
+                    ),
+                  if (canShareScreen)
+                    _RoundButton(
+                      size: size,
+                      icon: voice.screen
+                          ? Icons.stop_screen_share
+                          : Icons.screen_share,
+                      label: voice.screen
+                          ? texts.callStopSharing
+                          : texts.callShareScreen,
+                      background: voice.screen ? palette.text : palette.fill,
+                      foreground: voice.screen ? palette.bg : palette.text,
+                      onPressed: () => _toggleScreen(context),
+                    ),
+                  _RoundButton(
+                    size: size,
+                    icon: Icons.call_end,
+                    label: texts.callLeave,
+                    background: palette.error,
+                    foreground: palette.onError,
+                    onPressed: voice.leave,
+                  ),
+                ],
               ),
-              _RoundButton(
-                size: size,
-                icon: Icons.headset_off,
-                label: texts.awayTitle,
-                semanticLabel: texts.awayDescription,
-                toggled: voice.away,
-                background: voice.away
-                    ? palette.error.withValues(alpha: 0.12)
-                    : palette.fill,
-                foreground: voice.away ? palette.error : palette.text,
-                onPressed: connected ? voice.toggleAway : null,
-              ),
-              if (voice.hands)
-                _RoundButton(
-                  size: size,
-                  icon: Icons.back_hand,
-                  label: voice.handRaised ? texts.handLower : texts.handRaise,
-                  semanticLabel: texts.handRaise,
-                  toggled: voice.handRaised,
-                  background: voice.handRaised ? palette.text : palette.fill,
-                  foreground: voice.handRaised ? palette.bg : palette.text,
-                  onPressed: connected ? voice.toggleHand : null,
-                ),
-              if (canStream)
-                _RoundButton(
-                  size: size,
-                  icon: voice.camera ? Icons.videocam : Icons.videocam_off,
-                  label: voice.camera
-                      ? texts.callCameraOff
-                      : texts.callCameraOn,
-                  background: voice.camera ? palette.text : palette.fill,
-                  foreground: voice.camera ? palette.bg : palette.text,
-                  onPressed: voice.toggleCamera,
-                ),
-              if (canShareScreen)
-                _RoundButton(
-                  size: size,
-                  icon: voice.screen
-                      ? Icons.stop_screen_share
-                      : Icons.screen_share,
-                  label: voice.screen
-                      ? texts.callStopSharing
-                      : texts.callShareScreen,
-                  background: voice.screen ? palette.text : palette.fill,
-                  foreground: voice.screen ? palette.bg : palette.text,
-                  onPressed: () => _toggleScreen(context),
-                ),
-              _RoundButton(
-                size: size,
-                icon: Icons.call_end,
-                label: texts.callLeave,
-                background: palette.error,
-                foreground: palette.onError,
-                onPressed: voice.leave,
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Mutes and unmutes. With Push to Talk a finger held on it talks, and a tap
+/// still mutes.
+class _MicrophoneButton extends StatefulWidget {
+  const _MicrophoneButton({required this.voice, required this.size});
+
+  final Voice voice;
+  final double size;
+
+  @override
+  State<_MicrophoneButton> createState() => _MicrophoneButtonState();
+}
+
+class _MicrophoneButtonState extends State<_MicrophoneButton> {
+  static const _tap = Duration(milliseconds: 300);
+
+  /// The finger that talks, and since when.
+  (int, Duration)? _finger;
+
+  /// A long hold has just ended: the tap that comes with it is none.
+  bool _talked = false;
+
+  Voice get _voice => widget.voice;
+  KeyCombo? get _key =>
+      hasShortcuts ? _voice.preferences.shortcut(CallAction.talk) : null;
+  bool get _pushToTalk =>
+      _voice.preferences.pushToTalk &&
+      !_voice.muted &&
+      !_voice.hushed &&
+      _voice.canSpeak;
+
+  @override
+  void dispose() {
+    if (_finger != null) {
+      // Not while the widgets that listen to the call are being taken down.
+      final voice = _voice;
+      scheduleMicrotask(() => voice.talk(false, atOnce: true));
+    }
+    super.dispose();
+  }
+
+  void _down(PointerDownEvent event) {
+    if (_finger != null || !_pushToTalk) return;
+    // A mouse has the key to talk with, unless there is none.
+    if (event.kind == PointerDeviceKind.mouse && _key != null) return;
+    _finger = (event.pointer, event.timeStamp);
+    _voice.talk(true);
+  }
+
+  void _up(PointerEvent event) {
+    final (pointer, since) = _finger ?? (null, Duration.zero);
+    if (event.pointer != pointer) return;
+    _finger = null;
+    _talked = event.timeStamp - since >= _tap;
+    _voice.talk(false, atOnce: !_talked);
+    Timer.run(() => _talked = false);
+  }
+
+  void _press() {
+    if (!_talked) unawaited(_voice.toggleMute());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final texts = AppLocalizations.of(context);
+    final canSpeak = _voice.canSpeak;
+    final silent = _voice.muted || _voice.hushed || !canSpeak;
+    final talking = _pushToTalk && _voice.talking;
+    final hold = switch (_key) {
+      null => texts.talkHoldHere,
+      final key => texts.talkHold(key.label),
+    };
+    return Listener(
+      onPointerDown: _down,
+      onPointerUp: _up,
+      onPointerCancel: _up,
+      child: _RoundButton(
+        size: widget.size,
+        icon: silent ? Icons.mic_off : Icons.mic,
+        label: !canSpeak
+            ? texts.voiceListenOnly
+            : _voice.hushed
+            ? texts.gamesHushed
+            : silent
+            ? texts.callUnmute
+            : !_pushToTalk
+            ? texts.callMute
+            : talking
+            ? texts.talkTalking
+            : hold,
+        semanticLabel: _pushToTalk && !_voice.hushed ? hold : null,
+        background: silent
+            ? palette.error.withValues(alpha: 0.12)
+            : talking
+            ? palette.speaking
+            : palette.fill,
+        foreground: silent
+            ? palette.error
+            : talking
+            ? palette.onAccent
+            : _pushToTalk
+            ? palette.muted
+            : palette.text,
+        onPressed:
+            _voice.state == VoiceState.connected && canSpeak && !_voice.hushed
+            ? _press
+            : null,
       ),
     );
   }
@@ -331,80 +588,245 @@ class CallControls extends StatelessWidget {
 /// Everyone in the call as avatars, while nobody shows video.
 class _People extends StatelessWidget {
   const _People({
+    required this.seating,
     required this.view,
     required this.voice,
+    required this.table,
     required this.onPerson,
   });
 
+  final Seating seating;
   final ChannelView view;
   final Voice voice;
+  final GameTable table;
   final PersonMenu onPerson;
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    final texts = AppLocalizations.of(context);
-    return Center(
-      child: Wrap(
-        spacing: 28,
-        runSpacing: 24,
-        alignment: WrapAlignment.center,
-        children: [
-          for (final p in handsFirst(view.participants))
-            MenuArea(
-              key: ValueKey(p.session),
-              focusable: true,
-              onMenu: (at) => onPerson(context, at, view, p),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Avatar(
+    // Around the table they are smaller, and scroll where they don't fit.
+    final playing = seating != Seating.open;
+    final row = seating == Seating.row;
+    final size = switch (seating) {
+      Seating.open => 84.0,
+      Seating.behind => view.participants.length > 6 ? 56.0 : 68.0,
+      Seating.beside => 44.0,
+      Seating.row => 36.0,
+    };
+    final people = handsFirst(view.participants);
+    bool ringed(Participant p) =>
+        playing &&
+        pinOf(context, table, p.session, PinPlace.avatar)?.ring != null;
+    final seats = [
+      for (final p in people)
+        MenuArea(
+          key: ValueKey(p.session),
+          focusable: true,
+          onMenu: (at) => onPerson(context, at, view, p),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SeatPin(
+                table: table,
+                session: p.session,
+                place: PinPlace.avatar,
+                small: row,
+                child: ExcludeSemantics(
+                  child: Avatar(
                     name: p.displayName,
-                    size: 84,
+                    size: size,
                     image: voice.gateway.avatar(p.account, p.avatar),
                     speaking: voice.speaking.contains(p.session),
                     dimmed: voice.isAway(p),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (p.handRaisedAt != null) ...[
-                        Icon(
-                          Icons.back_hand,
-                          size: 14,
-                          color: palette.accent,
-                          semanticLabel: texts.handRaised,
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      if (voice.isAway(p)) ...[
-                        Icon(
-                          Icons.headset_off,
-                          size: 14,
-                          color: palette.tertiary,
-                        ),
-                        const SizedBox(width: 4),
-                      ] else if (p.serverMuted ||
-                          voice.micOff.contains(p.session)) ...[
-                        Icon(Icons.mic_off, size: 14, color: palette.tertiary),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        p.displayName,
-                        style: TextStyle(color: palette.text),
-                      ),
-                      if (p.session != voice.gateway.sessionId)
-                        QualityMark(quality: voice.qualities.of(p.session)),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
-        ],
+              SizedBox(height: playing ? 5 : 8),
+              _name(
+                context,
+                p,
+                // Whose name matters now; the table has them all.
+                shown: !row || voice.speaking.contains(p.session) || ringed(p),
+              ),
+            ],
+          ),
+        ),
+    ];
+    if (row) {
+      var watched = people.indexWhere(ringed);
+      if (watched < 0) {
+        watched = people.indexWhere((p) => voice.speaking.contains(p.session));
+      }
+      return _SeatRow(watched: watched, children: seats);
+    }
+    final wrap = Center(
+      heightFactor: playing ? 1 : null,
+      child: Wrap(
+        spacing: playing ? 8 : 28,
+        runSpacing: playing ? 10 : 24,
+        alignment: WrapAlignment.center,
+        children: seats,
       ),
     );
+    return playing
+        ? SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: wrap,
+          )
+        : wrap;
   }
+
+  Widget _name(BuildContext context, Participant p, {required bool shown}) {
+    final palette = context.palette;
+    final row = seating == Seating.row;
+    final icon = row ? 12.0 : 14.0;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (p.handRaisedAt != null) ...[
+          Icon(
+            Icons.back_hand,
+            size: icon,
+            color: palette.accent,
+            semanticLabel: AppLocalizations.of(context).handRaised,
+          ),
+          if (shown) const SizedBox(width: 4),
+        ],
+        if (voice.isAway(p)) ...[
+          Icon(Icons.headset_off, size: icon, color: palette.tertiary),
+          if (shown) const SizedBox(width: 4),
+        ] else if (p.serverMuted || voice.micOff.contains(p.session)) ...[
+          Icon(Icons.mic_off, size: icon, color: palette.tertiary),
+          if (shown) const SizedBox(width: 4),
+        ],
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: switch (seating) {
+                Seating.open => double.infinity,
+                Seating.behind => 84,
+                Seating.beside || Seating.row => 60,
+              },
+            ),
+            child: Text(
+              // Keeps its line, so that nobody moves when a name shows.
+              shown ? p.displayName : '',
+              semanticsLabel: p.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: switch (seating) {
+                  Seating.open => null,
+                  Seating.behind || Seating.beside => 13,
+                  Seating.row => 11,
+                },
+                color: palette.text,
+              ),
+            ),
+          ),
+        ),
+        if (p.session != voice.gateway.sessionId)
+          QualityMark(quality: voice.qualities.of(p.session)),
+      ],
+    );
+  }
+}
+
+/// Everybody in one row, in the middle while it fits. Whoever is watched, by
+/// their place in it, comes into sight.
+class _SeatRow extends StatefulWidget {
+  const _SeatRow({required this.watched, required this.children});
+
+  /// Below zero for nobody.
+  final int watched;
+  final List<Widget> children;
+
+  @override
+  State<_SeatRow> createState() => _SeatRowState();
+}
+
+class _SeatRowState extends State<_SeatRow> {
+  static const _seat = 56.0;
+  static const _side = 12.0;
+
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _show();
+  }
+
+  @override
+  void didUpdateWidget(_SeatRow old) {
+    super.didUpdateWidget(old);
+    if (old.watched != widget.watched) _show();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _show() {
+    if (widget.watched < 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final position = _scroll.position;
+      final double left = widget.watched * _seat;
+      final right = left + _seat + 2 * _side;
+      final to = clampDouble(
+        clampDouble(
+          position.pixels,
+          math.min(right - position.viewportDimension, left),
+          left,
+        ),
+        0,
+        position.maxScrollExtent,
+      );
+      if (to == position.pixels) return;
+      if (holdsStill(context)) {
+        position.jumpTo(to);
+      } else {
+        unawaited(
+          position.animateTo(
+            to,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => ScrollConfiguration(
+      // A mouse without a second wheel has to reach the last one too.
+      behavior: ScrollConfiguration.of(context).copyWith(
+        scrollbars: false,
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
+      child: SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(_side, 10, _side, 4),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: math.max(0, constraints.maxWidth - 2 * _side),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final seat in widget.children)
+                SizedBox(key: seat.key, width: _seat, child: seat),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Cameras and screens in equal tiles, as large as the stage allows. People
@@ -414,6 +836,7 @@ class _VideoGrid extends StatelessWidget {
   const _VideoGrid({
     required this.view,
     required this.voice,
+    required this.table,
     required this.onPerson,
     required this.focused,
     required this.onTap,
@@ -423,6 +846,7 @@ class _VideoGrid extends StatelessWidget {
 
   final ChannelView view;
   final Voice voice;
+  final GameTable table;
   final PersonMenu onPerson;
   final String? focused;
   final void Function(VideoTile) onTap;
@@ -437,6 +861,17 @@ class _VideoGrid extends StatelessWidget {
       if (p.session == tile.session) return onPerson(context, at, view, p);
     }
   }
+
+  /// The game sticks to people, not to what they show.
+  Widget _tilePin(VideoTile tile, Widget child) =>
+      tile.screen ? child : _pinned(tile.session, child);
+
+  Widget _pinned(String session, Widget child) => SeatPin(
+    table: table,
+    session: session,
+    place: PinPlace.tile,
+    child: child,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -476,25 +911,34 @@ class _VideoGrid extends StatelessWidget {
                     child: MenuArea(
                       focusable: true,
                       onMenu: (at) => _tileMenu(context, at, tile),
-                      child: _VideoTileView(
-                        tile: tile,
-                        away: view.participants.any(
-                          (p) => p.session == tile.session && voice.isAway(p),
+                      child: _tilePin(
+                        tile,
+                        _VideoTileView(
+                          tile: tile,
+                          // No room for them and for the game: a tap makes the
+                          // picture large, and they are there.
+                          tools:
+                              table.game == null ||
+                              size.width >= 200 ||
+                              tile.id == focused,
+                          away: view.participants.any(
+                            (p) => p.session == tile.session && voice.isAway(p),
+                          ),
+                          hand: view.participants.any(
+                            (p) =>
+                                p.session == tile.session &&
+                                p.handRaisedAt != null,
+                          ),
+                          quality: tile.local
+                              ? null
+                              : voice.qualities.of(tile.session),
+                          focused: tile.id == focused,
+                          onTap: () => onTap(tile),
+                          onFullScreen: () => onFullScreen(tile),
+                          onFloat: tile.screen && !tile.local && onFloat != null
+                              ? () => onFloat!(tile)
+                              : null,
                         ),
-                        hand: view.participants.any(
-                          (p) =>
-                              p.session == tile.session &&
-                              p.handRaisedAt != null,
-                        ),
-                        quality: tile.local
-                            ? null
-                            : voice.qualities.of(tile.session),
-                        focused: tile.id == focused,
-                        onTap: () => onTap(tile),
-                        onFullScreen: () => onFullScreen(tile),
-                        onFloat: tile.screen && !tile.local && onFloat != null
-                            ? () => onFloat!(tile)
-                            : null,
                       ),
                     ),
                   ),
@@ -505,15 +949,18 @@ class _VideoGrid extends StatelessWidget {
                     child: MenuArea(
                       focusable: true,
                       onMenu: (at) => onPerson(context, at, view, p),
-                      child: _PersonTile(
-                        participant: p,
-                        quality: p.session == voice.gateway.sessionId
-                            ? null
-                            : voice.qualities.of(p.session),
-                        image: voice.gateway.avatar(p.account, p.avatar),
-                        speaking: voice.speaking.contains(p.session),
-                        away: voice.isAway(p),
-                        size: size,
+                      child: _pinned(
+                        p.session,
+                        _PersonTile(
+                          participant: p,
+                          quality: p.session == voice.gateway.sessionId
+                              ? null
+                              : voice.qualities.of(p.session),
+                          image: voice.gateway.avatar(p.account, p.avatar),
+                          speaking: voice.speaking.contains(p.session),
+                          away: voice.isAway(p),
+                          size: size,
+                        ),
                       ),
                     ),
                   ),
@@ -533,12 +980,16 @@ class _VideoTileView extends StatelessWidget {
     required this.hand,
     required this.quality,
     required this.focused,
+    required this.tools,
     required this.onTap,
     required this.onFullScreen,
     required this.onFloat,
   });
 
   final VideoTile tile;
+
+  /// Its buttons show.
+  final bool tools;
   final bool away;
   final bool hand;
 
@@ -569,26 +1020,27 @@ class _VideoTileView extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   _Video(tile: tile, away: away, hand: hand, quality: quality),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Row(
-                      spacing: 6,
-                      children: [
-                        if (onFloat case final onFloat?)
+                  if (tools)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: Row(
+                        spacing: 6,
+                        children: [
+                          if (onFloat case final onFloat?)
+                            _VideoButton(
+                              icon: Icons.picture_in_picture_alt,
+                              label: texts.videoFloat,
+                              onPressed: onFloat,
+                            ),
                           _VideoButton(
-                            icon: Icons.picture_in_picture_alt,
-                            label: texts.videoFloat,
-                            onPressed: onFloat,
+                            icon: Icons.fullscreen,
+                            label: texts.videoFullScreen,
+                            onPressed: onFullScreen,
                           ),
-                        _VideoButton(
-                          icon: Icons.fullscreen,
-                          label: texts.videoFullScreen,
-                          onPressed: onFullScreen,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -635,6 +1087,7 @@ class _Video extends StatelessWidget {
           ),
         Positioned(
           left: 8,
+          right: 0,
           bottom: 6,
           child: _Label(
             tile.screen ? texts.videoScreen(name) : name,
@@ -970,10 +1423,12 @@ class _PersonTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Center(
+          Align(
+            // Above the name where the tile is hardly higher than both.
+            alignment: Alignment(0, size.height < 90 ? -0.6 : 0),
             child: Avatar(
               name: participant.displayName,
-              size: (size.width / 4).clamp(40, 112),
+              size: (size.width / 4).clamp(size.height < 90 ? 32 : 40, 112),
               image: image,
               speaking: speaking,
               dimmed: away,
@@ -981,6 +1436,7 @@ class _PersonTile extends StatelessWidget {
           ),
           Positioned(
             left: 8,
+            right: 0,
             bottom: 6,
             child: _Label(
               participant.displayName,
@@ -1010,39 +1466,47 @@ class _Label extends StatelessWidget {
   final ValueListenable<lk.ConnectionQuality>? quality;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Colors.black.withValues(alpha: 0.55),
-      borderRadius: BorderRadius.circular(6),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (hand) ...[
-            Icon(
-              Icons.back_hand,
-              size: 13,
-              color: Colors.white,
-              semanticLabel: AppLocalizations.of(context).handRaised,
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.bottomLeft,
+    heightFactor: 1,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (hand) ...[
+              Icon(
+                Icons.back_hand,
+                size: 13,
+                color: Colors.white,
+                semanticLabel: AppLocalizations.of(context).handRaised,
+              ),
+              const SizedBox(width: 4),
+            ],
+            if (away) ...[
+              const Icon(Icons.headset_off, size: 13, color: Colors.white),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
-            const SizedBox(width: 4),
+            if (quality case final quality?) QualityMark(quality: quality),
           ],
-          if (away) ...[
-            const Icon(Icons.headset_off, size: 13, color: Colors.white),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          if (quality case final quality?) QualityMark(quality: quality),
-        ],
+        ),
       ),
     ),
   );

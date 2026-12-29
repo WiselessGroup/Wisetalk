@@ -1,10 +1,12 @@
+import Cocoa
 import CoreMedia
 import FlutterMacOS
 import ScreenCaptureKit
 import WebRTC
 import flutter_webrtc
 
-/// net.wiseless.wisetalk/screen_sound (lib/data/screen_sound.dart).
+/// net.wiseless.wisetalk/screen_sound (lib/data/screen_sound.dart and, for a
+/// sound stream, lib/data/app_sound.dart).
 final class ScreenSoundChannel {
   private let channel: FlutterMethodChannel
   /// A ScreenSound, which a stored property can't say before macOS 13.
@@ -12,6 +14,8 @@ final class ScreenSoundChannel {
   /// Bumped by every start and stop, so a start still waiting for the system
   /// knows it is over.
   private var attempt = 0
+  /// Tells when an app quits, while one is recorded.
+  private var quits: NSObjectProtocol?
 
   init(messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(
@@ -32,8 +36,9 @@ final class ScreenSoundChannel {
       stop()
       let mine = attempt
       let source = arguments?["source"] as? String
+      let app = arguments?["app"] as? String
       Task { @MainActor in
-        guard let sound = await ScreenSound.start(source: source) else {
+        guard let sound = await ScreenSound.start(source: source, app: app) else {
           return result(false)
         }
         guard mine == self.attempt else {
@@ -41,8 +46,14 @@ final class ScreenSoundChannel {
           return result(false)
         }
         self.running = sound
+        sound.onStopped = { [weak self] in
+          DispatchQueue.main.async { [weak self] in self?.ended(mine, quit: false) }
+        }
+        if let app = app { self.watch(app, mine) }
         result(true)
       }
+    case "apps":
+      result(apps())
     case "microphone":
       (running as? ScreenSound)?.setMicrophone(arguments?["on"] as? Bool ?? true)
       result(nil)
@@ -54,24 +65,56 @@ final class ScreenSoundChannel {
     }
   }
 
+  /// The open programs. Which of them play, macOS tells only from 14.2 on.
+  private func apps() -> [[String: String]] {
+    var names = [String: String]()
+    for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+      guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier else { continue }
+      names[id] = app.localizedName ?? id
+    }
+    return names.sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
+      .map { ["id": $0.key, "name": $0.value] }
+  }
+
+  private func watch(_ app: String, _ mine: Int) {
+    quits = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      let left = NSRunningApplication.runningApplications(withBundleIdentifier: app)
+      if left.allSatisfy({ $0.isTerminated }) { self?.ended(mine, quit: true) }
+    }
+  }
+
+  /// Dart stops the recording: the microphone may be off, and its track must
+  /// go before the voice is let back into it.
+  private func ended(_ mine: Int, quit: Bool) {
+    guard mine == attempt else { return }
+    channel.invokeMethod("ended", arguments: quit)
+  }
+
   @available(macOS 13.0, *)
   private func stop() {
     attempt += 1
+    if let quits = quits { NSWorkspace.shared.notificationCenter.removeObserver(quits) }
+    quits = nil
     (running as? ScreenSound)?.stop()
     running = nil
   }
 }
 
-/// The shared screen's sound on macOS (WLK-60): what other apps play, or the
-/// shared window's app alone, recorded by ScreenCaptureKit and mixed into what
-/// the microphone sends after WebRTC has cleaned the voice up. Wisetalk's own
-/// sound stays out, the call's voices with it.
+/// The shared screen's sound on macOS (WLK-60), or a sound stream without a
+/// picture: what other apps play, or one app alone, recorded by
+/// ScreenCaptureKit and mixed into what the microphone sends after WebRTC has
+/// cleaned the voice up. Wisetalk's own sound stays out, the call's voices
+/// with it.
 ///
 /// WebRTC's Objective-C build records from one place, the microphone, and
 /// every audio track carries that, so the sound can't have a track of its own;
 /// the same as on Android (ScreenSound.kt).
 @available(macOS 13.0, *)
-final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutput {
+final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutput,
+  SCStreamDelegate
+{
   private static let rate = 48000
   /// Sound buffered before it starts or after it ran dry, against gaps.
   private static let primed = ScreenSound.rate * 40 / 1000
@@ -80,6 +123,8 @@ final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutp
 
   private let queue = DispatchQueue(label: "net.wiseless.wisetalk.screen-sound")
   private var stream: SCStream?
+  /// The system ended the recording: from its menu, or the display is gone.
+  var onStopped: (() -> Void)?
 
   // Filled by the recording, emptied by WebRTC every 10 ms.
   private let lock = NSLock()
@@ -90,14 +135,19 @@ final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutp
   private var microphone = true
 
   /// Starts recording for the shared screen or window with this id, as
-  /// flutter_webrtc lists them; nil when the system doesn't let it.
-  static func start(source: String?) async -> ScreenSound? {
+  /// flutter_webrtc lists them, or for the app with this bundle id; nil when
+  /// the system doesn't let it.
+  static func start(source: String?, app: String?) async -> ScreenSound? {
     do {
       let content = try await SCShareableContent.excludingDesktopWindows(
         false, onScreenWindowsOnly: false)
       let filter: SCContentFilter
       let window = content.windows.first { String($0.windowID) == source }
-      if let window = window,
+      if let app = app {
+        let apps = content.applications.filter { $0.bundleIdentifier == app }
+        guard let display = content.displays.first, !apps.isEmpty else { return nil }
+        filter = SCContentFilter(display: display, including: apps, exceptingWindows: [])
+      } else if let window = window,
         !content.displays.contains(where: { String($0.displayID) == source })
       {
         filter = SCContentFilter(desktopIndependentWindow: window)
@@ -120,7 +170,7 @@ final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutp
       configuration.minimumFrameInterval = CMTime(value: 1, timescale: 1)
 
       let sound = ScreenSound()
-      let stream = SCStream(filter: filter, configuration: configuration, delegate: nil)
+      let stream = SCStream(filter: filter, configuration: configuration, delegate: sound)
       try stream.addStreamOutput(sound, type: .audio, sampleHandlerQueue: sound.queue)
       try stream.addStreamOutput(sound, type: .screen, sampleHandlerQueue: sound.queue)
       try await stream.startCapture()
@@ -144,6 +194,11 @@ final class ScreenSound: NSObject, ExternalAudioProcessingDelegate, SCStreamOutp
     lock.lock()
     microphone = on
     lock.unlock()
+  }
+
+  func stream(_ stream: SCStream, didStopWithError error: Error) {
+    NSLog("the sound's recording stopped: %@", "\(error)")
+    onStopped?()
   }
 
   func stream(

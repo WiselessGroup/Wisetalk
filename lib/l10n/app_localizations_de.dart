@@ -82,6 +82,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callUnmute => 'Stummschaltung aufheben';
 
   @override
+  String talkHold(String key) {
+    return '$key halten zum Sprechen, klicken zum Stummschalten';
+  }
+
+  @override
+  String get talkHoldHere => 'Halten zum Sprechen, tippen zum Stummschalten';
+
+  @override
+  String get talkTalking => 'Man hört dich';
+
+  @override
   String get callCameraOn => 'Kamera einschalten';
 
   @override
@@ -379,6 +390,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get voiceMicrophoneUnavailable =>
       'Mikrofon nicht verfügbar: Du kannst zuhören, aber nicht sprechen.';
+
+  @override
+  String get voiceCleaningFailed =>
+      'Die Stimmbereinigung funktioniert auf diesem Computer nicht. Stattdessen läuft eine einfachere Rauschunterdrückung.';
 
   @override
   String get voiceListenOnly => 'In diesem Kanal kannst du nur zuhören.';
@@ -908,14 +923,45 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ausgeschaltet kommen Anrufe aus der Hörmuschel. Ein verbundenes Headset hat immer Vorrang.';
 
   @override
+  String get microphoneMode => 'Mikrofonmodus';
+
+  @override
+  String get microphoneOpen => 'Offen';
+
+  @override
+  String get microphonePush => 'Push-to-Talk';
+
+  @override
+  String get microphonePushHint =>
+      'Halte die Sprechtaste gedrückt, solange du sprichst. Du wählst sie unter „Tastenkürzel“.';
+
+  @override
+  String get microphonePushHintTouch =>
+      'Halte die Mikrofontaste gedrückt, solange du sprichst. Kurzes Tippen schaltet dich stumm.';
+
+  @override
   String get settingsVoiceProcessing => 'Sprachverarbeitung';
 
   @override
-  String get settingsVoiceProcessingDetail => 'Rausch- und Echounterdrückung';
+  String get settingsVoiceProcessingOff => 'Aus';
 
   @override
-  String get settingsVoiceProcessingHint =>
-      'Schalte sie für den besten Klang aus und trag dann Kopfhörer: Ohne Echounterdrückung hören sich die anderen über deine Lautsprecher selbst.';
+  String get settingsVoiceProcessingStandard => 'Standard';
+
+  @override
+  String get settingsVoiceProcessingIsolation => 'Stimmisolation';
+
+  @override
+  String get settingsVoiceProcessingOffHint =>
+      'Der beste Klang, aber trag Kopfhörer: Ohne Echounterdrückung hören sich die anderen über deine Lautsprecher selbst.';
+
+  @override
+  String get settingsVoiceProcessingStandardHint =>
+      'Entfernt Hintergrundgeräusche und Echo.';
+
+  @override
+  String get settingsVoiceProcessingIsolationHint =>
+      'Entfernt Geräusche und Echo und hält Stimmen in deiner Nähe zurück, solange du schweigst. Während du sprichst, können sie noch zu hören sein.';
 
   @override
   String get settingsCues => 'Töne beim Kommen und Gehen';
@@ -1115,11 +1161,18 @@ class AppLocalizationsDe extends AppLocalizations {
       'Im Anruf funktionieren sie, egal welche App vorne ist. Dein System vergibt die Tasten und verwaltet sie in seinen Einstellungen.';
 
   @override
+  String get settingsSystemShortcutsTalk =>
+      'Unter GNOME schließt jede andere Taste, die du beim Halten der Sprechtaste drückst, das Mikrofon.';
+
+  @override
   String get settingsSystemShortcutsSetUp => 'Einrichten…';
 
   @override
   String get settingsSystemShortcutsChange =>
       'In den Systemeinstellungen ändern…';
+
+  @override
+  String get shortcutTalk => 'Sprechtaste';
 
   @override
   String get shortcutToggleMute => 'Mikrofon an oder aus';
@@ -1535,6 +1588,97 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get screenShareChooseHint =>
       'Wähle im Fenster deines Systems den Bildschirm, den du teilen willst. Wisetalk nutzt ihn bis zum Neustart. Damit du jedes Mal gefragt wirst und einzelne Fenster teilen kannst, installiere das PipeWire-Plugin für GStreamer.';
+
+  @override
+  String get soundStream => 'Ton übertragen…';
+
+  @override
+  String get soundStop => 'Tonübertragung beenden';
+
+  @override
+  String get soundEnd => 'Beenden';
+
+  @override
+  String soundTaken(String name) {
+    return '$name überträgt schon Ton.';
+  }
+
+  @override
+  String get soundTitle => 'Ton übertragen';
+
+  @override
+  String get soundStart => 'Übertragen';
+
+  @override
+  String get soundPrograms => 'Läuft gerade';
+
+  @override
+  String get soundOpenPrograms => 'Geöffnete Programme';
+
+  @override
+  String get soundEverything => 'Alles außer Wisetalk';
+
+  @override
+  String get soundNothing =>
+      'Gerade spielt kein Programm etwas ab. Starte eins, dann erscheint es hier.';
+
+  @override
+  String get soundHint =>
+      'Trag Kopfhörer, sonst nimmt dein Mikrofon den Ton noch einmal auf. Die anderen hören das Programm so laut, wie es selbst eingestellt ist.';
+
+  @override
+  String get soundHintMac =>
+      'Auf dem Mac wird der Ton in Mono übertragen. Solange dein Mikrofon an ist, ist er mit deiner Stimme gemischt, und die anderen können ihn nicht getrennt leiser stellen. macOS muss Wisetalk die Bildschirmaufnahme erlauben.';
+
+  @override
+  String get soundName => 'Was läuft';
+
+  @override
+  String get soundOptional => 'Optional';
+
+  @override
+  String get soundScreenFirst =>
+      'Dein Bildschirm wird schon mit Ton geteilt. Beende das Teilen zuerst.';
+
+  @override
+  String get soundFailed => 'Der Ton kann nicht übertragen werden.';
+
+  @override
+  String get soundQuit =>
+      'Das Programm wurde beendet, damit auch deine Tonübertragung.';
+
+  @override
+  String get soundEnded => 'Deine Tonübertragung ist beendet.';
+
+  @override
+  String get soundStrip => 'Tonübertragung';
+
+  @override
+  String soundStreams(String name) {
+    return '$name überträgt Ton';
+  }
+
+  @override
+  String get soundYours => 'Du überträgst Ton';
+
+  @override
+  String get soundMark => 'Überträgt Ton';
+
+  @override
+  String get soundVolume => 'Lautstärke der Übertragung';
+
+  @override
+  String get soundMute => 'Übertragung für mich stummschalten';
+
+  @override
+  String get soundUnmute => 'Übertragung wieder hören';
+
+  @override
+  String get problemOnlyManagersStreamSound =>
+      'Nur wer den Kanal verwaltet, kann Ton darin übertragen.';
+
+  @override
+  String get problemSoundTitleLength => 'Ein Titel hat höchstens 60 Zeichen.';
 
   @override
   String get problemNotSignedIn => 'Du bist nicht angemeldet.';
@@ -1978,4 +2122,1611 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get signOutFailed =>
       'Du bist hier noch angemeldet. Wisetalk erreicht weder den Server noch den Passwortspeicher deines Systems. Prüfe deine Verbindung oder entsperre den Speicher und versuch es dann noch einmal.';
+
+  @override
+  String get gamesSpy => 'Spion';
+
+  @override
+  String get gamesSpyAbout =>
+      'Alle haben dasselbe Wort, nur der Spion nicht. Er blufft und will, dass ihr jemand Unschuldigen verurteilt.';
+
+  @override
+  String get gamesMafia => 'Mafia';
+
+  @override
+  String get gamesMafiaAbout =>
+      'Nachts wählt die Mafia ein Opfer. Tagsüber beraten alle und stimmen ab, wer zur Mafia gehört.';
+
+  @override
+  String get gamesWhoAmI => 'Wer bin ich?';
+
+  @override
+  String get gamesWhoAmIAbout =>
+      'Du siehst alle Figuren außer deiner eigenen und findest mit Ja-Nein-Fragen heraus, wer du bist.';
+
+  @override
+  String get gamesStart => 'Spiel starten…';
+
+  @override
+  String get gamesEnd => 'Spiel beenden';
+
+  @override
+  String get gamesEndTitle => 'Spiel beenden?';
+
+  @override
+  String get gamesEndMessage =>
+      'Die Runde bricht für alle ab, und niemand gewinnt sie.';
+
+  @override
+  String gamesPlayedHere(String game) {
+    return 'Hier wird gespielt: $game';
+  }
+
+  @override
+  String get gamesHushed => 'Das Spiel hält dein Mikrofon gerade stumm';
+
+  @override
+  String gamesTable(String game) {
+    return 'Tisch: $game';
+  }
+
+  @override
+  String gamesRound(int count) {
+    return 'Runde $count';
+  }
+
+  @override
+  String get gamesWatching =>
+      'Du schaust zu. Die Karten bleiben bis zum Ende der Runde geheim, danach kannst du dich dazusetzen.';
+
+  @override
+  String gamesTimeLeft(String time) {
+    return 'Verbleibende Zeit: $time';
+  }
+
+  @override
+  String get gamesTenSeconds => 'Noch zehn Sekunden';
+
+  @override
+  String gamesVotedBy(String names) {
+    return 'Stimmen von $names';
+  }
+
+  @override
+  String get gamesCardYours => 'Deine Karte';
+
+  @override
+  String get gamesCardPeek => 'Halten zum Spähen, tippen zum Umdrehen';
+
+  @override
+  String get gamesCardCover => 'Tippen zum Zudecken';
+
+  @override
+  String get gamesCardSharing =>
+      'Du teilst deinen Bildschirm: Andere sehen vielleicht deine Karte';
+
+  @override
+  String get gamesSeatYou => 'Du';
+
+  @override
+  String get gamesSeatSeated => 'Am Tisch';
+
+  @override
+  String get gamesSeatWatching => 'Schaut zu';
+
+  @override
+  String get gamesSeatDropped =>
+      'Verbindung weg, der Platz bleibt eine Minute frei';
+
+  @override
+  String get gamesSeatGone => 'Hat das Spiel verlassen';
+
+  @override
+  String get gamesLobbyReady => 'Genug Spieler. Es kann losgehen.';
+
+  @override
+  String get gamesLobbyWait => 'Gleich geht es los.';
+
+  @override
+  String get gamesLobbyStart => 'Starten';
+
+  @override
+  String get gamesLobbySitDown => 'Hinsetzen';
+
+  @override
+  String get gamesLobbyGetUp => 'Aufstehen';
+
+  @override
+  String get gamesLobbySitHere => 'Hier sitzen';
+
+  @override
+  String get gamesLobbyFree => 'Frei';
+
+  @override
+  String get gamesLobbyFull => 'Der Tisch ist voll.';
+
+  @override
+  String get gamesLobbyChange => 'Ändern…';
+
+  @override
+  String get gamesFactsCommissioner => 'Mit Kommissar';
+
+  @override
+  String get gamesFactsDoctor => 'Mit Arzt';
+
+  @override
+  String gamesFactsNight(String time) {
+    return 'Eine Nacht dauert $time';
+  }
+
+  @override
+  String get gamesFactsHush => 'Nachts sind die Mikrofone aus';
+
+  @override
+  String get gamesFactsDealPlayers =>
+      'Alle suchen für jemand anderen eine Figur aus';
+
+  @override
+  String get gamesFactsDealRandom => 'Figuren werden gelost';
+
+  @override
+  String gamesFactsTurn(String time) {
+    return '$time pro Frage';
+  }
+
+  @override
+  String get gamesFactsNoLimit => 'Fragen ohne Zeitlimit';
+
+  @override
+  String get gamesPresetEverywhere => 'Alle Sprachen';
+
+  @override
+  String get gamesLaunchTitle => 'Spiel starten';
+
+  @override
+  String get gamesLaunchChangeTitle => 'Spiel ändern';
+
+  @override
+  String get gamesLaunchWhich => 'Spiel';
+
+  @override
+  String gamesLaunchPlayers(int min, int max) {
+    return '$min bis $max Spieler';
+  }
+
+  @override
+  String gamesLaunchMinutes(int min, int max) {
+    return '$min bis $max Minuten';
+  }
+
+  @override
+  String get gamesLaunchPreset => 'Vorlage';
+
+  @override
+  String get gamesLaunchSearch => 'Suchen';
+
+  @override
+  String get gamesLaunchNoMatch => 'Nichts gefunden.';
+
+  @override
+  String get gamesLaunchNoPresets =>
+      'Für dieses Spiel ist keine Vorlage eingeschaltet. Ein Admin kann welche hinzufügen.';
+
+  @override
+  String get gamesLaunchLoadFailed => 'Die Vorlagen lassen sich nicht laden.';
+
+  @override
+  String get gamesLaunchSettings => 'Einstellungen';
+
+  @override
+  String get gamesLaunchOpen => 'Tisch eröffnen';
+
+  @override
+  String get gamesLaunchChange => 'Ändern';
+
+  @override
+  String get gamesSetupByPlayers => 'Nach Spielerzahl';
+
+  @override
+  String get gamesSetupMinutes => 'Zeit für alle Hinweise';
+
+  @override
+  String get gamesSetupSpies => 'Spione';
+
+  @override
+  String get gamesSetupSpiesDetail => 'Zwei erst ab 7 Spielern';
+
+  @override
+  String get gamesSetupMafia => 'Mafiosi';
+
+  @override
+  String get gamesSetupCommissioner => 'Kommissar';
+
+  @override
+  String get gamesSetupCommissionerDetail => 'Überprüft jede Nacht eine Person';
+
+  @override
+  String get gamesSetupDoctor => 'Arzt';
+
+  @override
+  String get gamesSetupDoctorDetail => 'Schützt jede Nacht eine Person';
+
+  @override
+  String get gamesSetupWith => 'Ja';
+
+  @override
+  String get gamesSetupWithout => 'Nein';
+
+  @override
+  String get gamesSetupNight => 'Nacht';
+
+  @override
+  String get gamesSetupDay => 'Tag';
+
+  @override
+  String get gamesSetupVote => 'Abstimmung';
+
+  @override
+  String get gamesSetupHush => 'Mikrofone ausschalten';
+
+  @override
+  String get gamesSetupHushDetail =>
+      'Nachts bei allen, bei Ausgeschiedenen bis zum Ende';
+
+  @override
+  String get gamesSetupDeal => 'Wer sucht die Figuren aus';
+
+  @override
+  String get gamesSetupDealPlayers => 'Die Spieler füreinander';
+
+  @override
+  String get gamesSetupDealRandom => 'Der Zufall';
+
+  @override
+  String get gamesSetupOwnWords => 'Eigene Figuren';
+
+  @override
+  String get gamesSetupOwnWordsDetail =>
+      'Auch jemand, der nicht in der Vorlage steht';
+
+  @override
+  String get gamesSetupTurn => 'Zeit pro Frage';
+
+  @override
+  String get gamesSetupNoLimit => 'Unbegrenzt';
+
+  @override
+  String get gamesMenuTitle => 'Spieloptionen';
+
+  @override
+  String get gamesMenuChange => 'Spiel ändern…';
+
+  @override
+  String get gamesMenuLeave => 'Spiel verlassen';
+
+  @override
+  String get gamesMenuRemove => 'Spieler entfernen';
+
+  @override
+  String get gamesResultsWinners => 'Gewonnen haben';
+
+  @override
+  String get gamesResultsAgain => 'Noch einmal';
+
+  @override
+  String get gamesResultsWait =>
+      'Wer das Spiel leitet, kann eine neue Runde starten.';
+
+  @override
+  String get gamesRulesOpen => 'Spielregeln';
+
+  @override
+  String gamesRulesTitle(String game) {
+    return 'So geht es: $game';
+  }
+
+  @override
+  String get gamesRulesSpy1 =>
+      'Stimmt über ein Thema ab. Dann bekommen alle eine Karte mit demselben Wort daraus, nur auf der Karte des Spions steht keins. In großer Runde gibt es zwei Spione, die nichts voneinander wissen.';
+
+  @override
+  String get gamesRulesSpy2 =>
+      'Gebt reihum laut einen Hinweis auf das Wort, ohne es zu nennen. Ist er zu vage, wirkst du wie der Spion. Ist er zu klar, errät der Spion das Wort.';
+
+  @override
+  String get gamesRulesSpy3 =>
+      'Einmal pro Runde darfst du jemanden anklagen. Die Uhr hält an, und die anderen stimmen ab. Alle müssen zustimmen, bei zwei Spionen darf einer dagegen sein. Verurteilt ihr jemand Unschuldigen, gewinnt der Spion.';
+
+  @override
+  String get gamesRulesSpy4 =>
+      'Der Spion darf außerdem jederzeit das Wort nennen: Richtig gewinnt, falsch verliert. Ist die Zeit um, wird ein letztes Mal abgestimmt. Trifft es keinen Spion, hat der Spion gewonnen.';
+
+  @override
+  String get gamesRulesMafia1 =>
+      'Alle bekommen eine geheime Rolle. Die Mafia kennt sich untereinander. Die Bürger kennen nur sich selbst.';
+
+  @override
+  String get gamesRulesMafia2 =>
+      'Nachts wählt die Mafia ein Opfer, der Kommissar überprüft jemanden und der Arzt schützt jemanden. Auch die Bürger tippen einen Verdächtigen an, damit sich niemand verrät. In der ersten Nacht stirbt niemand.';
+
+  @override
+  String get gamesRulesMafia3 =>
+      'Tagsüber reden alle und stimmen dann ab, wer gehen muss. Bei Gleichstand wird noch einmal abgestimmt. Steht es wieder gleich, geht niemand. Wer geht, entscheidet selbst, ob die Karte gezeigt wird.';
+
+  @override
+  String get gamesRulesMafia4 =>
+      'Die Stadt gewinnt, wenn kein Mafioso mehr übrig ist. Die Mafia gewinnt, sobald sie so viele sind wie alle anderen.';
+
+  @override
+  String get gamesRulesWhoAmI1 =>
+      'Alle tragen einen Zettel mit einer Figur. Du siehst alle Zettel außer deinem eigenen.';
+
+  @override
+  String get gamesRulesWhoAmI2 =>
+      'Wenn du dran bist, stell laut eine Frage, auf die man mit Ja oder Nein antworten kann. Die anderen tippen ihre Antwort an. Solange die meisten nicht Nein sagen, fragst du weiter.';
+
+  @override
+  String get gamesRulesWhoAmI3 =>
+      'Wenn du es zu wissen glaubst, rate. Liegst du richtig, siehst du deinen Zettel und bekommst deinen Platz. Liegst du falsch, ist der Nächste dran.';
+
+  @override
+  String get gamesRulesWhoAmI4 =>
+      'Wer zuerst richtig rät, gewinnt die Runde. Wer als Letzter übrig ist, hat noch drei Fragen, dann werden alle Zettel gezeigt.';
+
+  @override
+  String gamesCharacters(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Figuren',
+      one: '$count Figur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesLobbyMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Es fehlen noch $count Spieler.',
+      one: 'Ein Spieler fehlt noch.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesLobbySeated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count am Tisch',
+      one: '$count am Tisch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesFactsSpies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Spione',
+      one: 'Ein Spion',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesFactsMafia(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Mafiosi',
+      one: 'Ein Mafioso',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSeatWins(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Runden gewonnen',
+      one: '$count Runde gewonnen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get problemGameTextInvalid =>
+      'Schreib eine Zeile mit höchstens 60 Zeichen.';
+
+  @override
+  String get gamesNewer =>
+      'Dieses Spiel ist neuer als deine App. Aktualisiere sie, um mitzuspielen.';
+
+  @override
+  String get problemNoSuchPreset =>
+      'Diese Vorlage gibt es auf dem Server nicht mehr.';
+
+  @override
+  String get problemPresetBuiltIn =>
+      'Diese Vorlage ist mitgeliefert und lässt sich nur ausschalten.';
+
+  @override
+  String problemPresetInvalid(String path, String detail) {
+    return 'Die Vorlage passt nicht: $path $detail';
+  }
+
+  @override
+  String get problemTooManyPresets =>
+      'Dieser Server hat schon die höchste Zahl an Vorlagen. Lösche erst eine.';
+
+  @override
+  String get problemOnlyManagersRunGames =>
+      'Nur wer den Kanal verwaltet, kann darin Spiele leiten.';
+
+  @override
+  String get problemGameOff =>
+      'Dieses Spiel ist auf diesem Server ausgeschaltet.';
+
+  @override
+  String get problemNoGame => 'In diesem Kanal wird gerade nichts gespielt.';
+
+  @override
+  String get problemGameAlreadyOpen => 'In diesem Kanal wird schon gespielt.';
+
+  @override
+  String get problemGameSetupInvalid =>
+      'Diese Einstellungen passen nicht zum Spiel.';
+
+  @override
+  String problemGameNeedsPlayers(int min) {
+    return 'Es fehlen noch Spieler. Für dieses Spiel braucht es mindestens $min.';
+  }
+
+  @override
+  String problemGameFull(int max) {
+    return 'Der Tisch ist voll. Hier spielen höchstens $max mit.';
+  }
+
+  @override
+  String get problemNotAPlayer => 'Du schaust bei diesem Spiel nur zu.';
+
+  @override
+  String get problemNotNow => 'Das geht an dieser Stelle des Spiels nicht.';
+
+  @override
+  String gamesMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Minuten',
+      one: '$count Minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Sekunden',
+      one: '$count Sekunde',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesFactsHints(String time) {
+    return 'Hinweise: $time';
+  }
+
+  @override
+  String gamesFactsHint(String time) {
+    return '$time pro Hinweis';
+  }
+
+  @override
+  String get gamesFactsWords => 'Alle sehen die ganze Wortliste';
+
+  @override
+  String get gamesLaunchThemeVote => 'Über das Thema wird am Tisch abgestimmt.';
+
+  @override
+  String get gamesSetupHint => 'Zeit pro Hinweis';
+
+  @override
+  String get gamesSetupWords => 'Alle Wörter zeigen';
+
+  @override
+  String get gamesSetupWordsDetail =>
+      'Alle sehen die Wortliste des Themas. Leichter für den Spion';
+
+  @override
+  String get gamesSpyDossier => 'Deine Akte';
+
+  @override
+  String gamesSpyTheme(String theme) {
+    return 'Thema: $theme';
+  }
+
+  @override
+  String get gamesSpyCardSpy => 'Du bist der Spion';
+
+  @override
+  String get gamesSpyCardSpyHint =>
+      'Sag etwas Vages zum Thema, wenn du dran bist. Lass jemand Unschuldigen verurteilen oder errate das Wort.';
+
+  @override
+  String gamesSpyCardSaid(String word) {
+    return 'Dein Wort: $word.';
+  }
+
+  @override
+  String get gamesSpyTurnYours => 'Du bist dran: gib einen Hinweis';
+
+  @override
+  String get gamesSpyTurnHow =>
+      'Gib laut einen Hinweis, ohne das Wort zu nennen. Kein Wort? Dann bluffe.';
+
+  @override
+  String gamesSpyTurnOther(String name) {
+    return '$name gibt einen Hinweis';
+  }
+
+  @override
+  String gamesSpyTurnNext(String name) {
+    return 'Danach: $name';
+  }
+
+  @override
+  String get gamesSpyTurnYouNext =>
+      'Danach bist du dran. Überleg dir einen Hinweis.';
+
+  @override
+  String get gamesSpyTurnSaid => 'Gesagt';
+
+  @override
+  String get gamesSpyTurnPass => 'Weiter zur nächsten Person';
+
+  @override
+  String get gamesSpyNotesTitle => 'Wer was gesagt hat';
+
+  @override
+  String get gamesSpyNotesPrivate => 'Deine Notizen siehst nur du.';
+
+  @override
+  String gamesSpyNotesOf(String name) {
+    return 'Deine Notiz zu $name';
+  }
+
+  @override
+  String get gamesSpyNotesPlaceholder => 'Welcher Hinweis?';
+
+  @override
+  String get gamesSpyWordsTitle => 'Wörter des Themas';
+
+  @override
+  String get gamesSpyWordsHint =>
+      'Tippe ein Wort an, um es zu streichen. Nur du siehst das.';
+
+  @override
+  String get gamesSpyThemesTitle => 'Stimmt über das Thema ab';
+
+  @override
+  String get gamesSpyThemesHint =>
+      'Tippe dein Thema an. Bis zum Start kannst du dich umentscheiden.';
+
+  @override
+  String get gamesSpyThemesSit => 'Abstimmen dürfen alle, die am Tisch sitzen.';
+
+  @override
+  String get gamesSpyThemesDefault => 'Vorgabe';
+
+  @override
+  String get gamesSpyThemesNone => 'Gilt, wenn niemand abstimmt';
+
+  @override
+  String get gamesSpyThemesLeads => 'Liegt vorn';
+
+  @override
+  String gamesSpyThemesLeader(String theme) {
+    return '$theme liegt vorn.';
+  }
+
+  @override
+  String get gamesSpyThemesTie => 'Gleichstand: das Los entscheidet';
+
+  @override
+  String get gamesSpyAccuseOpen => 'Anklagen…';
+
+  @override
+  String get gamesSpyAccuseOnce =>
+      'Du darfst pro Runde einmal jemanden anklagen.';
+
+  @override
+  String get gamesSpyAccuseUsed =>
+      'Du hast in dieser Runde schon jemanden angeklagt.';
+
+  @override
+  String get gamesSpyAccuseTitle => 'Wen klagst du an?';
+
+  @override
+  String get gamesSpyAccuseDetail =>
+      'Tippe eine Person an. Die Uhr bleibt stehen, und die anderen stimmen ab.';
+
+  @override
+  String gamesSpyAccusationTitle(String suspect) {
+    return 'Ist $suspect ein Spion?';
+  }
+
+  @override
+  String gamesSpyAccusationBy(String by) {
+    return '$by klagt an.';
+  }
+
+  @override
+  String get gamesSpyAccusationAll => 'Alle müssen zustimmen.';
+
+  @override
+  String get gamesSpyAccusationButOne => 'Eine Person darf dagegen sein.';
+
+  @override
+  String gamesSpyAccusationYou(String by) {
+    return '$by klagt dich an';
+  }
+
+  @override
+  String get gamesSpyAccusationDefend =>
+      'Verteidige dich laut, während die anderen abstimmen.';
+
+  @override
+  String gamesSpyAccusationYours(String suspect) {
+    return 'Du klagst $suspect an';
+  }
+
+  @override
+  String get gamesSpyAccusationConvince =>
+      'Deine Stimme zählt schon. Überzeuge die anderen.';
+
+  @override
+  String gamesSpyAccusationStopped(String time) {
+    return 'Die Uhr steht, übrig sind $time';
+  }
+
+  @override
+  String get gamesSpyAccusationChoice => 'Deine Stimme';
+
+  @override
+  String get gamesSpyAccusationYes => 'Ja, ein Spion';
+
+  @override
+  String get gamesSpyAccusationNo => 'Nein';
+
+  @override
+  String gamesSpyAccusationFailed(String suspect) {
+    return 'Nicht genug Stimmen gegen $suspect. Es geht weiter mit den Hinweisen.';
+  }
+
+  @override
+  String get gamesSpyGuessOpen => 'Wort nennen…';
+
+  @override
+  String get gamesSpyVotesTitle => 'Wer abgestimmt hat';
+
+  @override
+  String get gamesSpyVotesIn => 'Hat abgestimmt';
+
+  @override
+  String get gamesSpyVotesWaiting => 'Hat noch nicht abgestimmt';
+
+  @override
+  String get gamesSpyLastTap =>
+      'Tippe ein Foto an. Die meisten Stimmen entscheiden, bei Gleichstand entkommt der Spion.';
+
+  @override
+  String get gamesSpyLastVoted =>
+      'Deine Stimme ist da. Du kannst sie ändern, bis alle abgestimmt haben.';
+
+  @override
+  String get gamesSpyLastWatch =>
+      'Alle nennen einen Verdächtigen. Die meisten Stimmen entscheiden, bei Gleichstand entkommt der Spion.';
+
+  @override
+  String get gamesSpyGuessTitle => 'Wort nennen';
+
+  @override
+  String get gamesSpyGuessLabel => 'Das Wort';
+
+  @override
+  String get gamesSpyGuessSpy =>
+      'Damit endet die Runde. Liegst du richtig, gewinnt der Spion, liegst du falsch, gewinnen alle anderen.';
+
+  @override
+  String get gamesSpyGuessOthers =>
+      'Das kann nur der Spion, bei dir passiert nichts. Alle haben den Knopf, damit kein Bildschirm den Spion verrät.';
+
+  @override
+  String get gamesSpyGuessAction => 'Nennen';
+
+  @override
+  String gamesSpyJudgeTitle(String name) {
+    return '$name ist der Spion. Zählt das?';
+  }
+
+  @override
+  String get gamesSpyJudgeDetail =>
+      'Vergleich die Antwort mit dem Wort auf deiner Karte. Gezählt wird nur, wer das Wort hat.';
+
+  @override
+  String get gamesSpyJudgeWatch =>
+      'Die Mitspielenden vergleichen die Antwort mit dem Wort.';
+
+  @override
+  String get gamesSpyJudgeMine => 'Die anderen entscheiden';
+
+  @override
+  String get gamesSpyJudgeMineDetail =>
+      'Sie stimmen ab, ob du das Wort genannt hast.';
+
+  @override
+  String get gamesSpyJudgeYes => 'Zählt';
+
+  @override
+  String get gamesSpyJudgeNo => 'Zählt nicht';
+
+  @override
+  String get gamesSpyTagAccuse => 'Anklagen';
+
+  @override
+  String get gamesSpyTagVote => 'Wählen';
+
+  @override
+  String get gamesSpyTagSuspect => 'Angeklagt';
+
+  @override
+  String get gamesSpyTagSpy => 'Spion';
+
+  @override
+  String get gamesSpyEndCaught => 'Der Spion ist gefasst';
+
+  @override
+  String get gamesSpyEndCalledOff => 'Die Runde ist abgebrochen';
+
+  @override
+  String gamesSpyEndConvicted(String player) {
+    return 'Die Stimmen haben richtig getroffen: $player.';
+  }
+
+  @override
+  String gamesSpyEndInnocent(String player) {
+    return 'Die Stimmen trafen $player, und das war kein Spion.';
+  }
+
+  @override
+  String gamesSpyEndGuessed(String player, String guess) {
+    return '$player hat das Wort erraten: $guess.';
+  }
+
+  @override
+  String gamesSpyEndWrong(String player, String guess) {
+    return '$player hat das falsche Wort genannt: $guess.';
+  }
+
+  @override
+  String get gamesSpyEndNoVerdict =>
+      'Die letzte Abstimmung hat niemanden getroffen.';
+
+  @override
+  String get gamesSpyEndTooFew =>
+      'Der Spion ist gegangen, oder es sind zu wenige übrig. Niemand gewinnt.';
+
+  @override
+  String get gamesSpyEndWord => 'Das Wort';
+
+  @override
+  String get gamesSpyStampSolved => 'Gelöst';
+
+  @override
+  String get gamesSpyStampUnsolved => 'Ungelöst';
+
+  @override
+  String get gamesSpyStampCalledOff => 'Abgebrochen';
+
+  @override
+  String get gamesSpySealed => 'Versiegelte Akte';
+
+  @override
+  String get gamesSkipVote => 'Zur Abstimmung';
+
+  @override
+  String get gamesSkipNight => 'Nacht beginnen';
+
+  @override
+  String get gamesSkipWord => 'Letztes Wort beenden';
+
+  @override
+  String get gamesSkipQuestions => 'Mit den Fragen beginnen';
+
+  @override
+  String get gamesSkipQuestion => 'Diese Frage beenden';
+
+  @override
+  String get gamesSkipTitle => 'Jetzt weitermachen?';
+
+  @override
+  String get gamesSkipMessage =>
+      'Das endet sofort für alle, egal wie viel Zeit noch bleibt.';
+
+  @override
+  String get gamesSetupTheme => 'Thema, wenn niemand abstimmt';
+
+  @override
+  String get gamesSpyUntilVote => 'bis zur letzten Abstimmung';
+
+  @override
+  String gamesWords(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wörter',
+      one: '$count Wort',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSpyAmong(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Spione unter euch',
+      one: 'Ein Spion unter euch',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSpyLastTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die Zeit ist um. Wer ist ein Spion?',
+      one: 'Die Zeit ist um. Wer ist der Spion?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSpyEndAway(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die Spione gewinnen',
+      one: 'Der Spion gewinnt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesSpyEndSpies(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Die Spione',
+      one: 'Der Spion',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gamesMafiaRoleCivilian => 'Bürger';
+
+  @override
+  String get gamesMafiaRoleMafia => 'Mafia';
+
+  @override
+  String get gamesMafiaRoleCommissioner => 'Kommissar';
+
+  @override
+  String get gamesMafiaRoleDoctor => 'Arzt';
+
+  @override
+  String gamesMafiaRoleIs(String role) {
+    return 'Rolle: $role';
+  }
+
+  @override
+  String get gamesMafiaRoleSecret => 'Die Rolle bleibt bis zum Ende geheim.';
+
+  @override
+  String get gamesMafiaAboutCivilian =>
+      'Finde tagsüber heraus, wer zur Mafia gehört, und stimm gegen sie.';
+
+  @override
+  String get gamesMafiaAboutMafia =>
+      'Wähle nachts, wen es trifft. Gib dich tagsüber als Bürger aus.';
+
+  @override
+  String get gamesMafiaAboutCommissioner =>
+      'Überprüfe jede Nacht eine Person. Die Antworten stehen in deinem Notizbuch.';
+
+  @override
+  String get gamesMafiaAboutDoctor =>
+      'Schütze jede Nacht jemanden oder dich selbst, aber niemanden zweimal hintereinander.';
+
+  @override
+  String get gamesMafiaCardsTitle => 'Die Karten sind verteilt';
+
+  @override
+  String get gamesMafiaCardsDetail =>
+      'Sieh dir deine an, ohne dass es jemand merkt. Es wird Nacht, wenn alle bereit sind.';
+
+  @override
+  String get gamesMafiaCardsWatch =>
+      'Alle sehen sich ihre Karte an. Es wird Nacht, wenn sie bereit sind.';
+
+  @override
+  String get gamesMafiaCardsReady => 'Ich bin bereit';
+
+  @override
+  String get gamesMafiaCardsDeck => 'In dieser Runde';
+
+  @override
+  String get gamesMafiaReady => 'Bereit';
+
+  @override
+  String get gamesMafiaWaiting => 'Warten auf die anderen.';
+
+  @override
+  String gamesMafiaNightTitle(int day) {
+    return 'Nacht $day';
+  }
+
+  @override
+  String get gamesMafiaNightAsleep =>
+      'Die Stadt schläft. Wenn die Kerze abgebrannt ist, wird es Morgen.';
+
+  @override
+  String get gamesMafiaNightMafia => 'Wen verliert die Stadt heute Nacht?';
+
+  @override
+  String get gamesMafiaNightMafiaTeam =>
+      'Wen verliert die Stadt heute Nacht? Ihr seht gegenseitig eure Markierungen, die meisten entscheiden.';
+
+  @override
+  String get gamesMafiaNightCommissioner =>
+      'Wen überprüfst du heute Nacht? Am Morgen steht die Antwort in deinem Notizbuch.';
+
+  @override
+  String get gamesMafiaNightDoctor => 'Wen schützt du heute Nacht?';
+
+  @override
+  String get gamesMafiaNightCivilian =>
+      'Wen verdächtigst du? Das ändert nichts, deckt aber alle, die gerade etwas zu tun haben.';
+
+  @override
+  String gamesMafiaNightMeetTeam(String names) {
+    return 'Ihr steckt unter einer Decke: $names. In der ersten Nacht stirbt niemand. Markiert jemanden, um euch abzusprechen.';
+  }
+
+  @override
+  String get gamesMafiaNightMeetAlone =>
+      'Du bist allein die Mafia. In der ersten Nacht stirbt niemand. Markiere irgendwen.';
+
+  @override
+  String get gamesMafiaNightMeetDoctor =>
+      'In der ersten Nacht ist niemand in Gefahr. Tippe irgendwen an, damit du dich nicht verrätst.';
+
+  @override
+  String get gamesMafiaNightPrivate =>
+      'Du teilst deinen Bildschirm, darum steht deine Aufgabe auf der Karte. Dreh sie erst um, wenn niemand zusieht.';
+
+  @override
+  String get gamesMafiaChange =>
+      'Du kannst deine Wahl ändern, bis die Zeit um ist.';
+
+  @override
+  String get gamesMafiaTagTeam => 'Mit dir';
+
+  @override
+  String get gamesMafiaTagLastNight => 'Letzte Nacht';
+
+  @override
+  String get gamesMafiaDayWaking => 'Die Stadt erwacht';
+
+  @override
+  String gamesMafiaDayTitle(int day) {
+    return 'Tag $day';
+  }
+
+  @override
+  String get gamesMafiaDayTalk =>
+      'Redet miteinander. Die Abstimmung beginnt, sobald genug Leute bereit sind.';
+
+  @override
+  String get gamesMafiaDayCheck =>
+      'Deine Überprüfungen stehen im Notizbuch. Dreh deine Karte um, um sie zu lesen.';
+
+  @override
+  String get gamesMafiaDayReady => 'Bereit zur Abstimmung';
+
+  @override
+  String gamesMafiaDayCount(int count, int needed) {
+    return 'Bereit: $count von $needed nötigen';
+  }
+
+  @override
+  String get gamesMafiaPaperName => 'Morgenblatt';
+
+  @override
+  String gamesMafiaPaperKilled(String name) {
+    return '$name ist nicht mehr aufgewacht';
+  }
+
+  @override
+  String get gamesMafiaPaperYou => 'Du bist nicht mehr aufgewacht';
+
+  @override
+  String get gamesMafiaPaperQuiet => 'Alle sind aufgewacht';
+
+  @override
+  String get gamesMafiaPaperQuietWhy =>
+      'Niemand wurde getötet. Warum, schreibt das Blatt nicht.';
+
+  @override
+  String get gamesMafiaPaperFirst =>
+      'Die Mafia hat sich getroffen. Ab der nächsten Nacht ist niemand mehr sicher.';
+
+  @override
+  String get gamesMafiaVoteTitle => 'Wer muss die Stadt verlassen?';
+
+  @override
+  String get gamesMafiaVoteDetail =>
+      'Die Stimmen bleiben bis zur Auszählung verdeckt.';
+
+  @override
+  String get gamesMafiaVoteAgain => 'Gleichstand. Noch einmal abstimmen';
+
+  @override
+  String gamesMafiaVoteAmong(String names) {
+    return 'Nur zwischen $names. Steht es wieder gleich, geht niemand.';
+  }
+
+  @override
+  String get gamesMafiaVoteNobody => 'Niemand';
+
+  @override
+  String get gamesMafiaVoteVoted => 'Hat abgestimmt';
+
+  @override
+  String gamesMafiaVoteCount(int count, int all) {
+    return 'Abgestimmt: $count von $all';
+  }
+
+  @override
+  String get gamesMafiaVerdictCounting => 'Die Stimmen werden gezählt';
+
+  @override
+  String get gamesMafiaVerdictOpen => 'Ein Zettel nach dem anderen.';
+
+  @override
+  String gamesMafiaVerdictOut(String name) {
+    return '$name verlässt die Stadt';
+  }
+
+  @override
+  String get gamesMafiaVerdictYou => 'Du verlässt die Stadt';
+
+  @override
+  String get gamesMafiaVerdictWord =>
+      'Das letzte Wort gehört dieser Person. Lasst sie ausreden.';
+
+  @override
+  String get gamesMafiaVerdictYourWord =>
+      'Das letzte Wort gehört dir. Sag es, bevor die Kerze abgebrannt ist.';
+
+  @override
+  String get gamesMafiaVerdictNobody => 'Niemand verlässt die Stadt';
+
+  @override
+  String get gamesMafiaVerdictTie => 'Es steht unentschieden.';
+
+  @override
+  String get gamesMafiaVerdictMost => 'Die meisten wollten, dass niemand geht.';
+
+  @override
+  String get gamesMafiaVerdictNone => 'Niemand hat abgestimmt.';
+
+  @override
+  String get gamesMafiaFallKilled => 'Nachts getötet';
+
+  @override
+  String get gamesMafiaFallVotedOut => 'Abgewählt';
+
+  @override
+  String get gamesMafiaFallLeft => 'Hat das Spiel verlassen';
+
+  @override
+  String get gamesMafiaFallenYou =>
+      'Du bist raus. Schau und hör zu: Die Rollen der Lebenden bleiben bis zum Ende geheim.';
+
+  @override
+  String get gamesMafiaHushNight => 'Dein Mikrofon ist bis zum Morgen aus.';
+
+  @override
+  String get gamesMafiaHushFallen =>
+      'Dein Mikrofon bleibt bis zum Ende der Runde aus.';
+
+  @override
+  String gamesMafiaNotesWith(String names) {
+    return 'Mit dir: $names';
+  }
+
+  @override
+  String get gamesMafiaNotesAlone => 'Du arbeitest allein.';
+
+  @override
+  String get gamesMafiaNotesEmpty => 'Noch keine Überprüfungen.';
+
+  @override
+  String get gamesMafiaNotesNotMafia => 'Nicht Mafia';
+
+  @override
+  String gamesMafiaNotesLastNight(String name) {
+    return 'Letzte Nacht: $name. Heute muss es jemand anderes sein.';
+  }
+
+  @override
+  String get gamesMafiaEndTown => 'Die Stadt gewinnt';
+
+  @override
+  String get gamesMafiaEndTownWhy => 'Kein Mafioso ist mehr übrig.';
+
+  @override
+  String get gamesMafiaEndHidden => 'Die Mafia gewinnt';
+
+  @override
+  String get gamesMafiaEndHiddenWhy =>
+      'Sie sind so viele wie alle anderen, und die Stadt gehört ihnen.';
+
+  @override
+  String get gamesMafiaEndNobody => 'Niemand gewinnt';
+
+  @override
+  String get gamesMafiaEndNobodyWhy =>
+      'Drei Nächte und Tage hintereinander ohne Verlust.';
+
+  @override
+  String get gamesMafiaEndRoles => 'Wer war wer';
+
+  @override
+  String get gamesMafiaEndStory => 'So lief es';
+
+  @override
+  String get gamesMafiaEndChecks => 'Dein Notizbuch';
+
+  @override
+  String get gamesMafiaStoryMet => 'Die Mafia traf sich. Alle wachten auf.';
+
+  @override
+  String get gamesMafiaStoryQuietNight => 'Alle wachten auf.';
+
+  @override
+  String get gamesMafiaStoryQuietDay => 'Die Stadt ließ alle bleiben.';
+
+  @override
+  String gamesMafiaStoryKilled(String name) {
+    return '$name wachte nicht mehr auf.';
+  }
+
+  @override
+  String gamesMafiaStoryVotedOut(String name) {
+    return 'Die Stadt stimmte ab: $name musste gehen.';
+  }
+
+  @override
+  String gamesMafiaStoryLeft(String name) {
+    return '$name hat das Spiel verlassen.';
+  }
+
+  @override
+  String gamesMafiaRevealCard(String name) {
+    return 'Karte von $name';
+  }
+
+  @override
+  String get gamesMafiaRevealAsk => 'Zeigst du deine Karte?';
+
+  @override
+  String get gamesMafiaRevealShow => 'Karte zeigen';
+
+  @override
+  String get gamesMafiaRevealHide => 'Verdeckt lassen';
+
+  @override
+  String get gamesMafiaRevealSilence =>
+      'Wählst du nichts, bleibt sie verdeckt.';
+
+  @override
+  String gamesMafiaRevealChoosing(String name) {
+    return '$name entscheidet, ob die Karte gezeigt wird.';
+  }
+
+  @override
+  String get gamesMafiaHushLeft =>
+      'Du hast die Runde verlassen. Dein Mikrofon bleibt aus, bis sie vorbei ist.';
+
+  @override
+  String get gamesWhoAnswerYes => 'Ja';
+
+  @override
+  String get gamesWhoAnswerNo => 'Nein';
+
+  @override
+  String get gamesWhoAnswerUnsure => 'Schwer zu sagen';
+
+  @override
+  String get gamesWhoAnswerYours => 'Deine Antwort';
+
+  @override
+  String get gamesWhoReady => 'Fertig';
+
+  @override
+  String gamesWhoReadyCount(int count, int all) {
+    return 'Fertig: $count von $all';
+  }
+
+  @override
+  String get gamesWhoOthers => 'Die anderen';
+
+  @override
+  String get gamesWhoRoster => 'Wer ist wer';
+
+  @override
+  String gamesWhoPlace(int place) {
+    return 'Platz $place';
+  }
+
+  @override
+  String gamesWhoStreak(int count) {
+    return '$count in Folge';
+  }
+
+  @override
+  String get gamesWhoGaveUp => 'Aufgegeben';
+
+  @override
+  String get gamesWhoGiveUp => 'Aufgeben';
+
+  @override
+  String get gamesWhoGiveUpTitle => 'Aufgeben?';
+
+  @override
+  String get gamesWhoGiveUpMessage =>
+      'Du siehst deinen Zettel und beantwortest weiter die Fragen der anderen, bekommst in dieser Runde aber keinen Platz.';
+
+  @override
+  String get gamesWhoPass => 'Passen';
+
+  @override
+  String get gamesWhoSharing =>
+      'Du teilst deinen Bildschirm, deshalb sind die Zettel gefaltet. Klappst du einen auf, sehen ihn alle.';
+
+  @override
+  String gamesWhoNoteOf(String name) {
+    return 'Zettel von $name';
+  }
+
+  @override
+  String get gamesWhoNoteMine => 'für dich verborgen';
+
+  @override
+  String get gamesWhoNoteFolded => 'gefaltet';
+
+  @override
+  String get gamesWhoNoteMineWhy =>
+      'Alle außer dir können diesen Zettel lesen. Frag sie danach.';
+
+  @override
+  String get gamesWhoNoteCovered =>
+      'Du schaust zu, deshalb bleiben die Zettel bis zum Ende der Runde gefaltet. So verrät niemand aus Versehen etwas.';
+
+  @override
+  String gamesWhoPickTitle(String name) {
+    return 'Wer ist $name?';
+  }
+
+  @override
+  String gamesWhoPickDetail(String name) {
+    return 'Such eine Figur aus und kleb den Zettel an. Alle können ihn lesen, nur $name nicht.';
+  }
+
+  @override
+  String get gamesWhoPickSearch => 'Figur suchen';
+
+  @override
+  String get gamesWhoPickSurprise => 'Überrasch mich';
+
+  @override
+  String get gamesWhoPickIdeas => 'Drei Ideen';
+
+  @override
+  String get gamesWhoPickNone => 'Hier gibt es keine Figur mit diesem Namen.';
+
+  @override
+  String gamesWhoPickWords(String text) {
+    return '„$text“ aufschreiben';
+  }
+
+  @override
+  String get gamesWhoPickWordsDetail => 'Nicht auf der Liste, in deinen Worten';
+
+  @override
+  String get gamesWhoPickStick => 'Ankleben';
+
+  @override
+  String get gamesWhoPickLoadFailed =>
+      'Die Figuren können nicht geladen werden.';
+
+  @override
+  String gamesWhoPickedTitle(String name) {
+    return '$name trägt deinen Zettel';
+  }
+
+  @override
+  String get gamesWhoPickedDetail =>
+      'Du kannst ihn ändern, bis alle fertig sind. Auch für dich sucht hier jemand etwas aus.';
+
+  @override
+  String get gamesWhoPickedChange => 'Andere Figur wählen';
+
+  @override
+  String get gamesWhoWaitTitle => 'Die Zettel werden geschrieben';
+
+  @override
+  String get gamesWhoWaitDetail =>
+      'Alle suchen eine Figur für jemand anderen aus. Die Fragen beginnen, wenn alle Zettel kleben.';
+
+  @override
+  String get gamesWhoTurnMine => 'Du bist dran: Frag laut';
+
+  @override
+  String get gamesWhoTurnMineDetail =>
+      'Stell eine Frage, auf die man mit Ja oder Nein antworten kann.';
+
+  @override
+  String get gamesWhoTurnYes => 'Die Antwort war Ja. Frag weiter.';
+
+  @override
+  String get gamesWhoTurnUnsure =>
+      'Das ließ sich nicht sagen. Frag etwas anderes.';
+
+  @override
+  String gamesWhoTurnOther(String name) {
+    return '$name fragt';
+  }
+
+  @override
+  String get gamesWhoTurnListen => 'Hör dir die Frage an und antworte.';
+
+  @override
+  String get gamesWhoTurnAnswered =>
+      'Du kannst deine Antwort ändern, bis alle geantwortet haben.';
+
+  @override
+  String get gamesWhoTurnWatch => 'Die Mitspielenden antworten.';
+
+  @override
+  String get gamesWhoGuessOpen => 'Ich weiß, wer ich bin';
+
+  @override
+  String get gamesWhoGuessTitle => 'Wer bist du?';
+
+  @override
+  String get gamesWhoGuessDetail =>
+      'Liegst du falsch, ist jemand anderes dran.';
+
+  @override
+  String get gamesWhoGuessSearch => 'Dein Tipp';
+
+  @override
+  String gamesWhoGuessWords(String text) {
+    return '„$text“ sagen';
+  }
+
+  @override
+  String get gamesWhoGuessWordsDetail =>
+      'Nicht auf der Liste, also entscheiden die anderen, ob es zählt.';
+
+  @override
+  String get gamesWhoGuessKnown => 'Du erfährst sofort, ob es stimmt.';
+
+  @override
+  String get gamesWhoGuessSay => 'Das bin ich';
+
+  @override
+  String get gamesWhoJudgeTitle => 'Zählt das?';
+
+  @override
+  String gamesWhoJudgeDetail(String name) {
+    return '$name hat es anders ausgedrückt. Vergleich es mit dem Zettel.';
+  }
+
+  @override
+  String get gamesWhoJudgeWatch =>
+      'Die Mitspielenden vergleichen es mit dem Zettel.';
+
+  @override
+  String get gamesWhoJudgeMine => 'Die anderen entscheiden';
+
+  @override
+  String get gamesWhoJudgeMineDetail =>
+      'Sie stimmen ab, ob deine Worte zum Zettel passen.';
+
+  @override
+  String get gamesWhoJudgeYes => 'Zählt';
+
+  @override
+  String get gamesWhoJudgeNo => 'Zählt nicht';
+
+  @override
+  String get gamesWhoJudgeVoted => 'Abgestimmt';
+
+  @override
+  String gamesWhoRevealSays(String guess) {
+    return 'Ich bin $guess';
+  }
+
+  @override
+  String gamesWhoRevealRight(String name, int place) {
+    return '$name holt Platz $place';
+  }
+
+  @override
+  String gamesWhoRevealRightMine(int place) {
+    return 'Das bist du. Dein Platz: $place';
+  }
+
+  @override
+  String gamesWhoRevealWrong(String name) {
+    return 'Daneben: $name sucht weiter';
+  }
+
+  @override
+  String get gamesWhoRevealWrongMine =>
+      'Das bist du nicht. Weiter geht es mit jemand anderem.';
+
+  @override
+  String gamesWhoRevealNo(String name) {
+    return 'Die Antwort für $name ist Nein';
+  }
+
+  @override
+  String get gamesWhoRevealNoMine =>
+      'Die Antwort war Nein. Jetzt ist jemand anderes dran.';
+
+  @override
+  String gamesWhoRevealGaveUp(String name) {
+    return '$name gibt auf';
+  }
+
+  @override
+  String get gamesWhoRevealGaveUpMine => 'Das warst du also';
+
+  @override
+  String get gamesWhoNotebookTitle => 'Mein Notizblock';
+
+  @override
+  String get gamesWhoNotebookOnly => 'Nur du siehst ihn';
+
+  @override
+  String get gamesWhoNotebookNow => 'Was fragst du?';
+
+  @override
+  String get gamesWhoNotebookUnnamed => 'Was hast du gefragt?';
+
+  @override
+  String gamesWhoNotebookNot(String guess) {
+    return 'Nicht $guess';
+  }
+
+  @override
+  String get gamesWhoNotebookEmpty =>
+      'Hier bleiben die Antworten auf deine Fragen.';
+
+  @override
+  String gamesWhoEndFirst(String name) {
+    return '$name hat es zuerst erraten';
+  }
+
+  @override
+  String get gamesWhoEndFirstMine => 'Du hast es zuerst erraten';
+
+  @override
+  String get gamesWhoEndNobody => 'Niemand hat es erraten';
+
+  @override
+  String gamesWhoEndYou(String name) {
+    return 'Auf deinem Zettel stand: $name.';
+  }
+
+  @override
+  String get gamesWhoEndNotGuessed => 'Nicht erraten';
+
+  @override
+  String gamesWhoSharingPick(String name) {
+    return 'Du teilst deinen Bildschirm, $name kann also sehen, was du aussuchst.';
+  }
+
+  @override
+  String gamesWhoQuestions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Fragen',
+      one: '$count Frage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesWhoLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Noch $count Fragen.',
+      one: 'Noch $count Frage.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesWhoEndAfter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nach $count Fragen',
+      one: 'Nach $count Frage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String gamesWhoPickFound(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Treffer',
+      one: '$count Treffer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get gamesLeaveTitle => 'Spiel verlassen?';
+
+  @override
+  String get gamesLeaveMessage => 'In diese Runde kommst du nicht mehr zurück.';
+
+  @override
+  String gamesRemoveTitle(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String get gamesRemoveMessage =>
+      'Zurück in diese Runde geht es dann nicht mehr.';
+
+  @override
+  String get gamesRemoveAction => 'Entfernen';
+
+  @override
+  String gamesLobbyStanding(String names) {
+    return 'Noch nicht am Tisch: $names';
+  }
 }

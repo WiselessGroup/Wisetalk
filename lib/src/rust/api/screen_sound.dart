@@ -7,13 +7,21 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Sets up the mix of every other app's sound, before the share starts.
-/// `false` when there is no PulseAudio or PipeWire to do it with: then the
-/// share must go without sound, or the call would be in it.
-Future<bool> screenSoundStart() =>
-    RustLib.instance.api.crateApiScreenSoundScreenSoundStart();
+Future<List<SoundApp>> soundApps() =>
+    RustLib.instance.api.crateApiScreenSoundSoundApps();
 
-/// After the share has started: waits up to `timeout_ms` for
+/// Whether the program with this id is still running, playing or not.
+Future<bool> soundAppRuns({required String app}) =>
+    RustLib.instance.api.crateApiScreenSoundSoundAppRuns(app: app);
+
+/// Sets up the mix of the sound of one program, or of every other app's,
+/// before the recording starts. `false` when there is no PulseAudio or
+/// PipeWire to do it with: then nothing may be recorded, or the call would
+/// be in it.
+Future<bool> screenSoundStart({String? app}) =>
+    RustLib.instance.api.crateApiScreenSoundScreenSoundStart(app: app);
+
+/// After the recording has started: waits up to `timeout_ms` for
 /// flutter_webrtc's recording to be moved onto the mix. `false` means it
 /// still records the speakers, call and all, so its track must not go out.
 Future<bool> screenSoundAttached({required int timeoutMs}) => RustLib
@@ -25,3 +33,23 @@ Future<bool> screenSoundAttached({required int timeoutMs}) => RustLib
 /// stops recording.
 Future<void> screenSoundStop() =>
     RustLib.instance.api.crateApiScreenSoundScreenSoundStop();
+
+/// A program that plays something now.
+class SoundApp {
+  /// For [`screen_sound_start`]. Stays the same from song to song.
+  final String id;
+  final String name;
+
+  const SoundApp({required this.id, required this.name});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SoundApp &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name;
+}

@@ -15,15 +15,21 @@ pub struct GlobalHotkey {
     pub combo: String,
 }
 
+/// A shortcut's key went down, or up again.
+pub struct GlobalHotkeyPress {
+    pub action: String,
+    pub down: bool,
+}
+
 /// Whether this desktop lets the app have global shortcuts at all.
 #[flutter_rust_bridge::frb(sync)]
 pub fn global_hotkeys_available() -> bool {
     crate::hotkeys::available()
 }
 
-/// Sends the action of every global shortcut pressed, once per press: held
-/// keys don't repeat.
-pub fn watch_global_hotkeys(sink: StreamSink<String>) {
+/// Tells when the key of a global shortcut goes down and up: held keys don't
+/// repeat. Shortcuts that are replaced while held count as let go.
+pub fn watch_global_hotkeys(sink: StreamSink<GlobalHotkeyPress>) {
     crate::hotkeys::watch(sink);
 }
 
