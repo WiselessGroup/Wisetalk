@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 
 import 'games.dart';
 import 'gateway.dart';
+import 'howly/howly.dart';
 import 'protocol.dart';
 import 'sounds.dart';
 import 'voice.dart';
@@ -38,6 +39,9 @@ class GameTable extends ChangeNotifier {
 
   /// How long the phase was when I first saw it, in milliseconds.
   int span = 0;
+
+  /// Our host.
+  late final howly = Howly(voice, () => _now);
 
   /// What a screen reader says next. Never a secret: people play with their
   /// speakers on.
@@ -146,12 +150,20 @@ class GameTable extends ChangeNotifier {
     voice.removeListener(_voiceChanged);
     _hurry?.cancel();
     said.dispose();
+    howly.dispose();
     super.dispose();
   }
 
   int get _now => _clock() + _ahead;
 
-  void _voiceChanged() => voice.hush(game?.stage.hush ?? false);
+  void _voiceChanged() {
+    voice.hush(game?.stage.hush ?? false);
+    final left = _latest != null && _latest!.channel != voice.channel;
+    if (left || voice.channel == null) howly.stop();
+    howly
+      ..hear(somebody: voice.speaking.isNotEmpty)
+      ..tune();
+  }
 
   void _onEvent(GatewayEvent event) {
     final data = event.data;
@@ -180,19 +192,21 @@ class GameTable extends ChangeNotifier {
       span = _spanOf(game);
     }
     _put((channel: channel, game: game));
-    if (cueFor(before, game) case final cue?) voice.cue(cue);
+    if (cueFor(before, game) case final cue?) howly.hoot(cue);
     final wait = (hurryFor(game) ?? 0) - game.now - _hurryMs;
     if (wait > 0 && span > _hurryMs * 1.5) {
       _hurry = Timer(Duration(milliseconds: wait), () {
-        if (this.game != null) voice.cue(Cue.time);
+        if (this.game != null) howly.hoot(Cue.time);
       });
     }
   }
 
   void _put(({String channel, GameView game})? latest) {
     _hurry?.cancel();
+    final before = game;
     _latest = latest;
     _voiceChanged();
+    howly.follow(before, game);
     notifyListeners();
   }
 }
@@ -269,13 +283,6 @@ String? turnOf(Stage stage) => switch (stage) {
   SpyView(phase: SpyHints(:final turn)) => turn,
   WhoAmIView(phase: WhoAmIQuestions(:final turn)) => turn,
   _ => null,
-};
-
-Type phaseOf(Stage stage) => switch (stage) {
-  SpyView(:final phase) => phase.runtimeType,
-  MafiaView(:final phase) => phase.runtimeType,
-  WhoAmIView(:final phase) => phase.runtimeType,
-  Lobby() || UnknownStage() => stage.runtimeType,
 };
 
 @visibleForTesting

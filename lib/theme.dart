@@ -4,6 +4,7 @@
 // in webclient/src/routes/+layout.svelte.
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 @immutable
 class Palette extends ThemeExtension<Palette> {
@@ -213,6 +214,12 @@ ThemeData themeFor(Brightness brightness, {Palette? colors}) {
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(color: palette.separator, width: 0.5),
         ),
+      ),
+      // What Flutter's own bars draw, as on the Licences page.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const WiselessIcon(WiselessIcons.arrowLeft),
+        closeButtonIconBuilder: (_) => const WiselessIcon(WiselessIcons.x),
       ),
       dividerColor: palette.separator,
       extensions: [palette],

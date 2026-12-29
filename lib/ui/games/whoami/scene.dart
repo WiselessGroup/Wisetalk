@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -20,10 +21,10 @@ import 'note.dart';
 import 'once.dart';
 
 extension AnswerLook on Answer {
-  IconData get icon => switch (this) {
-    Answer.yes => Icons.check_rounded,
-    Answer.no => Icons.close_rounded,
-    Answer.unsure => Icons.remove_rounded,
+  WiselessIconData get icon => switch (this) {
+    Answer.yes => WiselessIcons.check,
+    Answer.no => WiselessIcons.x,
+    Answer.unsure => WiselessIcons.minus,
   };
 
   /// The ink of its stamp, under white.
@@ -76,7 +77,12 @@ class AnswerMark extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(shape: BoxShape.circle, color: answer.ink),
-        child: Icon(answer.icon, size: size * 0.7, color: Colors.white),
+        child: WiselessIcon(
+          answer.icon,
+          size: size * 0.7,
+          strokeWidth: 3,
+          color: Colors.white,
+        ),
       ),
     ),
   );
@@ -181,9 +187,10 @@ class DoneMark extends StatelessWidget {
           shape: BoxShape.circle,
           color: context.palette.speaking,
         ),
-        child: Icon(
-          Icons.check_rounded,
+        child: WiselessIcon(
+          WiselessIcons.check,
           size: 14,
+          strokeWidth: 3,
           color: GameLook.of(context).onSuccess,
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -113,8 +114,8 @@ class _ThemesState extends State<Themes> {
                   decoration: InputDecoration(
                     hintText: texts.gamesLaunchSearch,
                     hintStyle: TextStyle(color: palette.muted),
-                    prefixIcon: Icon(
-                      Icons.search,
+                    prefixIcon: WiselessIcon(
+                      WiselessIcons.search,
                       size: 18,
                       color: palette.muted,
                     ),
@@ -284,7 +285,12 @@ class _Folder extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.check, size: 17, color: Colors.white),
+                  child: const WiselessIcon(
+                    WiselessIcons.check,
+                    size: 17,
+                    strokeWidth: 3,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ),

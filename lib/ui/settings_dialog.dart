@@ -21,6 +21,7 @@ import '../data/app_window.dart';
 import '../data/crash_reports.dart';
 import '../data/gateway.dart';
 import '../data/global_shortcuts.dart';
+import '../data/howly/howly.dart' show tongues;
 import '../data/input_filters.dart';
 import '../data/language.dart';
 import '../data/portal_shortcuts.dart';
@@ -392,6 +393,44 @@ class _SettingsDialogState extends State<SettingsDialog> {
             ),
           ],
         ),
+        SettingsGroup(
+          children: [
+            SwitchRow(
+              label: texts.settingsHowly,
+              detail: texts.settingsHowlyDetail,
+              value: _prefs.howly,
+              onChanged: (on) => _change(() => _prefs.howly = on),
+            ),
+            if (_prefs.howly) ...[
+              SettingsRow(
+                label: texts.settingsHowlyVolume,
+                trailing: SizedBox(
+                  width: 180,
+                  child: Slider(
+                    value: _prefs.howlyVolume,
+                    divisions: 20,
+                    semanticFormatterCallback: (value) =>
+                        texts.personVolume((value * 100).round()),
+                    onChanged: (value) =>
+                        _change(() => _prefs.howlyVolume = value),
+                  ),
+                ),
+              ),
+              PickerRow<String?>(
+                label: texts.settingsHowlyLanguage,
+                value: _prefs.howlyLanguage,
+                options: [
+                  (null, texts.settingsHowlyFollows),
+                  for (final tongue in tongues) (tongue, languages[tongue]!),
+                ],
+                optionLocale: (tongue) =>
+                    tongue == null ? null : localeOf(tongue),
+                onChanged: (tongue) =>
+                    _change(() => _prefs.howlyLanguage = tongue),
+              ),
+            ],
+          ],
+        ),
         if (hasShortcuts) _ShortcutsGroup(preferences: _prefs),
         if (portalShortcuts case final portal?)
           _PortalShortcutsGroup(portal: portal, preferences: _prefs),
@@ -467,6 +506,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
           ),
         SettingsGroup(
           header: texts.settingsAbout,
+          footer: texts.aboutHowly,
           children: [
             ButtonRow(
               label: MaterialLocalizations.of(context).licensesPageTitle,

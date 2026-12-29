@@ -16,10 +16,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'menus.dart';
 
 /// Windows wider than this get a sheet in the middle; narrower ones, a
 /// page. 40rem, the web client's breakpoint.
@@ -871,9 +873,9 @@ class PickerRow<T> extends StatelessWidget {
       initialValue: current < 0 ? null : current,
       items: [
         for (final (i, (option, name)) in options.indexed)
-          CheckedPopupMenuItem(
+          TickedItem(
             value: i,
-            checked: i == current,
+            ticked: i == current,
             child: Text(
               name,
               locale: optionLocale?.call(option),
@@ -897,7 +899,11 @@ class PickerRow<T> extends StatelessWidget {
         value: chosen?.$2 ?? '',
         valueLocale: chosen == null ? null : optionLocale?.call(chosen.$1),
         color: onChanged == null ? palette.muted : null,
-        trailing: Icon(Icons.unfold_more, size: 18, color: palette.tertiary),
+        trailing: WiselessIcon(
+          WiselessIcons.chevronsUpDown,
+          size: 18,
+          color: palette.tertiary,
+        ),
         onTap: onChanged == null ? null : () => _open(context),
       ),
     );
@@ -964,8 +970,8 @@ class CheckRow extends StatelessWidget {
       detail: detail,
       leading: leading,
       onTap: onTap,
-      trailing: Icon(
-        Icons.check,
+      trailing: WiselessIcon(
+        WiselessIcons.check,
         size: 20,
         color: selected ? context.palette.accent : Colors.transparent,
       ),

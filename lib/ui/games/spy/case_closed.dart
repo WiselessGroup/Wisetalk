@@ -240,7 +240,7 @@ class _Emblem extends CustomPainter {
           ..strokeWidth = 3
           ..color = const Color(0xFF93703F),
       );
-    paintOwl(canvas, 80, 88, 0.1, awake: false);
+    paintOwl(canvas, 80, 88, 0.1, eyes: Eyes.closed);
     canvas.placed(80, 56, scale: 0.63, () => paintHat(canvas));
   }
 

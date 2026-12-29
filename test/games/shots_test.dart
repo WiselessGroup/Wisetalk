@@ -20,6 +20,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/game_table.dart';
 import 'package:wisetalk/l10n/app_localizations.dart';
 import 'package:wisetalk/ui/call_stage.dart';
@@ -29,6 +30,7 @@ import 'package:wisetalk/ui/games/launcher.dart';
 import 'package:wisetalk/ui/games/look.dart';
 import 'package:wisetalk/ui/games/pieces.dart';
 
+import '../find_icon.dart';
 import 'world.dart';
 
 const sizes = {
@@ -176,17 +178,15 @@ void main() {
         await stand.rest();
       }
       if (words.contains('accusing')) {
-        await tester.ensureVisible(find.byIcon(Icons.gavel));
+        await tester.ensureVisible(findIcon(WiselessIcons.gavel));
         await stand.rest();
-        await tester.tap(find.byIcon(Icons.gavel));
+        await tester.tap(findIcon(WiselessIcons.gavel));
         await stand.rest();
       }
       if (words.contains('naming')) {
-        await tester.ensureVisible(
-          find.byIcon(Icons.record_voice_over_outlined),
-        );
+        await tester.ensureVisible(findIcon(WiselessIcons.messageSquareQuote));
         await stand.rest();
-        await tester.tap(find.byIcon(Icons.record_voice_over_outlined));
+        await tester.tap(findIcon(WiselessIcons.messageSquareQuote));
         await stand.rest();
         await tester.enterText(find.byType(TextField).last, 'la');
         await stand.rest();
@@ -208,7 +208,7 @@ void main() {
         await stand.rest();
       }
       if (words.contains('menu')) {
-        await tester.tap(find.byIcon(Icons.more_horiz));
+        await tester.tap(findIcon(WiselessIcons.ellipsis));
         await stand.rest();
       }
       await stand.shoot('$folder/$name.png');

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/l10n/app_localizations.dart';
 import 'package:wisetalk/theme.dart';
+import 'package:wisetalk/ui/menus.dart';
 import 'package:wisetalk/ui/settings_sheet.dart';
 
 const _phone = Size(412, 915);
@@ -353,9 +354,7 @@ void main() {
     expect(find.text('64 kbps'), findsOneWidget);
     await tester.tap(find.text('Audio Quality'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(CheckedPopupMenuItem<int>, '128 kbps'),
-    );
+    await tester.tap(find.widgetWithText(TickedItem<int>, '128 kbps'));
     await tester.pumpAndSettle();
     expect(find.text('128 kbps'), findsOneWidget);
     expect(find.text('64 kbps'), findsNothing);

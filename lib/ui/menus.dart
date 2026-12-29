@@ -5,7 +5,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
 /// Shows [items] at [at] and does what the person picks.
@@ -38,6 +40,126 @@ PopupMenuEntry<VoidCallback> menuAction(
     style: danger ? TextStyle(color: context.palette.error) : null,
   ),
 );
+
+/// What the menu under it is of.
+class MenuHeader extends PopupMenuEntry<VoidCallback> {
+  const MenuHeader({super.key, required this.title, this.detail});
+
+  final String title;
+  final String? detail;
+
+  @override
+  double get height => detail == null ? 36 : 48;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<MenuHeader> createState() => _MenuHeaderState();
+}
+
+class _MenuHeaderState extends State<MenuHeader> {
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            widget.title,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontWeight: FontWeight.w700, color: palette.text),
+          ),
+          if (widget.detail case final detail?)
+            Text(detail, style: TextStyle(fontSize: 12, color: palette.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+/// How loud something is for me, from 0 to [max].
+class VolumeEntry extends PopupMenuEntry<VoidCallback> {
+  const VolumeEntry({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.max = 1,
+  });
+
+  final double value;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  double get height => 64;
+
+  @override
+  bool represents(VoidCallback? value) => false;
+
+  @override
+  State<VolumeEntry> createState() => _VolumeEntryState();
+}
+
+class _VolumeEntryState extends State<VolumeEntry> {
+  late double _volume = widget.value;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 240,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppLocalizations.of(context).personVolume((_volume * 100).round()),
+            style: TextStyle(fontSize: 13, color: context.palette.muted),
+          ),
+          Slider(
+            value: _volume,
+            max: widget.max,
+            divisions: (widget.max * 20).round(),
+            onChanged: (value) {
+              setState(() => _volume = value);
+              widget.onChanged(value);
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One of several choices in a menu, or a switch in it.
+class TickedItem<T> extends PopupMenuItem<T> {
+  TickedItem({
+    super.key,
+    required super.value,
+    required bool ticked,
+    required Widget child,
+  }) : super(
+         child: Semantics(
+           checked: ticked,
+           child: Row(
+             spacing: 12,
+             children: [
+               SizedBox(
+                 width: 18,
+                 child: ticked
+                     ? const WiselessIcon(WiselessIcons.check, size: 18)
+                     : null,
+               ),
+               Flexible(child: child),
+             ],
+           ),
+         ),
+       );
+}
 
 /// What has a menu of its own.
 class MenuArea extends StatefulWidget {

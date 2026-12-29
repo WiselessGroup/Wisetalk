@@ -57,6 +57,11 @@ AppSound::AppSound(flutter::BinaryMessenger* messenger)
           result->Success(flutter::EncodableValue(
               cleaner != nullptr &&
               HookVoice(FlutterWebRTCPluginSharedInstance(), *cleaner)));
+        } else if (call.method_name() == "mixSpeech") {
+          const auto* mixer = std::get_if<int64_t>(call.arguments());
+          result->Success(flutter::EncodableValue(
+              mixer != nullptr &&
+              HookSpeech(FlutterWebRTCPluginSharedInstance(), *mixer)));
         } else {
           result->NotImplemented();
         }

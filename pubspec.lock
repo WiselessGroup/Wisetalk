@@ -1138,6 +1138,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.3"
+  wiseless_icons:
+    dependency: "direct main"
+    description:
+      path: flutter
+      ref: e853bbf5c9c43540200cdf76e1c953e4398b129d
+      resolved-ref: e853bbf5c9c43540200cdf76e1c953e4398b129d
+      url: "https://git.wiseless.net/WISELESS/icons.git"
+    source: git
+    version: "0.7.0"
   xdg_directories:
     dependency: transitive
     description:

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -48,11 +49,11 @@ Widget? _badge(
 ) {
   final texts = AppLocalizations.of(context);
   final palette = context.palette;
-  Widget icon(IconData icon, String label, Color color) => Enter.stamp(
+  Widget icon(WiselessIconData icon, String label, Color color) => Enter.stamp(
     key: ValueKey(label),
     child: Tooltip(
       message: label,
-      child: Icon(icon, size: 16, color: color),
+      child: WiselessIcon(icon, size: 16, strokeWidth: 3, color: color),
     ),
   );
   Widget mark(Answer answer) =>
@@ -84,13 +85,17 @@ Widget? _badge(
     key: ValueKey(guess),
     length: drumroll,
     builder: (context, t, _) => t < 1
-        ? Icon(Icons.question_mark_rounded, size: 16, color: palette.text)
+        ? WiselessIcon(
+            WiselessIcons.circleQuestionMark,
+            size: 16,
+            color: palette.text,
+          )
         : right
         ? rank(view.standingOf(player.id)!.place!)
         : mark(Answer.no),
   );
   Widget done(String label) =>
-      icon(Icons.check_rounded, label, palette.speaking);
+      icon(WiselessIcons.check, label, palette.speaking);
 
   final id = player.id;
   final event = Memory.of(table).event;

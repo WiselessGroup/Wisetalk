@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -46,7 +47,7 @@ Pin? mafiaPin(
         ? _Fate(fallen: fallen, role: role)
         : done == null
         ? null
-        : PinIcon(Icons.check, done),
+        : PinIcon(WiselessIcons.check, done),
   );
 }
 

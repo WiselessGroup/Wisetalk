@@ -37,6 +37,7 @@ EXCEPTIONS = {
     "nm": ({"MPL-2.0"}, "used unmodified; its source is on pub.dev"),
     "sky_engine": (None, "Flutter's engine, with the licences of all its parts in one file"),
     "timezone": ({"BSD-2-Clause"}, "asks for less than BSD-3-Clause, which is allowed"),
+    "wiseless_icons": ({"CC-BY-NC-ND-4.0"}, "used by written permission of its author, fureunoir"),
 }
 
 # What only this licence says, in lower case with single spaces.
@@ -48,6 +49,7 @@ PHRASES = {
     "Zlib": r"altered source versions must be plainly marked",
     "Unlicense": r"released into the public domain",
     "BSD-4-Clause": r"all advertising materials mentioning",
+    "CC-BY-NC-ND-4.0": r"attribution-noncommercial-noderivatives 4\.0 international",
     "MPL-2.0": r"mozilla public license,? version 2\.0",
     "GPL": r"gnu (affero |lesser |library )?general public license",
 }

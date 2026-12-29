@@ -1668,14 +1668,74 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCues.
   ///
   /// In en, this message translates to:
-  /// **'Join and Leave Sounds'**
+  /// **'Owl Sounds'**
   String get settingsCues;
 
-  /// Under Join and Leave Sounds: keyboard shortcuts also make a short tick when they turn something on or off.
+  /// Under Owl Sounds: keyboard shortcuts also make a short tick when they turn something on or off.
   ///
   /// In en, this message translates to:
-  /// **'An owl hoots when someone comes or goes, and shortcuts tick'**
+  /// **'An owl hoots when someone comes or goes, and when something happens in a game. Shortcuts tick'**
   String get settingsCuesDetail;
+
+  /// No description provided for @settingsHowly.
+  ///
+  /// In en, this message translates to:
+  /// **'Howly’s Voice'**
+  String get settingsHowly;
+
+  /// No description provided for @settingsHowlyDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The owl who hosts the games. Without her voice you only read what she says'**
+  String get settingsHowlyDetail;
+
+  /// No description provided for @settingsHowlyVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get settingsHowlyVolume;
+
+  /// No description provided for @settingsHowlyLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsHowlyLanguage;
+
+  /// Howly speaks Russian in the Russian interface, and English in the others.
+  ///
+  /// In en, this message translates to:
+  /// **'As the interface'**
+  String get settingsHowlyFollows;
+
+  /// Under the licences in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Howly’s voice is synthetic, made with Qwen3-TTS (Apache-2.0). It is nobody’s real voice.'**
+  String get aboutHowly;
+
+  /// No description provided for @gamesHowlyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Howly'**
+  String get gamesHowlyName;
+
+  /// What a screen reader calls the owl at the table; a tap opens her menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Howly, your host'**
+  String get gamesHowlyOpen;
+
+  /// No description provided for @gamesHowlyRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Say It Again'**
+  String get gamesHowlyRepeat;
+
+  /// In her menu: whether she speaks aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get gamesHowlyVoice;
 
   /// No description provided for @settingsPingAndLoss.
   ///

@@ -10,6 +10,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/preferences.dart';
 import '../data/voice.dart';
@@ -86,11 +87,11 @@ class _ScreenShareDialogState extends State<ScreenShareDialog> {
     final ready = _systemAsks || _source != null;
     Widget quality(
       ScreenQuality value,
-      IconData icon,
+      WiselessIconData icon,
       String label,
       String detail,
     ) => CheckRow(
-      leading: Icon(icon, color: palette.muted),
+      leading: WiselessIcon(icon, color: palette.muted),
       label: label,
       detail: detail,
       selected: _quality == value,
@@ -112,13 +113,13 @@ class _ScreenShareDialogState extends State<ScreenShareDialog> {
           children: [
             quality(
               ScreenQuality.text,
-              Icons.article_outlined,
+              WiselessIcons.squareText,
               texts.screenShareText,
               texts.screenShareTextDetail,
             ),
             quality(
               ScreenQuality.motion,
-              Icons.sports_esports_outlined,
+              WiselessIcons.gamepad2,
               texts.screenShareMotion,
               texts.screenShareMotionDetail,
             ),
@@ -249,10 +250,10 @@ class _SourceTile extends StatelessWidget {
           children: [
             Expanded(
               child: thumbnail == null || thumbnail.isEmpty
-                  ? Icon(
+                  ? WiselessIcon(
                       source.type == rtc.SourceType.Screen
-                          ? Icons.monitor
-                          : Icons.web_asset,
+                          ? WiselessIcons.monitor
+                          : WiselessIcons.appWindow,
                       color: palette.muted,
                     )
                   : Image.memory(

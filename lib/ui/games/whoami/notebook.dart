@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../look.dart';
@@ -83,8 +84,8 @@ class Notebook extends StatelessWidget {
                       Row(
                         spacing: 5,
                         children: [
-                          const Icon(
-                            Icons.lock_outline,
+                          const WiselessIcon(
+                            WiselessIcons.lock,
                             size: 13,
                             color: GameLook.ink2,
                           ),

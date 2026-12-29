@@ -16,9 +16,37 @@ pub(crate) fn play(pcm: &[u8], rate: u32, device: Option<&str>) -> bool {
         return true;
     }
     let before = STOPS.load(Ordering::Relaxed);
-    imp::play(pcm, rate, device, &|| {
+    play_until(pcm, rate, device, &|| 1.0, &|| {
         STOPS.load(Ordering::Relaxed) != before
     })
+}
+
+/// Plays `pcm` as loud as `volume` says at any moment, until its end or until
+/// it is `stopped`.
+pub(crate) fn play_until(
+    pcm: &[u8],
+    rate: u32,
+    device: Option<&str>,
+    volume: Volume,
+    stopped: &dyn Fn() -> bool,
+) -> bool {
+    imp::play(pcm, rate, device, volume, stopped)
+}
+
+type Volume<'a> = &'a (dyn Fn() -> f32 + Sync);
+
+/// Turns 16-bit samples down, from one volume to another without a click.
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+pub(crate) fn turn(pcm: &mut [u8], from: f32, to: f32) {
+    if from == 1.0 && to == 1.0 {
+        return;
+    }
+    let samples = pcm.as_chunks_mut::<2>().0;
+    let step = (to - from) / samples.len().max(1) as f32;
+    for (i, sample) in samples.iter_mut().enumerate() {
+        let volume = from + step * i as f32;
+        *sample = ((f32::from(i16::from_le_bytes(*sample)) * volume) as i16).to_le_bytes();
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -37,6 +65,7 @@ mod imp {
         _pcm: &[u8],
         _rate: u32,
         _device: Option<&str>,
+        _volume: super::Volume,
         _stopped: &dyn Fn() -> bool,
     ) -> bool {
         false
@@ -303,7 +332,13 @@ mod imp {
             .map(|(name, _)| name)
     }
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
+    pub fn play(
+        pcm: &[u8],
+        rate: u32,
+        device: Option<&str>,
+        volume: super::Volume,
+        stopped: &dyn Fn() -> bool,
+    ) -> bool {
         let Some(pulse) = pulse() else {
             return false;
         };
@@ -317,14 +352,22 @@ mod imp {
         let mut error = 0;
         let step = (rate as usize / 10 * 2).max(2);
         // SAFETY: `stream` came from pa_simple_new and is freed only here;
-        // `pcm` outlives the calls.
+        // `turned` outlives the calls.
         unsafe {
             let mut written = true;
+            let mut before = volume();
+            let mut turned = Vec::with_capacity(step);
             for part in pcm.chunks(step) {
                 if !written || stopped() {
                     break;
                 }
-                written = (pulse.write)(stream, part.as_ptr().cast(), part.len(), &mut error) == 0;
+                let now = volume();
+                turned.clear();
+                turned.extend_from_slice(part);
+                super::turn(&mut turned, before, now);
+                before = now;
+                written =
+                    (pulse.write)(stream, turned.as_ptr().cast(), turned.len(), &mut error) == 0;
             }
             if written && !stopped() {
                 written = (pulse.drain)(stream, &mut error) == 0;
@@ -394,8 +437,14 @@ mod imp {
     /// The buffer we ask for, in 100 ns units: half a second.
     const BUFFER: i64 = 5_000_000;
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
-        in_com(|| render(pcm, rate, device, stopped)).is_some()
+    pub fn play(
+        pcm: &[u8],
+        rate: u32,
+        device: Option<&str>,
+        volume: super::Volume,
+        stopped: &dyn Fn() -> bool,
+    ) -> bool {
+        in_com(|| render(pcm, rate, device, volume, stopped)).is_some()
     }
 
     /// The endpoint of the console role. libwebrtc's own default is the one
@@ -440,6 +489,7 @@ mod imp {
         pcm: &[u8],
         rate: u32,
         device: Option<&str>,
+        volume: super::Volume,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
         let format = WAVEFORMATEX {
@@ -459,12 +509,23 @@ mod imp {
         let (client, output) = opened?;
 
         let frames = pcm.len() / 2;
-        let mut written = write(&client, &output, pcm)?;
+        let mut before = volume();
+        let mut write = |pcm: &[u8]| {
+            let now = volume();
+            write(
+                &client,
+                &output,
+                pcm,
+                std::mem::replace(&mut before, now),
+                now,
+            )
+        };
+        let mut written = write(pcm)?;
         // SAFETY: the client is initialized and holds the first samples.
         unsafe { client.Start()? };
         while written < frames && !stopped() {
             sleep(Duration::from_millis(10));
-            written += write(&client, &output, &pcm[written * 2..])?;
+            written += write(&pcm[written * 2..])?;
         }
         // Until what is queued has played, in steps of at most 10 ms, and
         // a little more for the device's own latency.
@@ -513,8 +574,14 @@ mod imp {
     }
 
     /// Hands WASAPI as many of `pcm`'s frames as its buffer has room for,
-    /// and says how many that was.
-    fn write(client: &IAudioClient, output: &IAudioRenderClient, pcm: &[u8]) -> Result<usize> {
+    /// turned down `from` one volume `to` another, and says how many that was.
+    fn write(
+        client: &IAudioClient,
+        output: &IAudioRenderClient,
+        pcm: &[u8],
+        from: f32,
+        to: f32,
+    ) -> Result<usize> {
         // SAFETY: GetBuffer lends room for `count` frames of two bytes,
         // which are filled from `pcm` and handed back before anything
         // else touches the buffer.
@@ -524,7 +591,9 @@ mod imp {
             let count = room.min((pcm.len() / 2) as u32);
             if count > 0 {
                 let buffer = output.GetBuffer(count)?;
-                std::ptr::copy_nonoverlapping(pcm.as_ptr(), buffer, count as usize * 2);
+                let bytes = count as usize * 2;
+                std::ptr::copy_nonoverlapping(pcm.as_ptr(), buffer, bytes);
+                super::turn(std::slice::from_raw_parts_mut(buffer, bytes), from, to);
                 output.ReleaseBuffer(count, 0)?;
             }
             Ok(count as usize)
@@ -541,7 +610,7 @@ mod imp {
 #[cfg(target_os = "macos")]
 mod imp {
     use std::ffi::{CString, c_char, c_void};
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
     use std::thread::sleep;
     use std::time::{Duration, Instant};
 
@@ -714,15 +783,26 @@ mod imp {
     /// What the render callback plays, handed to it as its refCon.
     struct Feed<'a> {
         pcm: &'a [u8],
+        volume: super::Volume<'a>,
+        /// The volume the last buffer ended with, as bits of an `f32`.
+        before: AtomicU32,
         /// Bytes handed to CoreAudio so far; only the callback moves it.
         position: AtomicUsize,
         /// Set once a buffer is asked for after the last sample went out.
         done: AtomicBool,
     }
 
-    pub fn play(pcm: &[u8], rate: u32, device: Option<&str>, stopped: &dyn Fn() -> bool) -> bool {
+    pub fn play(
+        pcm: &[u8],
+        rate: u32,
+        device: Option<&str>,
+        volume: super::Volume,
+        stopped: &dyn Fn() -> bool,
+    ) -> bool {
         let feed = Box::new(Feed {
             pcm,
+            volume,
+            before: AtomicU32::new(volume().to_bits()),
             position: AtomicUsize::new(0),
             done: AtomicBool::new(false),
         });
@@ -903,6 +983,9 @@ mod imp {
                     std::slice::from_raw_parts_mut(buffer.data.cast::<u8>(), buffer.size as usize);
                 let count = rest.len().min(out.len());
                 out[..count].copy_from_slice(&rest[..count]);
+                let now = (feed.volume)();
+                let before = feed.before.swap(now.to_bits(), Ordering::Relaxed);
+                super::turn(&mut out[..count], f32::from_bits(before), now);
                 out[count..].fill(0);
                 feed.position.fetch_add(count, Ordering::Relaxed);
                 // Mono comes in one buffer; any other stays silent.

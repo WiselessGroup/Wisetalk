@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/api.dart';
 import '../../data/game_table.dart';
@@ -222,7 +223,10 @@ class _GameLauncherState extends State<GameLauncher> {
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: texts.gamesLaunchSearch,
-              prefixIcon: Icon(Icons.search, color: palette.muted),
+              prefixIcon: WiselessIcon(
+                WiselessIcons.search,
+                color: palette.muted,
+              ),
               filled: false,
             ),
           ),
@@ -284,8 +288,8 @@ class _GameLauncherState extends State<GameLauncher> {
                       context,
                       const Duration(milliseconds: 150),
                     ),
-                    child: Icon(
-                      Icons.chevron_right,
+                    child: WiselessIcon(
+                      WiselessIcons.chevronRight,
                       size: 20,
                       color: palette.accentText,
                     ),

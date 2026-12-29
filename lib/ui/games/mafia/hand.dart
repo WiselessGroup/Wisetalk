@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -232,7 +233,12 @@ class _Finding extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 3,
       children: [
-        Icon(mafia ? Icons.close : Icons.check, size: 14, color: color),
+        WiselessIcon(
+          mafia ? WiselessIcons.x : WiselessIcons.check,
+          size: 14,
+          strokeWidth: 3,
+          color: color,
+        ),
         Text(
           text,
           style: TextStyle(fontWeight: FontWeight.w700, color: color),

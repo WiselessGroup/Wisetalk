@@ -6,6 +6,7 @@ pub mod hotkeys;
 pub mod picture;
 pub mod screen_sound;
 pub mod sound;
+pub mod speech;
 pub mod text;
 pub mod trust;
 pub mod update;

@@ -588,6 +588,11 @@ void SoundMethodCalled(FlMethodChannel*, FlMethodCall* call, gpointer) {
         HookVoice(flutter_webrtc_plugin_get_shared_instance(),
                   fl_value_get_int(fl_method_call_get_args(call))));
     fl_method_call_respond_success(call, hooked, nullptr);
+  } else if (g_strcmp0(method, "mixSpeech") == 0) {
+    g_autoptr(FlValue) hooked = fl_value_new_bool(
+        HookSpeech(flutter_webrtc_plugin_get_shared_instance(),
+                   fl_value_get_int(fl_method_call_get_args(call))));
+    fl_method_call_respond_success(call, hooked, nullptr);
   } else {
     fl_method_call_respond_not_implemented(call, nullptr);
   }

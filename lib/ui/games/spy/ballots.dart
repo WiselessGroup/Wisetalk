@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -109,9 +110,10 @@ class _Voter extends StatelessWidget {
                             shape: BoxShape.circle,
                             color: palette.speaking,
                           ),
-                          child: Icon(
-                            Icons.check,
+                          child: WiselessIcon(
+                            WiselessIcons.check,
                             size: 13,
+                            strokeWidth: 3,
                             color: GameLook.of(context).onSuccess,
                           ),
                         ),

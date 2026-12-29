@@ -863,10 +863,32 @@
   "settingsVoiceProcessingOffHint": "The best sound, but wear headphones: without echo cancellation others hear themselves through your speakers.",
   "settingsVoiceProcessingStandardHint": "Removes background noise and echo.",
   "settingsVoiceProcessingIsolationHint": "Removes noise and echo, and holds back other people nearby while you are silent. While you speak, they may still be heard.",
-  "settingsCues": "Join and Leave Sounds",
-  "settingsCuesDetail": "An owl hoots when someone comes or goes, and shortcuts tick",
+  "settingsCues": "Owl Sounds",
+  "settingsCuesDetail": "An owl hoots when someone comes or goes, and when something happens in a game. Shortcuts tick",
   "@settingsCuesDetail": {
-    "description": "Under Join and Leave Sounds: keyboard shortcuts also make a short tick when they turn something on or off."
+    "description": "Under Owl Sounds: keyboard shortcuts also make a short tick when they turn something on or off."
+  },
+  "settingsHowly": "Howly’s Voice",
+  "settingsHowlyDetail": "The owl who hosts the games. Without her voice you only read what she says",
+  "settingsHowlyVolume": "Volume",
+  "settingsHowlyLanguage": "Language",
+  "settingsHowlyFollows": "As the interface",
+  "@settingsHowlyFollows": {
+    "description": "Howly speaks Russian in the Russian interface, and English in the others."
+  },
+  "aboutHowly": "Howly’s voice is synthetic, made with Qwen3-TTS (Apache-2.0). It is nobody’s real voice.",
+  "@aboutHowly": {
+    "description": "Under the licences in Settings."
+  },
+  "gamesHowlyName": "Howly",
+  "gamesHowlyOpen": "Howly, your host",
+  "@gamesHowlyOpen": {
+    "description": "What a screen reader calls the owl at the table; a tap opens her menu."
+  },
+  "gamesHowlyRepeat": "Say It Again",
+  "gamesHowlyVoice": "Voice",
+  "@gamesHowlyVoice": {
+    "description": "In her menu: whether she speaks aloud."
   },
   "settingsPingAndLoss": "Show Ping and Loss",
   "settingsPingAndLossDetail": "Next to the connection icon in a call",

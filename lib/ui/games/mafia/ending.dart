@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -227,8 +228,8 @@ class _CastState extends State<_Cast> {
               spacing: 4,
               children: [
                 if (won)
-                  Icon(
-                    Icons.emoji_events_outlined,
+                  WiselessIcon(
+                    WiselessIcons.trophy,
                     size: 14,
                     semanticLabel: texts.gamesResultsWinners,
                     color: palette.text,

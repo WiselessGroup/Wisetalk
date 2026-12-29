@@ -963,11 +963,43 @@ class AppLocalizationsFr extends AppLocalizations {
       'Supprime le bruit et l’écho, et retient les voix proches tant que vous vous taisez. Pendant que vous parlez, on peut encore les entendre.';
 
   @override
-  String get settingsCues => 'Sons d’arrivée et de départ';
+  String get settingsCues => 'Sons de la chouette';
 
   @override
   String get settingsCuesDetail =>
-      'Une chouette hulule quand quelqu’un arrive ou part, et les raccourcis font un clic';
+      'Une chouette hulule quand quelqu’un arrive ou part, et quand il se passe quelque chose dans un jeu. Les raccourcis font un clic';
+
+  @override
+  String get settingsHowly => 'Voix de Howly';
+
+  @override
+  String get settingsHowlyDetail =>
+      'La chouette qui mène les jeux. Sans la voix, ses paroles s’affichent seulement par écrit';
+
+  @override
+  String get settingsHowlyVolume => 'Volume';
+
+  @override
+  String get settingsHowlyLanguage => 'Langue';
+
+  @override
+  String get settingsHowlyFollows => 'Comme l’interface';
+
+  @override
+  String get aboutHowly =>
+      'La voix de Howly est synthétique, créée avec Qwen3-TTS (Apache-2.0). Ce n’est la voix de personne.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, la meneuse de jeu';
+
+  @override
+  String get gamesHowlyRepeat => 'Répéter';
+
+  @override
+  String get gamesHowlyVoice => 'Voix';
 
   @override
   String get settingsPingAndLoss => 'Afficher le ping et la perte';

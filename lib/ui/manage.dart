@@ -19,7 +19,6 @@ import '../data/protocol.dart';
 import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/text.dart';
-import '../theme.dart';
 import 'common.dart';
 import 'games/board.dart';
 import 'games/launcher.dart';
@@ -78,7 +77,7 @@ class Manager {
   // --- Menus ---------------------------------------------------------------
 
   PopupMenuEntry<VoidCallback> _header(String title, [String? detail]) =>
-      _HeaderEntry(title: title, detail: detail);
+      MenuHeader(title: title, detail: detail);
 
   final _item = menuAction;
 
@@ -123,7 +122,14 @@ class Manager {
           ),
         _item(context, texts.personAudioVideoSettings, openSettings),
       ] else ...[
-        _VolumeEntry(preferences: preferences, person: person),
+        VolumeEntry(
+          value: preferences.volumes[key] ?? 1,
+          max: 2,
+          onChanged: (volume) {
+            preferences.volumes[key] = volume;
+            preferences.changed();
+          },
+        ),
         _item(
           context,
           preferences.silenced.contains(key)
@@ -298,53 +304,27 @@ class Manager {
     final audio = channel.audio;
     final kbps = audio.bitrate ~/ 1000;
     final texts = AppLocalizations.of(context);
-    await showActions(context, at, [
-      _header(
-        channel.name,
-        audio.stereo
-            ? texts.channelAudioStereo(kbps)
-            : texts.channelAudioMono(kbps),
-      ),
-      if (here) ...[
-        _item(context, texts.callLeave, voice.leave),
-        _item(context, texts.inviteCopyLink, () => copyInvite(view)),
-        if (voice.streamingSound)
-          _item(context, texts.soundStop, voice.stopSound)
-        else if (voice.canStreamSound)
-          _item(context, texts.soundStream, () => _streamSound(context, view)),
-        if (view.can('MANAGE'))
-          if (table.game != null || view.game != null)
-            _item(
-              context,
-              texts.gamesEnd,
-              () => unawaited(endGame(context, table)),
-              danger: true,
-            )
-          else if (gateway.games.isNotEmpty)
-            _item(
-              context,
-              texts.gamesStart,
-              () => unawaited(launchGame(context, table)),
-            ),
-      ] else if (!view.locked)
-        _item(context, texts.channelJoin, () => voice.join(channel.id)),
-      if (!view.locked && view.can('MODERATE') && !gateway.session.me.isGuest)
-        _item(
-          context,
-          texts.inviteWithOptions,
-          () => showSettingsSheet<void>(
+    final played = [
+      if (here && view.can('MANAGE'))
+        if (table.game != null || view.game != null)
+          _item(
             context,
-            short: true,
-            builder: (_) => InviteDialog(manager: this, view: view),
+            texts.gamesEnd,
+            () => unawaited(endGame(context, table)),
+            danger: true,
+          )
+        else if (gateway.games.isNotEmpty)
+          _item(
+            context,
+            texts.gamesStart,
+            () => unawaited(launchGame(context, table)),
           ),
-        ),
-      if (!view.locked)
-        _item(
-          context,
-          texts.channelOpenChat,
-          () => unawaited(chats.show(channel.id)),
-        ),
-      _item(context, texts.channelCopyLink, () => copyLink(channel)),
+      if (here && voice.streamingSound)
+        _item(context, texts.soundStop, voice.stopSound)
+      else if (here && voice.canStreamSound)
+        _item(context, texts.soundStream, () => _streamSound(context, view)),
+    ];
+    final settings = [
       if (view.can('MANAGE'))
         _item(
           context,
@@ -355,6 +335,39 @@ class Manager {
           ),
         ),
       if (gateway.isAdmin) ..._moves(context, channel.id),
+    ];
+    await showActions(context, at, [
+      _header(
+        channel.name,
+        audio.stereo
+            ? texts.channelAudioStereo(kbps)
+            : texts.channelAudioMono(kbps),
+      ),
+      if (here)
+        _item(context, texts.callLeave, voice.leave)
+      else if (!view.locked)
+        _item(context, texts.channelJoin, () => voice.join(channel.id)),
+      if (!view.locked)
+        _item(
+          context,
+          texts.channelOpenChat,
+          () => unawaited(chats.show(channel.id)),
+        ),
+      if (played.isNotEmpty) ...[const PopupMenuDivider(), ...played],
+      const PopupMenuDivider(),
+      if (here) _item(context, texts.inviteCopyLink, () => copyInvite(view)),
+      if (!view.locked && view.can('MODERATE') && !gateway.session.me.isGuest)
+        _item(
+          context,
+          texts.inviteWithOptions,
+          () => showSettingsSheet<void>(
+            context,
+            short: true,
+            builder: (_) => InviteDialog(manager: this, view: view),
+          ),
+        ),
+      _item(context, texts.channelCopyLink, () => copyLink(channel)),
+      if (settings.isNotEmpty) ...[const PopupMenuDivider(), ...settings],
     ]);
   }
 
@@ -638,99 +651,6 @@ List<TopEntry> topLevel(Gateway gateway) => [
       view: view,
     ),
 ]..sort((a, b) => a.position.compareTo(b.position));
-
-class _HeaderEntry extends PopupMenuEntry<VoidCallback> {
-  const _HeaderEntry({required this.title, this.detail});
-
-  final String title;
-  final String? detail;
-
-  @override
-  double get height => detail == null ? 36 : 48;
-
-  @override
-  bool represents(VoidCallback? value) => false;
-
-  @override
-  State<_HeaderEntry> createState() => _HeaderEntryState();
-}
-
-class _HeaderEntryState extends State<_HeaderEntry> {
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.title,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w700, color: palette.text),
-          ),
-          if (widget.detail case final detail?)
-            Text(detail, style: TextStyle(fontSize: 12, color: palette.muted)),
-        ],
-      ),
-    );
-  }
-}
-
-/// How loud someone is for me, 0 to 200 percent.
-class _VolumeEntry extends PopupMenuEntry<VoidCallback> {
-  const _VolumeEntry({required this.preferences, required this.person});
-
-  final Preferences preferences;
-  final Participant person;
-
-  @override
-  double get height => 64;
-
-  @override
-  bool represents(VoidCallback? value) => false;
-
-  @override
-  State<_VolumeEntry> createState() => _VolumeEntryState();
-}
-
-class _VolumeEntryState extends State<_VolumeEntry> {
-  String get _key => personKey(widget.person);
-  late double _volume = widget.preferences.volumes[_key] ?? 1;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final texts = AppLocalizations.of(context);
-    return SizedBox(
-      width: 240,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 4, 0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              texts.personVolume((_volume * 100).round()),
-              style: TextStyle(fontSize: 13, color: palette.muted),
-            ),
-            Slider(
-              value: _volume,
-              max: 2,
-              divisions: 40,
-              onChanged: (value) {
-                setState(() => _volume = value);
-                widget.preferences.volumes[_key] = value;
-                widget.preferences.changed();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 // --- Forms -------------------------------------------------------------------
 //

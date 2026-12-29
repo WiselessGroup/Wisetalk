@@ -14,6 +14,7 @@ import 'api/hotkeys.dart';
 import 'api/picture.dart';
 import 'api/screen_sound.dart';
 import 'api/sound.dart';
+import 'api/speech.dart';
 import 'api/text.dart';
 import 'api/trust.dart';
 import 'api/update.dart';
@@ -149,6 +150,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Picture dco_decode_box_autoadd_picture(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   GlobalHotkey dco_decode_global_hotkey(dynamic raw);
@@ -322,6 +326,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Picture sse_decode_box_autoadd_picture(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   GlobalHotkey sse_decode_global_hotkey(SseDeserializer deserializer);
@@ -521,6 +528,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_picture(Picture self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_global_hotkey(GlobalHotkey self, SseSerializer serializer);

@@ -2,6 +2,7 @@
 // avatar while nobody shows video.
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/game_table.dart';
 import '../../data/games.dart';
@@ -38,13 +39,13 @@ class Pin {
 class PinIcon extends StatelessWidget {
   const PinIcon(this.icon, this.label, {super.key});
 
-  final IconData icon;
+  final WiselessIconData icon;
   final String label;
 
   @override
   Widget build(BuildContext context) => Tooltip(
     message: label,
-    child: Icon(icon, size: 15, color: context.palette.text),
+    child: WiselessIcon(icon, size: 15, color: context.palette.text),
   );
 }
 
@@ -61,12 +62,10 @@ Pin? pinOf(
   final player = table.seatOf(session);
   if (stage is Lobby) {
     if (player == null) return null;
-    return Pin(badge: PinIcon(Icons.chair_outlined, texts.gamesSeatSeated));
+    return Pin(badge: PinIcon(WiselessIcons.armchair, texts.gamesSeatSeated));
   }
   if (player == null || player.gone) {
-    return Pin(
-      badge: PinIcon(Icons.visibility_outlined, texts.gamesSeatWatching),
-    );
+    return Pin(badge: PinIcon(WiselessIcons.eye, texts.gamesSeatWatching));
   }
   return switch (stage) {
     SpyView() => spyPin(context, table, stage, player, place),
@@ -96,12 +95,37 @@ class SeatPin extends StatefulWidget {
   /// An avatar with no room for a note, which the table has as well.
   final bool small;
 
+  /// Where on the screen [session] is, if they are in sight.
+  static Offset? placeOf(String session) {
+    final state = _SeatPinState._shown
+        .where((pin) => pin.widget.session == session)
+        .firstOrNull;
+    final box = state?.context.findRenderObject() as RenderBox?;
+    return box == null || !box.hasSize
+        ? null
+        : box.localToGlobal(box.size.center(Offset.zero));
+  }
+
   @override
   State<SeatPin> createState() => _SeatPinState();
 }
 
 class _SeatPinState extends State<SeatPin> {
+  static final _shown = <_SeatPinState>{};
+
   final _child = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _shown.add(this);
+  }
+
+  @override
+  void dispose() {
+    _shown.remove(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

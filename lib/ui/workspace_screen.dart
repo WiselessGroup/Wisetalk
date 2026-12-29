@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/address.dart';
 import '../data/api.dart';
@@ -521,13 +522,13 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     return [
       IconButton(
         tooltip: texts.inviteCopyLink,
-        icon: Icon(Icons.link, color: palette.muted),
+        icon: WiselessIcon(WiselessIcons.link, color: palette.muted),
         onPressed: () => _manager.copyInvite(view),
       ),
       if (!widget.session.me.isGuest)
         IconButton(
           tooltip: texts.summonsSummon,
-          icon: Icon(Icons.person_add_alt, color: palette.muted),
+          icon: WiselessIcon(WiselessIcons.userPlus, color: palette.muted),
           onPressed: _voice.state == VoiceState.joining
               ? null
               : () => _summon(view),
@@ -675,8 +676,8 @@ class _NowRow extends StatelessWidget {
                   icon: view.channel.icon,
                   gateway: gateway,
                   size: 20,
-                  fallback: Icon(
-                    Icons.volume_up_outlined,
+                  fallback: WiselessIcon(
+                    WiselessIcons.volume2,
                     size: 20,
                     color: palette.accent,
                   ),
@@ -705,7 +706,10 @@ class _NowRow extends StatelessWidget {
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 150),
-                  child: Icon(Icons.expand_more, color: palette.muted),
+                  child: WiselessIcon(
+                    WiselessIcons.chevronDown,
+                    color: palette.muted,
+                  ),
                 ),
               ],
             ),
@@ -858,7 +862,10 @@ class _Sidebar extends ConsumerWidget {
                   if (gateway.isAdmin)
                     IconButton(
                       tooltip: texts.workspaceCreateTitle,
-                      icon: Icon(Icons.add, color: palette.muted),
+                      icon: WiselessIcon(
+                        WiselessIcons.plus,
+                        color: palette.muted,
+                      ),
                       onPressed: () => showSettingsSheet<void>(
                         context,
                         builder: (_) => CreateDialog(manager: manager),
@@ -932,12 +939,18 @@ class _Sidebar extends ConsumerWidget {
                 children: [
                   IconButton(
                     tooltip: texts.settingsTitle,
-                    icon: Icon(Icons.settings_outlined, color: palette.muted),
+                    icon: WiselessIcon(
+                      WiselessIcons.settings,
+                      color: palette.muted,
+                    ),
                     onPressed: manager.openSettings,
                   ),
                   PopupMenuButton<void>(
                     tooltip: texts.workspaceMore,
-                    icon: Icon(Icons.more_horiz, color: palette.muted),
+                    icon: WiselessIcon(
+                      WiselessIcons.ellipsis,
+                      color: palette.muted,
+                    ),
                     itemBuilder: (context) => [
                       PopupMenuItem(
                         enabled: false,
@@ -1064,8 +1077,8 @@ class _SpaceHeader extends StatelessWidget {
                     AnimatedRotation(
                       turns: folded ? 0 : 0.25,
                       duration: const Duration(milliseconds: 150),
-                      child: Icon(
-                        Icons.chevron_right,
+                      child: WiselessIcon(
+                        WiselessIcons.chevronRight,
                         size: 16,
                         color: palette.tertiary,
                       ),
@@ -1138,8 +1151,8 @@ class _ChannelRow extends StatelessWidget {
                         if (gateway.isAdmin)
                           _Grip(manager: manager, dragged: dragged),
                         if (view.locked)
-                          Icon(
-                            Icons.lock_outline,
+                          WiselessIcon(
+                            WiselessIcons.lock,
                             size: 17,
                             color: palette.tertiary,
                           )
@@ -1148,8 +1161,8 @@ class _ChannelRow extends StatelessWidget {
                             icon: view.channel.icon,
                             gateway: gateway,
                             size: 17,
-                            fallback: Icon(
-                              Icons.volume_up_outlined,
+                            fallback: WiselessIcon(
+                              WiselessIcons.volume2,
                               size: 17,
                               color: palette.accent,
                             ),
@@ -1174,8 +1187,8 @@ class _ChannelRow extends StatelessWidget {
                             message: texts.gamesPlayedHere(
                               texts.gameName(game),
                             ),
-                            child: Icon(
-                              Icons.casino_outlined,
+                            child: WiselessIcon(
+                              WiselessIcons.dices,
                               size: 16,
                               color: palette.accent,
                             ),
@@ -1227,8 +1240,8 @@ class _ChannelRow extends StatelessWidget {
                         if (p.handRaisedAt != null)
                           Tooltip(
                             message: texts.handRaised,
-                            child: Icon(
-                              Icons.back_hand,
+                            child: WiselessIcon(
+                              WiselessIcons.hand,
                               size: 14,
                               color: palette.accent,
                             ),
@@ -1238,8 +1251,8 @@ class _ChannelRow extends StatelessWidget {
                             message: sound.title == null
                                 ? texts.soundMark
                                 : '${texts.soundMark}: ${sound.title}',
-                            child: Icon(
-                              Icons.music_note,
+                            child: WiselessIcon(
+                              WiselessIcons.appWindowAudio,
                               size: 14,
                               color: palette.accent,
                             ),
@@ -1250,8 +1263,8 @@ class _ChannelRow extends StatelessWidget {
                         if (here && voice.keyChanged(p))
                           Tooltip(
                             message: texts.personKeyChanged,
-                            child: Icon(
-                              Icons.key_outlined,
+                            child: WiselessIcon(
+                              WiselessIcons.keyRound,
                               size: 14,
                               color: palette.tertiary,
                             ),
@@ -1259,8 +1272,8 @@ class _ChannelRow extends StatelessWidget {
                         if (silenced.contains(personKey(p)))
                           Tooltip(
                             message: texts.personMutedForYou,
-                            child: Icon(
-                              Icons.volume_off,
+                            child: WiselessIcon(
+                              WiselessIcons.volumeX,
                               size: 14,
                               color: palette.tertiary,
                             ),
@@ -1268,8 +1281,8 @@ class _ChannelRow extends StatelessWidget {
                         if (voice.isAway(p))
                           Tooltip(
                             message: texts.awayTitle,
-                            child: Icon(
-                              Icons.headset_off,
+                            child: WiselessIcon(
+                              WiselessIcons.headphoneOff,
                               size: 14,
                               color: palette.tertiary,
                             ),
@@ -1277,8 +1290,8 @@ class _ChannelRow extends StatelessWidget {
                         if (p.serverMuted)
                           Tooltip(
                             message: texts.callMutedByModerator,
-                            child: Icon(
-                              Icons.shield_outlined,
+                            child: WiselessIcon(
+                              WiselessIcons.shield,
                               size: 14,
                               color: palette.error,
                             ),
@@ -1286,8 +1299,8 @@ class _ChannelRow extends StatelessWidget {
                         // Away says the microphone is off already.
                         else if (voice.micOff.contains(p.session) &&
                             !voice.isAway(p))
-                          Icon(
-                            Icons.mic_off,
+                          WiselessIcon(
+                            WiselessIcons.micOff,
                             size: 14,
                             color: palette.tertiary,
                           ),
@@ -1332,8 +1345,8 @@ class _Grip extends StatelessWidget {
           message: AppLocalizations.of(context).workspaceDrag(dragged.name),
           child: Padding(
             padding: const EdgeInsets.only(right: 4),
-            child: Icon(
-              Icons.drag_indicator,
+            child: WiselessIcon(
+              WiselessIcons.gripVertical,
               size: 14,
               color: palette.tertiary,
             ),
@@ -1447,8 +1460,8 @@ class _ChatButton extends StatelessWidget {
             label: Text(unread > 99 ? '99+' : '$unread'),
             backgroundColor: palette.accent,
             textColor: palette.onAccent,
-            child: Icon(
-              open ? Icons.chat_bubble : Icons.chat_bubble_outline,
+            child: WiselessIcon(
+              open ? WiselessIcons.messageSquare : WiselessIcons.messageSquare,
               size: 17,
               color: open || unread > 0 ? palette.accent : palette.tertiary,
             ),
@@ -1480,7 +1493,7 @@ class _UpdateButton extends StatelessWidget {
             ? texts.workspaceUpdateDownloaded(version)
             : texts.workspaceUpdateOut(version),
         child: FilledButton.icon(
-          icon: const Icon(Icons.system_update_alt, size: 18),
+          icon: const WiselessIcon(WiselessIcons.circleArrowUp, size: 18),
           label: Text(
             ready != null
                 ? texts.workspaceRestartToUpdate

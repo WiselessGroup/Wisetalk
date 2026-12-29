@@ -5,6 +5,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/address.dart';
 import '../data/api.dart';
@@ -168,7 +169,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
     final back = TextButton.icon(
       onPressed: _changeServer,
-      icon: const Icon(Icons.chevron_left),
+      icon: const WiselessIcon(WiselessIcons.chevronLeft),
       label: Text(
         server == null ? texts.signInServers : displayAddress(server.origin),
       ),
@@ -235,7 +236,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   onPressed: waiting || _guestBusy
                       ? null
                       : () => _withAccount(p.id),
-                  icon: const Icon(Icons.login, size: 20),
+                  icon: const WiselessIcon(WiselessIcons.logIn, size: 20),
                   label: Text(
                     waiting && _provider == p.id
                         ? texts.signInInBrowser
@@ -288,7 +289,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _guestBusy || waiting ? null : _asGuest,
-                icon: const Icon(Icons.person_outline, size: 20),
+                icon: const WiselessIcon(WiselessIcons.userRound, size: 20),
                 label: Text(
                   _guestBusy ? texts.signInJoining : texts.signInAsGuest,
                 ),
@@ -309,8 +310,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.verified_user_outlined,
+              WiselessIcon(
+                WiselessIcons.shieldCheck,
                 size: 14,
                 color: palette.tertiary,
               ),

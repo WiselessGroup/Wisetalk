@@ -18,6 +18,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.IOException
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity() {
     // The process's engine, which may already run for Stay Connected.
@@ -118,6 +119,21 @@ class MainActivity : FlutterActivity() {
                         if (pcm != null && rate != null) play(pcm, rate)
                         result.success(null)
                     }
+                    "speak" -> speak(
+                        call.argument<ByteArray>("pcm")!!,
+                        call.argument<Int>("rate")!!,
+                        call.argument<Double>("volume")!!.toFloat(),
+                        result,
+                    )
+                    "volume" -> {
+                        speech?.setVolume((call.arguments as Double).toFloat())
+                        result.success(null)
+                    }
+                    "hush" -> {
+                        speech?.pause()
+                        speech = null
+                        result.success(null)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -194,6 +210,71 @@ class MainActivity : FlutterActivity() {
             track.play()
         } catch (e: Exception) {
             android.util.Log.w("Sounds", "a sound cue did not play: $e")
+        }
+    }
+
+    /** What Howly is saying (lib/data/howly/howly.dart). */
+    @Volatile
+    private var speech: AudioTrack? = null
+
+    /**
+     * Plays a line on the call's route, as [play] does, and answers once it
+     * is over or "hush" cut it off; with false when it can't.
+     */
+    private fun speak(pcm: ByteArray, rate: Int, volume: Float, result: MethodChannel.Result) {
+        speech?.pause()
+        val room = maxOf(
+            rate / 2,
+            AudioTrack.getMinBufferSize(
+                rate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            ),
+        )
+        val track = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(rate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                )
+                .setBufferSizeInBytes(room)
+                .build()
+                .apply {
+                    setVolume(volume)
+                    play()
+                }
+        } catch (e: Exception) {
+            Log.w("Sounds", "a line did not play: $e")
+            return result.success(false)
+        }
+        speech = track
+        thread {
+            var at = 0
+            while (speech === track && at < pcm.size) {
+                val written = track.write(pcm, at, minOf(rate / 5, pcm.size - at))
+                if (written <= 0) break
+                at += written
+            }
+            // Plays what it still holds.
+            if (speech === track) {
+                track.stop()
+                Thread.sleep(room * 500L / rate + 50)
+            }
+            runOnUiThread {
+                val over = at == pcm.size || speech !== track
+                if (speech === track) speech = null
+                track.release()
+                result.success(over)
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/chat.dart';
 import 'package:wisetalk/data/device.dart';
@@ -20,6 +21,8 @@ import 'package:wisetalk/src/rust/api/device.dart';
 import 'package:wisetalk/src/rust/frb_generated.dart';
 import 'package:wisetalk/theme.dart';
 import 'package:wisetalk/ui/chat_panel.dart';
+
+import 'find_icon.dart';
 
 class _Gateway extends Gateway {
   _Gateway()
@@ -214,7 +217,7 @@ void main() {
 
   testWidgets('without a right to anything there is no menu', (tester) async {
     await show(tester, _message(null));
-    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    expect(findIcon(WiselessIcons.ellipsis), findsNothing);
   });
 
   for (final shifted in [true, false]) {
@@ -222,7 +225,7 @@ void main() {
     testWidgets('$key opens the menu, and a reply quotes', (tester) async {
       await show(tester, _message('See you\nat  five'));
       await tester.enterText(find.byType(TextField), 'fine');
-      Focus.of(tester.element(find.byIcon(Icons.more_horiz))).requestFocus();
+      Focus.of(tester.element(findIcon(WiselessIcons.ellipsis))).requestFocus();
       await tester.pump();
       if (shifted) {
         await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);

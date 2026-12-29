@@ -964,11 +964,43 @@ class AppLocalizationsDe extends AppLocalizations {
       'Entfernt Geräusche und Echo und hält Stimmen in deiner Nähe zurück, solange du schweigst. Während du sprichst, können sie noch zu hören sein.';
 
   @override
-  String get settingsCues => 'Töne beim Kommen und Gehen';
+  String get settingsCues => 'Eulenrufe';
 
   @override
   String get settingsCuesDetail =>
-      'Eine Eule ruft, wenn jemand kommt oder geht, und Tastenkürzel klicken';
+      'Eine Eule ruft, wenn jemand kommt oder geht und wenn in einem Spiel etwas passiert. Tastenkürzel klicken';
+
+  @override
+  String get settingsHowly => 'Howlys Stimme';
+
+  @override
+  String get settingsHowlyDetail =>
+      'Die Eule, die durch die Spiele führt. Ohne Stimme liest du nur, was sie sagt';
+
+  @override
+  String get settingsHowlyVolume => 'Lautstärke';
+
+  @override
+  String get settingsHowlyLanguage => 'Sprache';
+
+  @override
+  String get settingsHowlyFollows => 'Wie die Oberfläche';
+
+  @override
+  String get aboutHowly =>
+      'Howlys Stimme ist synthetisch, erzeugt mit Qwen3-TTS (Apache-2.0). Sie gehört keinem echten Menschen.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, die Spielleiterin';
+
+  @override
+  String get gamesHowlyRepeat => 'Noch einmal sagen';
+
+  @override
+  String get gamesHowlyVoice => 'Stimme';
 
   @override
   String get settingsPingAndLoss => 'Ping und Verlust anzeigen';

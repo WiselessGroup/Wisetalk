@@ -934,10 +934,42 @@ class AppLocalizationsJa extends AppLocalizations {
       '雑音とエコーを取り除き、あなたが黙っている間は近くの人の声も抑えます。話している間は、近くの声が聞こえることがあります。';
 
   @override
-  String get settingsCues => '入室・退室の効果音';
+  String get settingsCues => 'フクロウの効果音';
 
   @override
-  String get settingsCuesDetail => '誰かが来たり去ったりするとフクロウが鳴き、ショートカットではカチッと音がします';
+  String get settingsCuesDetail =>
+      '誰かが来たり去ったりしたときや、ゲームで何かが起きたときにフクロウが鳴きます。ショートカットではカチッと音がします';
+
+  @override
+  String get settingsHowly => 'ハウリーの声';
+
+  @override
+  String get settingsHowlyDetail => 'ゲームの司会をするフクロウです。声を切ると、セリフは文字だけになります';
+
+  @override
+  String get settingsHowlyVolume => '音量';
+
+  @override
+  String get settingsHowlyLanguage => '言語';
+
+  @override
+  String get settingsHowlyFollows => '表示言語に合わせる';
+
+  @override
+  String get aboutHowly =>
+      'ハウリーの声は Qwen3-TTS（Apache-2.0）で作った合成音声です。実在の人の声ではありません。';
+
+  @override
+  String get gamesHowlyName => 'ハウリー';
+
+  @override
+  String get gamesHowlyOpen => '司会のハウリー';
+
+  @override
+  String get gamesHowlyRepeat => 'もう一度聞く';
+
+  @override
+  String get gamesHowlyVoice => '声';
 
   @override
   String get settingsPingAndLoss => 'Ping とパケットロスを表示';

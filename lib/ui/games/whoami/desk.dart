@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/app_window.dart';
 import '../../../data/game_table.dart';
@@ -584,7 +585,11 @@ class _DeskState extends State<Desk> {
             decoration: InputDecoration(
               hintText: widget.label,
               hintStyle: TextStyle(color: palette.muted),
-              prefixIcon: Icon(Icons.search, size: 20, color: palette.muted),
+              prefixIcon: WiselessIcon(
+                WiselessIcons.search,
+                size: 20,
+                color: palette.muted,
+              ),
               fillColor: look.woodLight,
               enabledBorder: border(look.woodDark, 1),
               focusedBorder: border(palette.accent, 2),
@@ -604,7 +609,7 @@ class _DeskState extends State<Desk> {
         _drawn = surprise(_all!, _drawn);
         _round++;
       }),
-      icon: const Icon(Icons.shuffle, size: 18),
+      icon: const WiselessIcon(WiselessIcons.shuffle, size: 18),
       label: Text(texts.gamesWhoPickSurprise),
     );
     final notes = Row(
@@ -698,8 +703,8 @@ class _DeskState extends State<Desk> {
           if (index == found.length) {
             return _Row(
               key: key,
-              icon: Icon(
-                Icons.edit_outlined,
+              icon: WiselessIcon(
+                WiselessIcons.pencilLine,
                 size: 18,
                 color: active ? palette.onAccent : palette.text,
               ),

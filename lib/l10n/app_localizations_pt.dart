@@ -961,11 +961,43 @@ class AppLocalizationsPt extends AppLocalizations {
       'Remove o ruído e o eco e contém as vozes próximas enquanto você está em silêncio. Enquanto você fala, elas ainda podem ser ouvidas.';
 
   @override
-  String get settingsCues => 'Sons de entrada e saída';
+  String get settingsCues => 'Sons da coruja';
 
   @override
   String get settingsCuesDetail =>
-      'Uma coruja pia quando alguém entra ou sai, e os atalhos fazem um clique';
+      'Uma coruja pia quando alguém entra ou sai e quando algo acontece em um jogo. Os atalhos fazem um clique';
+
+  @override
+  String get settingsHowly => 'Voz da Howly';
+
+  @override
+  String get settingsHowlyDetail =>
+      'A coruja que conduz os jogos. Sem a voz, as falas dela aparecem só por escrito';
+
+  @override
+  String get settingsHowlyVolume => 'Volume';
+
+  @override
+  String get settingsHowlyLanguage => 'Idioma';
+
+  @override
+  String get settingsHowlyFollows => 'Igual ao da interface';
+
+  @override
+  String get aboutHowly =>
+      'A voz da Howly é sintética, feita com o Qwen3-TTS (Apache-2.0). Não é a voz de nenhuma pessoa real.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, a anfitriã';
+
+  @override
+  String get gamesHowlyRepeat => 'Repetir';
+
+  @override
+  String get gamesHowlyVoice => 'Voz';
 
   @override
   String get settingsPingAndLoss => 'Mostrar ping e perda';

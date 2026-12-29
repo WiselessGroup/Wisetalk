@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/app_window.dart';
 import '../data/chat.dart';
@@ -213,8 +214,8 @@ class _ChatPanelState extends State<ChatPanel> {
                     ),
                     Row(
                       children: [
-                        Icon(
-                          Icons.lock_outline,
+                        WiselessIcon(
+                          WiselessIcons.lockKeyhole,
                           size: 11,
                           color: palette.muted,
                         ),
@@ -236,7 +237,11 @@ class _ChatPanelState extends State<ChatPanel> {
               ),
               IconButton(
                 tooltip: texts.chatClose,
-                icon: Icon(Icons.close, color: palette.muted, size: 20),
+                icon: WiselessIcon(
+                  WiselessIcons.x,
+                  color: palette.muted,
+                  size: 20,
+                ),
                 onPressed: widget.onClose,
               ),
             ],
@@ -299,8 +304,8 @@ class _ChatPanelState extends State<ChatPanel> {
             children: [
               IconButton(
                 tooltip: texts.chatAddPicture,
-                icon: Icon(
-                  Icons.add_photo_alternate_outlined,
+                icon: WiselessIcon(
+                  WiselessIcons.imagePlus,
                   color: palette.muted,
                 ),
                 onPressed: _preparing ? null : _attach,
@@ -323,7 +328,7 @@ class _ChatPanelState extends State<ChatPanel> {
               const SizedBox(width: 6),
               IconButton.filled(
                 tooltip: texts.chatSend,
-                icon: const Icon(Icons.arrow_upward, size: 20),
+                icon: const WiselessIcon(WiselessIcons.arrowUp, size: 20),
                 onPressed: _send,
               ),
             ],
@@ -381,7 +386,11 @@ class _Attachment extends StatelessWidget {
               onTap: onRemove,
               child: Padding(
                 padding: const EdgeInsets.all(3),
-                child: Icon(Icons.close, size: 12, color: context.palette.bg),
+                child: WiselessIcon(
+                  WiselessIcons.x,
+                  size: 12,
+                  color: context.palette.bg,
+                ),
               ),
             ),
           ),
@@ -598,7 +607,7 @@ class _MessageTileState extends State<_MessageTile> {
                   width: 28,
                   child: _hovered
                       ? _Tool(
-                          icon: Icons.delete_outline,
+                          icon: WiselessIcons.trash2,
                           label: texts.chatDeleteMessage,
                           onPressed: (_) =>
                               widget.chats.remove(m.channel, m.id),
@@ -620,7 +629,7 @@ class _MessageTileState extends State<_MessageTile> {
                               : 0.6,
                           alwaysIncludeSemantics: true,
                           child: _Tool(
-                            icon: Icons.more_horiz,
+                            icon: WiselessIcons.ellipsis,
                             label: texts.chatMessageOptions(m.authorName),
                             onPressed: _menu,
                           ),
@@ -644,7 +653,7 @@ class _Tool extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final WiselessIconData icon;
   final String label;
   final void Function(Offset under) onPressed;
 
@@ -658,7 +667,7 @@ class _Tool extends StatelessWidget {
     style: IconButton.styleFrom(
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
-    icon: Icon(icon, color: context.palette.muted),
+    icon: WiselessIcon(icon, color: context.palette.muted),
     onPressed: () {
       final box = context.findRenderObject()! as RenderBox;
       onPressed(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
@@ -792,7 +801,7 @@ class _ChatPictureState extends State<_ChatPicture> {
     if (!loaded) {
       child = ColoredBox(
         color: palette.fill,
-        child: Icon(Icons.image_outlined, color: palette.tertiary),
+        child: WiselessIcon(WiselessIcons.image, color: palette.tertiary),
       );
     } else if (bytes == null) {
       child = ColoredBox(

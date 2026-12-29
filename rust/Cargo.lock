@@ -615,7 +615,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1555,13 +1555,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "opus-pure"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2da4787754eb8715b77c17af519b5de1e1c37d8fdb009c5aac8ae4c14da8fa79"
+
+[[package]]
 name = "os_pipe"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1928,7 +1934,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2652,7 +2658,7 @@ dependencies = [
  "cc",
  "libc",
  "same-file",
- "windows-sys 0.60.2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2818,7 +2824,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3107,8 +3113,8 @@ dependencies = [
 
 [[package]]
 name = "wisetalk-core"
-version = "1.15.1"
-source = "git+https://git.wiseless.net/Wisetalk/core.git?branch=master#b8eb6057fbf35fbfaeeb02cd21f0f8faa5923dfb"
+version = "2.0.0"
+source = "git+https://git.wiseless.net/Wisetalk/core.git?branch=master#5767b57d20cbfd98424cafc7a0800978768aef4e"
 dependencies = [
  "base64",
  "bitflags",
@@ -3126,8 +3132,8 @@ dependencies = [
 
 [[package]]
 name = "wisetalk-voice"
-version = "1.15.1"
-source = "git+https://git.wiseless.net/Wisetalk/core.git?branch=master#b8eb6057fbf35fbfaeeb02cd21f0f8faa5923dfb"
+version = "2.0.0"
+source = "git+https://git.wiseless.net/Wisetalk/core.git?branch=master#5767b57d20cbfd98424cafc7a0800978768aef4e"
 dependencies = [
  "flate2",
  "getrandom 0.4.3",
@@ -3151,6 +3157,7 @@ dependencies = [
  "global-hotkey",
  "image",
  "libc",
+ "opus-pure",
  "serde_json",
  "uuid",
  "velopack",

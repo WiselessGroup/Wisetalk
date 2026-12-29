@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/device.dart';
 import 'package:wisetalk/data/gateway.dart';
@@ -21,6 +22,8 @@ import 'package:wisetalk/src/rust/frb_generated.dart';
 import 'package:wisetalk/theme.dart';
 import 'package:wisetalk/ui/call_shortcuts.dart';
 import 'package:wisetalk/ui/call_stage.dart';
+
+import 'find_icon.dart';
 
 class _Gateway extends Gateway {
   _Gateway()
@@ -437,7 +440,7 @@ void main() {
       await talking();
       await hush(tester, on: true);
       await show(tester);
-      await tester.tap(find.byIcon(Icons.mic_off));
+      await tester.tap(findIcon(WiselessIcons.micOff));
       await tester.pump();
       expect(voice.muted, isFalse);
       expect(

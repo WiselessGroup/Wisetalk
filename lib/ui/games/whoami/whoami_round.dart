@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -598,7 +599,7 @@ class _Sharing extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          const Icon(Icons.screen_share, size: 17, color: _ink),
+          const WiselessIcon(WiselessIcons.monitorUp, size: 17, color: _ink),
           Expanded(
             child: Text(
               text,

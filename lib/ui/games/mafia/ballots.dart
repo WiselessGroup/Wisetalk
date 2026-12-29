@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
+import '../../../data/howly/moments.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme.dart';
 import '../look.dart';
@@ -39,11 +40,6 @@ class Ballots extends StatefulWidget {
 }
 
 class _BallotsState extends State<Ballots> {
-  /// However many ballots there are, half of the phase stays for the last
-  /// word.
-  static const _count = 5500;
-  static const _breath = 900;
-
   late final _order = counted(widget.phase.votes, widget.phase.out);
   late int _turned = widget.over ? _order.length : 0;
   Timer? _timer;
@@ -62,7 +58,7 @@ class _BallotsState extends State<Ballots> {
 
   void _wait() {
     final left = _order.length - _turned;
-    final step = left <= 1 ? _breath : min(480, _count ~/ _order.length);
+    final step = left <= 1 ? ballotBreath : ballotTakes(_order.length);
     _timer = Timer(Duration(milliseconds: step), () {
       if (left <= 0) return widget.onOver();
       setState(() => _turned++);

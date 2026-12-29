@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/app_window.dart';
 import '../data/game_table.dart';
@@ -87,7 +88,11 @@ class _CallAreaState extends State<CallArea> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.headphones, size: 40, color: palette.accent),
+            WiselessIcon(
+              WiselessIcons.headphones,
+              size: 40,
+              color: palette.accent,
+            ),
             const SizedBox(height: 12),
             Text(
               texts.workspaceWelcomeTitle,
@@ -141,7 +146,11 @@ class _CallAreaState extends State<CallArea> {
                 ),
                 const SizedBox(width: 10),
               ],
-              Icon(Icons.lock_outline, size: 13, color: palette.muted),
+              WiselessIcon(
+                WiselessIcons.lockKeyhole,
+                size: 13,
+                color: palette.muted,
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: Row(
@@ -239,8 +248,8 @@ class SoundStrip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.music_note,
+            WiselessIcon(
+              WiselessIcons.appWindowAudio,
               size: 20,
               color: volume == 0 ? palette.tertiary : palette.accentText,
               semanticLabel: texts.soundStrip,
@@ -280,8 +289,8 @@ class SoundStrip extends StatelessWidget {
             else if (apart) ...[
               IconButton(
                 tooltip: volume == 0 ? texts.soundUnmute : texts.soundMute,
-                icon: Icon(
-                  volume == 0 ? Icons.volume_off : Icons.volume_up,
+                icon: WiselessIcon(
+                  volume == 0 ? WiselessIcons.volumeX : WiselessIcons.volume2,
                   color: palette.muted,
                 ),
                 onPressed: () {
@@ -406,7 +415,7 @@ class CallControls extends StatelessWidget {
                   _MicrophoneButton(voice: voice, size: size),
                   _RoundButton(
                     size: size,
-                    icon: Icons.headset_off,
+                    icon: WiselessIcons.headphoneOff,
                     label: texts.awayTitle,
                     semanticLabel: texts.awayDescription,
                     toggled: voice.away,
@@ -419,7 +428,7 @@ class CallControls extends StatelessWidget {
                   if (voice.hands)
                     _RoundButton(
                       size: size,
-                      icon: Icons.back_hand,
+                      icon: WiselessIcons.hand,
                       label: voice.handRaised
                           ? texts.handLower
                           : texts.handRaise,
@@ -434,7 +443,9 @@ class CallControls extends StatelessWidget {
                   if (canStream)
                     _RoundButton(
                       size: size,
-                      icon: voice.camera ? Icons.videocam : Icons.videocam_off,
+                      icon: voice.camera
+                          ? WiselessIcons.video
+                          : WiselessIcons.videoOff,
                       label: voice.camera
                           ? texts.callCameraOff
                           : texts.callCameraOn,
@@ -446,8 +457,8 @@ class CallControls extends StatelessWidget {
                     _RoundButton(
                       size: size,
                       icon: voice.screen
-                          ? Icons.stop_screen_share
-                          : Icons.screen_share,
+                          ? WiselessIcons.monitorX
+                          : WiselessIcons.monitorUp,
                       label: voice.screen
                           ? texts.callStopSharing
                           : texts.callShareScreen,
@@ -457,7 +468,7 @@ class CallControls extends StatelessWidget {
                     ),
                   _RoundButton(
                     size: size,
-                    icon: Icons.call_end,
+                    icon: WiselessIcons.phoneOff,
                     label: texts.callLeave,
                     background: palette.error,
                     foreground: palette.onError,
@@ -551,7 +562,7 @@ class _MicrophoneButtonState extends State<_MicrophoneButton> {
       onPointerCancel: _up,
       child: _RoundButton(
         size: widget.size,
-        icon: silent ? Icons.mic_off : Icons.mic,
+        icon: silent ? WiselessIcons.micOff : WiselessIcons.mic,
         label: !canSpeak
             ? texts.voiceListenOnly
             : _voice.hushed
@@ -683,8 +694,8 @@ class _People extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (p.handRaisedAt != null) ...[
-          Icon(
-            Icons.back_hand,
+          WiselessIcon(
+            WiselessIcons.hand,
             size: icon,
             color: palette.accent,
             semanticLabel: AppLocalizations.of(context).handRaised,
@@ -692,10 +703,18 @@ class _People extends StatelessWidget {
           if (shown) const SizedBox(width: 4),
         ],
         if (voice.isAway(p)) ...[
-          Icon(Icons.headset_off, size: icon, color: palette.tertiary),
+          WiselessIcon(
+            WiselessIcons.headphoneOff,
+            size: icon,
+            color: palette.tertiary,
+          ),
           if (shown) const SizedBox(width: 4),
         ] else if (p.serverMuted || voice.micOff.contains(p.session)) ...[
-          Icon(Icons.mic_off, size: icon, color: palette.tertiary),
+          WiselessIcon(
+            WiselessIcons.micOff,
+            size: icon,
+            color: palette.tertiary,
+          ),
           if (shown) const SizedBox(width: 4),
         ],
         Flexible(
@@ -1029,12 +1048,12 @@ class _VideoTileView extends StatelessWidget {
                         children: [
                           if (onFloat case final onFloat?)
                             _VideoButton(
-                              icon: Icons.picture_in_picture_alt,
+                              icon: WiselessIcons.pictureInPicture2,
                               label: texts.videoFloat,
                               onPressed: onFloat,
                             ),
                           _VideoButton(
-                            icon: Icons.fullscreen,
+                            icon: WiselessIcons.maximize,
                             label: texts.videoFullScreen,
                             onPressed: onFullScreen,
                           ),
@@ -1109,7 +1128,7 @@ class _VideoButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final WiselessIconData icon;
   final String label;
   final VoidCallback onPressed;
 
@@ -1125,7 +1144,7 @@ class _VideoButton extends StatelessWidget {
         onTap: onPressed,
         child: Padding(
           padding: const EdgeInsets.all(6),
-          child: Icon(
+          child: WiselessIcon(
             icon,
             size: 20,
             color: Colors.white,
@@ -1214,7 +1233,7 @@ class _FullScreenVideoState extends State<FullScreenVideo> {
                     top: 8,
                     right: 8,
                     child: _VideoButton(
-                      icon: Icons.fullscreen_exit,
+                      icon: WiselessIcons.minimize,
                       label: texts.videoExitFullScreen,
                       onPressed: _close,
                     ),
@@ -1362,7 +1381,7 @@ class _FloatingVideoState extends State<_FloatingVideo> {
             top: 6,
             right: 6,
             child: _VideoButton(
-              icon: Icons.open_in_full,
+              icon: WiselessIcons.maximize2,
               label: texts.videoDock,
               onPressed: _back,
             ),
@@ -1480,8 +1499,8 @@ class _Label extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (hand) ...[
-              Icon(
-                Icons.back_hand,
+              WiselessIcon(
+                WiselessIcons.hand,
                 size: 13,
                 color: Colors.white,
                 semanticLabel: AppLocalizations.of(context).handRaised,
@@ -1489,7 +1508,11 @@ class _Label extends StatelessWidget {
               const SizedBox(width: 4),
             ],
             if (away) ...[
-              const Icon(Icons.headset_off, size: 13, color: Colors.white),
+              const WiselessIcon(
+                WiselessIcons.headphoneOff,
+                size: 13,
+                color: Colors.white,
+              ),
               const SizedBox(width: 4),
             ],
             Flexible(
@@ -1528,7 +1551,7 @@ class _RoundButton extends StatelessWidget {
   static const fullSize = 56.0;
   final double size;
 
-  final IconData icon;
+  final WiselessIconData icon;
 
   /// The tooltip, and what a screen reader says unless [semanticLabel].
   final String label;
@@ -1558,7 +1581,7 @@ class _RoundButton extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Icon(icon, color: foreground),
+            child: WiselessIcon(icon, color: foreground),
           ),
         ),
       ),

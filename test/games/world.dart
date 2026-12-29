@@ -898,7 +898,9 @@ class FakeVoice extends Fake with ChangeNotifier implements Voice {
   final FakeGateway gateway;
 
   @override
-  final preferences = Preferences(MemorySecrets())..cues = false;
+  final preferences = Preferences(MemorySecrets())
+    ..cues = false
+    ..howly = false;
 
   @override
   String? channel = 'c1';
@@ -945,7 +947,7 @@ class FakeVoice extends Fake with ChangeNotifier implements Voice {
   bool get muted => false;
 
   @override
-  bool get away => false;
+  bool away = false;
 
   @override
   bool get handRaised => false;
@@ -1046,6 +1048,9 @@ class Stand {
     double textScale = 1,
   }) async {
     videoTrackRendererFactory = _Renderer.new;
+    // What Howly says goes by the preference, not by the widgets' locale.
+    voice.preferences.language.value = language;
+    addTearDown(() => appLanguage = null);
     tester.view
       ..devicePixelRatio = 1
       ..physicalSize = size;

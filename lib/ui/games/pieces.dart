@@ -3,6 +3,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/game_table.dart';
 import '../../data/games.dart';
@@ -150,10 +151,10 @@ class PlayerChip extends StatelessWidget {
     final look = GameLook.of(context);
     final texts = AppLocalizations.of(context);
     final (icon, state) = player.gone
-        ? (Icons.logout, texts.gamesSeatGone)
+        ? (WiselessIcons.logOut, texts.gamesSeatGone)
         : player.dropped
-        ? (Icons.power_off, texts.gamesSeatDropped)
-        : (Icons.check, done);
+        ? (WiselessIcons.unplug, texts.gamesSeatDropped)
+        : (WiselessIcons.check, done);
     final isDone = !player.gone && !player.dropped;
     final name = Text(
       player.id == table.me?.id ? texts.gamesSeatYou : player.name,
@@ -189,9 +190,10 @@ class PlayerChip extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: isDone ? palette.speaking : look.woodDark,
                   ),
-                  child: Icon(
+                  child: WiselessIcon(
                     icon,
                     size: 13,
+                    strokeWidth: 3,
                     color: isDone ? look.onSuccess : palette.text,
                   ),
                 ),
@@ -208,7 +210,11 @@ class PlayerChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.emoji_events_outlined, size: 13, color: palette.muted),
+              WiselessIcon(
+                WiselessIcons.trophy,
+                size: 13,
+                color: palette.muted,
+              ),
               const SizedBox(width: 3),
               Text(
                 '${player.wins}',
@@ -621,7 +627,7 @@ class Results extends StatelessWidget {
                 ),
                 if (table.manages)
                   FilledButton.icon(
-                    icon: const Icon(Icons.replay, size: 18),
+                    icon: const WiselessIcon(WiselessIcons.rotateCcw, size: 18),
                     label: Text(texts.gamesResultsAgain),
                     onPressed: () => table.send(GameAction.again),
                   )

@@ -954,11 +954,43 @@ class AppLocalizationsEn extends AppLocalizations {
       'Removes noise and echo, and holds back other people nearby while you are silent. While you speak, they may still be heard.';
 
   @override
-  String get settingsCues => 'Join and Leave Sounds';
+  String get settingsCues => 'Owl Sounds';
 
   @override
   String get settingsCuesDetail =>
-      'An owl hoots when someone comes or goes, and shortcuts tick';
+      'An owl hoots when someone comes or goes, and when something happens in a game. Shortcuts tick';
+
+  @override
+  String get settingsHowly => 'Howly’s Voice';
+
+  @override
+  String get settingsHowlyDetail =>
+      'The owl who hosts the games. Without her voice you only read what she says';
+
+  @override
+  String get settingsHowlyVolume => 'Volume';
+
+  @override
+  String get settingsHowlyLanguage => 'Language';
+
+  @override
+  String get settingsHowlyFollows => 'As the interface';
+
+  @override
+  String get aboutHowly =>
+      'Howly’s voice is synthetic, made with Qwen3-TTS (Apache-2.0). It is nobody’s real voice.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, your host';
+
+  @override
+  String get gamesHowlyRepeat => 'Say It Again';
+
+  @override
+  String get gamesHowlyVoice => 'Voice';
 
   @override
   String get settingsPingAndLoss => 'Show Ping and Loss';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/chat.dart';
 import 'package:wisetalk/data/games.dart';
 import 'package:wisetalk/data/language.dart';
@@ -19,6 +20,7 @@ import 'package:wisetalk/ui/games/pins.dart';
 import 'package:wisetalk/ui/games/words.dart';
 import 'package:wisetalk/ui/manage.dart';
 
+import '../find_icon.dart';
 import 'world.dart';
 
 class _Chats extends Fake implements Chats {}
@@ -333,6 +335,34 @@ void main() {
     });
   }
 
+  testWidgets('what happens now stands at the top', (tester) async {
+    final stand = Stand(tester, World(count: 12));
+    await stand.pump(size: const Size(390, 720));
+    stand.show('mafia-day');
+    await stand.rest(4500);
+    double scrolled() => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(BoardScroll),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position
+        .pixels;
+    await tester.drag(find.byType(BoardScroll), const Offset(0, -200));
+    await stand.rest();
+    expect(scrolled(), greaterThan(0));
+    stand.show('mafia-day');
+    await stand.rest();
+    expect(scrolled(), greaterThan(0));
+    stand.show('mafia-vote');
+    await stand.rest();
+    expect(scrolled(), 0);
+    await stand.close();
+  });
+
   testWidgets('the videos live through a game', (tester) async {
     final stand = Stand(tester, World())
       ..voice.tiles = videos(cameras: 2, share: true);
@@ -363,7 +393,7 @@ void main() {
     stand.show('mafia-day');
     await stand.rest();
     expect(stage(), Brightness.light);
-    expect(find.byIcon(Icons.mic), findsOne);
+    expect(findIcon(WiselessIcons.mic), findsOne);
     stand.show('mafia-night');
     await tester.pump();
     // The sky is still light: words of the night could not be read on it.
@@ -371,7 +401,7 @@ void main() {
     expect(stage(), Brightness.light);
     await stand.rest();
     expect(stage(), Brightness.dark);
-    expect(find.byIcon(Icons.mic), findsNothing);
+    expect(findIcon(WiselessIcons.mic), findsNothing);
     expect(
       find.byTooltip('The game keeps your microphone off for now'),
       findsOne,

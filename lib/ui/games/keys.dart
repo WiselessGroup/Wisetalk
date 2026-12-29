@@ -2,6 +2,7 @@
 // keys of a vote or an answer.
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/games.dart';
 import '../../theme.dart';
@@ -155,15 +156,20 @@ class _Key extends StatelessWidget {
   Widget build(BuildContext context) {
     final look = GameLook.of(context);
     final (icon, color) = switch (answer) {
-      Answer.yes => (Icons.check, const Color(0xFF2F7A3F)),
-      Answer.no => (Icons.close, const Color(0xFFB02A45)),
-      Answer.unsure => (Icons.remove, const Color(0xFF5B5F7D)),
+      Answer.yes => (WiselessIcons.check, const Color(0xFF2F7A3F)),
+      Answer.no => (WiselessIcons.x, const Color(0xFFB02A45)),
+      Answer.unsure => (WiselessIcons.minus, const Color(0xFF5B5F7D)),
     };
     final down = chosen == true;
     // A phone on its side has the icon beside the word.
     final low = MediaQuery.sizeOf(context).height < 430;
     final parts = [
-      Icon(icon, size: low ? 18 : 26, color: down ? Colors.white : color),
+      WiselessIcon(
+        icon,
+        size: low ? 18 : 26,
+        strokeWidth: 2.75,
+        color: down ? Colors.white : color,
+      ),
       Flexible(
         child: Text(
           text,

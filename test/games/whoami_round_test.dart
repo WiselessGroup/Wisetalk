@@ -7,10 +7,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/games.dart';
 import 'package:wisetalk/data/session.dart';
 import 'package:wisetalk/ui/games/keys.dart';
+import 'package:wisetalk/ui/games/pins.dart';
 import 'package:wisetalk/ui/games/whoami/desk.dart';
 import 'package:wisetalk/ui/games/whoami/memory.dart';
 import 'package:wisetalk/ui/games/whoami/note.dart';
@@ -18,6 +20,7 @@ import 'package:wisetalk/ui/games/whoami/podium.dart';
 import 'package:wisetalk/ui/games/whoami/roster.dart';
 import 'package:wisetalk/ui/games/whoami/scene.dart';
 
+import '../find_icon.dart';
 import 'world.dart';
 
 const _phone = Size(390, 720);
@@ -54,6 +57,11 @@ class _BrokenStand extends Stand {
   // ignore: overridden_fields
   late final _BrokenGateway gateway = _BrokenGateway(world);
 }
+
+final _drums = find.descendant(
+  of: find.byType(SeatPin),
+  matching: findIcon(WiselessIcons.circleQuestionMark),
+);
 
 void main() {
   setUpAll(loadFonts);
@@ -497,7 +505,7 @@ void main() {
       final seen = <List<String?>>[];
       for (final right in [true, false]) {
         final table = await guess(tester, by: 'p1', right: right);
-        expect(find.byIcon(Icons.question_mark_rounded), findsOne);
+        expect(_drums, findsOne);
         await table.rest(700);
         await shoot(table, 'drums-$right');
         final opacity = tester.widget<Opacity>(
@@ -523,7 +531,7 @@ void main() {
         ]);
         await table.rest(1200);
         await shoot(table, 'told-$right');
-        expect(find.byIcon(Icons.question_mark_rounded), findsNothing);
+        expect(_drums, findsNothing);
         await table.rest(3000);
         expect(find.byType(Reveal), findsNothing);
         expect(on(Roster, 'Place 2'), right ? findsOne : findsNothing);
@@ -557,7 +565,7 @@ void main() {
     testWidgets('are not there for who asked for less motion', (tester) async {
       final table = await guess(tester, by: 'p0', right: true, still: true);
       await tester.pump();
-      expect(find.byIcon(Icons.question_mark_rounded), findsNothing);
+      expect(_drums, findsNothing);
       expect(tester.binding.transientCallbackCount, 0);
       expect(find.text('That is you. Your place: 2'), findsOne);
       await table.rest(4000);

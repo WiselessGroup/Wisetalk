@@ -10,17 +10,23 @@ import 'look.dart';
 const _violet = 0xFF9C87D1;
 const _navy = 0xFF404477;
 const _cream = 0xFFFEE6DE;
+const _pink = 0xFFF48793;
+
+enum Eyes { open, half, closed }
 
 /// The owl of the logo without its headphones, about 650 wide and 890 tall
 /// at a [scale] of 1, its beak near [x], [y]. The pupils go to the left with
-/// a [look] of -1 and to the right with 1.
+/// a [look] of -1 and to the right with 1, down with an [up] of -1 and up
+/// with 1. The [beak] is shut at 0 and wide open at 1.
 void paintOwl(
   Canvas canvas,
   double x,
   double y,
   double scale, {
-  bool awake = true,
+  Eyes eyes = Eyes.open,
   double look = 0,
+  double up = 0,
+  double beak = 0,
 }) {
   const eye =
       'M396 550 L560 624 C560 660 518 682 476 682 C440 682 392 656 390 596 C390 572 391 558 396 550 Z';
@@ -64,13 +70,13 @@ void paintOwl(
   );
   twice(() {
     canvas.fill('M398 494 Q515 540 600 617 Q500 600 398 494 Z', _violet);
-    if (awake) {
+    if (eyes != Eyes.closed) {
       canvas.fill(eye, _cream);
     } else {
       canvas.stroke('M400 604 Q470 668 556 634', _violet, 20, round: true);
     }
   });
-  if (awake) {
+  if (eyes != Eyes.closed) {
     final left = svgPath(eye);
     final right = left.transform(
       (Matrix4.translationValues(
@@ -79,17 +85,64 @@ void paintOwl(
         0,
       )..scaleByDouble(-1, 1, 1, 1)).storage,
     );
-    for (final (path, x) in [(left, 498.0), (right, 756.0)]) {
+    for (final (path, x, lid) in [
+      (left, 498.0, 'M380 540 H580 V642 L380 606 Z'),
+      (right, 756.0, 'M874 540 H674 V642 L874 606 Z'),
+    ]) {
       canvas
         ..save()
         ..clipPath(path)
-        ..disc(x + look * 34, 600, 44, 0xFF181C31)
-        ..restore();
+        ..disc(x + look * 34, 600 - up * 26, 44, 0xFF181C31);
+      if (eyes == Eyes.half) canvas.fill(lid, 0xFF7566A8);
+      canvas.restore();
     }
   }
+  if (beak == 0) {
+    canvas.fill('M627 631 L671 676 L627 778 L583 676 Z', _pink);
+  } else {
+    canvas
+      ..placed(
+        0,
+        beak * 105,
+        () => canvas.fill('M588 676 H666 L627 778 Z', 0xFFD76A7B),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(627, 631)
+          ..lineTo(671, 676)
+          ..lineTo(627, 778 - beak * 62)
+          ..lineTo(583, 676)
+          ..close(),
+        Paint()..color = const Color(_pink),
+      );
+  }
+  canvas.restore();
+}
+
+/// Those of the logo, for [paintOwl] at the same place and scale: she comes
+/// over them.
+void paintHeadphones(Canvas canvas, double x, double y, double scale) {
   canvas
-    ..fill('M627 631 L671 676 L627 778 L583 676 Z', 0xFFF48793)
-    ..restore();
+    ..save()
+    ..translate(x, y)
+    ..scale(scale)
+    ..translate(-627, -700)
+    ..stroke('M432.5 282 A196 82 0 0 1 821.5 282', 0xFF91A8E9, 36);
+  for (var side = 0; side < 2; side++) {
+    canvas
+      ..stroke('M320 362 Q302 404 272 452', 0xFFA2B7F9, 36)
+      ..fill(
+        'M240 500 V690 H222 Q189 690 189 657 V533 Q189 500 222 500 Z',
+        0xFFA2B7F9,
+      )
+      ..fill(
+        'M293 462 V726 H262 Q232 726 232 696 V492 Q232 462 262 462 Z',
+        0xFF91A8E9,
+      )
+      ..translate(1254, 0)
+      ..scale(-1, 1);
+  }
+  canvas.restore();
 }
 
 /// The spy's, brim at the origin, about 125 wide.

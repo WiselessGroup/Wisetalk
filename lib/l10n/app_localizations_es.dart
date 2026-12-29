@@ -964,11 +964,43 @@ class AppLocalizationsEs extends AppLocalizations {
       'Elimina el ruido y el eco, y contiene las voces cercanas mientras callas. Mientras hablas, todavía pueden oírse.';
 
   @override
-  String get settingsCues => 'Sonidos de entrada y salida';
+  String get settingsCues => 'Sonidos del búho';
 
   @override
   String get settingsCuesDetail =>
-      'Un búho ulula cuando alguien entra o sale, y los atajos hacen clic';
+      'Un búho ulula cuando alguien entra o sale y cuando pasa algo en un juego. Los atajos hacen clic';
+
+  @override
+  String get settingsHowly => 'Voz de Howly';
+
+  @override
+  String get settingsHowlyDetail =>
+      'El búho que dirige los juegos. Sin la voz, solo lees lo que dice';
+
+  @override
+  String get settingsHowlyVolume => 'Volumen';
+
+  @override
+  String get settingsHowlyLanguage => 'Idioma';
+
+  @override
+  String get settingsHowlyFollows => 'Como la interfaz';
+
+  @override
+  String get aboutHowly =>
+      'La voz de Howly es sintética, hecha con Qwen3-TTS (Apache-2.0). No es la voz de ninguna persona real.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, la anfitriona';
+
+  @override
+  String get gamesHowlyRepeat => 'Repetir';
+
+  @override
+  String get gamesHowlyVoice => 'Voz';
 
   @override
   String get settingsPingAndLoss => 'Mostrar ping y pérdida';

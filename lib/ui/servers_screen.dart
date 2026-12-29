@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../data/address.dart';
 import '../data/api.dart';
@@ -343,7 +344,10 @@ class _ServerList extends StatelessWidget {
                 ),
                 trailing: PopupMenuButton<void>(
                   tooltip: texts.serversMore,
-                  icon: Icon(Icons.more_horiz, color: palette.muted),
+                  icon: WiselessIcon(
+                    WiselessIcons.ellipsis,
+                    color: palette.muted,
+                  ),
                   itemBuilder: (context) => [
                     PopupMenuItem(
                       onTap: () => onRemove(server),

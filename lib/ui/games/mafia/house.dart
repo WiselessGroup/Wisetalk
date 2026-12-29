@@ -3,6 +3,7 @@
 // house.
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -400,10 +401,10 @@ class _HouseState extends State<_House> {
     final look = GameLook.of(context);
     final texts = AppLocalizations.of(context);
     final (icon, state) = player.gone
-        ? (Icons.logout, texts.gamesSeatGone)
+        ? (WiselessIcons.logOut, texts.gamesSeatGone)
         : player.dropped
-        ? (Icons.power_off, texts.gamesSeatDropped)
-        : (Icons.check, widget.state.done);
+        ? (WiselessIcons.unplug, texts.gamesSeatDropped)
+        : (WiselessIcons.check, widget.state.done);
     // The stone says enough of the others.
     if (state == null || widget.state.fallen != null) return null;
     final done = !player.gone && !player.dropped;
@@ -417,9 +418,10 @@ class _HouseState extends State<_House> {
           shape: BoxShape.circle,
           color: done ? palette.speaking : look.woodDark,
         ),
-        child: Icon(
+        child: WiselessIcon(
           icon,
           size: size * 0.65,
+          strokeWidth: 3,
           color: done ? look.onSuccess : palette.text,
         ),
       ),

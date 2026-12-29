@@ -964,11 +964,43 @@ class AppLocalizationsRu extends AppLocalizations {
       'Убирает шум и эхо, а пока вы молчите, приглушает и людей рядом. Когда вы говорите, их всё ещё может быть слышно.';
 
   @override
-  String get settingsCues => 'Звуки входа и выхода';
+  String get settingsCues => 'Звуки совы';
 
   @override
   String get settingsCuesDetail =>
-      'Сова ухает, когда кто-то приходит или уходит, а сочетания клавиш отвечают щелчком';
+      'Сова ухает, когда кто-то приходит или уходит и когда в игре что-то происходит. Сочетания клавиш отвечают щелчком';
+
+  @override
+  String get settingsHowly => 'Голос Хаули';
+
+  @override
+  String get settingsHowlyDetail =>
+      'Сова, которая ведёт игры. Без голоса её реплики можно только читать';
+
+  @override
+  String get settingsHowlyVolume => 'Громкость';
+
+  @override
+  String get settingsHowlyLanguage => 'Язык';
+
+  @override
+  String get settingsHowlyFollows => 'Как в интерфейсе';
+
+  @override
+  String get aboutHowly =>
+      'Голос Хаули синтезирован с помощью Qwen3-TTS (Apache-2.0). Это не голос живого человека.';
+
+  @override
+  String get gamesHowlyName => 'Хаули';
+
+  @override
+  String get gamesHowlyOpen => 'Хаули, ведущая игры';
+
+  @override
+  String get gamesHowlyRepeat => 'Повторить';
+
+  @override
+  String get gamesHowlyVoice => 'Голос';
 
   @override
   String get settingsPingAndLoss => 'Показывать пинг и потери';

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../data/game_table.dart';
@@ -7,7 +5,6 @@ import '../../../data/games.dart';
 import '../../../l10n/app_localizations.dart';
 import '../board.dart';
 import '../keys.dart';
-import '../look.dart';
 import '../pieces.dart';
 import '../words.dart';
 import 'case_closed.dart';
@@ -39,7 +36,6 @@ class _SpyRoundState extends State<SpyRound> {
   // end or the window changes its shape.
   final _card = GlobalKey();
   final _statements = GlobalKey();
-  final _top = GlobalKey();
   final _accuse = FocusNode();
 
   /// The last suspect the others let go: said until the turn goes on.
@@ -58,23 +54,6 @@ class _SpyRoundState extends State<SpyRound> {
     } else if (was is SpyAccusation) {
       _acquitted = (suspect: was.suspect, turn: phase.turn);
     }
-    if (was.runtimeType != phase.runtimeType) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _rise());
-    }
-  }
-
-  /// The news and the buttons of a phase are at the top, and there are only
-  /// seconds to vote.
-  void _rise() {
-    final top = _top.currentContext;
-    if (top == null) return;
-    unawaited(
-      Scrollable.ensureVisible(
-        top,
-        duration: motion(top, const Duration(milliseconds: 260)),
-        curve: Curves.easeOutCubic,
-      ),
-    );
   }
 
   @override
@@ -96,7 +75,7 @@ class _SpyRoundState extends State<SpyRound> {
     if (phase is SpyFinished) {
       return BoardScroll(
         table: table,
-        child: CaseClosed(key: _top, table: table, phase: phase),
+        child: CaseClosed(table: table, phase: phase),
       );
     }
     final scene = switch (phase) {
@@ -119,7 +98,6 @@ class _SpyRoundState extends State<SpyRound> {
     return BoardScroll(
       table: table,
       child: LayoutBuilder(
-        key: _top,
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= _wide;
           final dossier = Dossier(

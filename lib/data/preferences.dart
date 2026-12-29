@@ -61,6 +61,15 @@ class Preferences extends ChangeNotifier {
   /// shortcut turns something on or off.
   bool cues = true;
 
+  /// Whether Howly, the owl who hosts the games, says aloud what she writes.
+  bool howly = true;
+
+  /// 0 to 1.
+  double howlyVolume = 0.8;
+
+  /// One of `tongues` (howly.dart); `null` follows the interface.
+  String? howlyLanguage;
+
   /// Shortcuts bound to something other than their default; `null` for
   /// none at all. See [shortcut].
   Map<CallAction, KeyCombo?> shortcutChanges = {};
@@ -183,6 +192,9 @@ class Preferences extends ChangeNotifier {
           key as String,
       };
       cues = json['cues'] as bool? ?? true;
+      howly = json['howly'] as bool? ?? true;
+      howlyVolume = (json['howly_volume'] as num?)?.toDouble() ?? 0.8;
+      howlyLanguage = json['howly_language'] as String?;
       shortcutChanges = {
         for (final MapEntry(:key, :value)
             in (json['shortcuts'] as Map<String, dynamic>? ?? {}).entries)
@@ -242,6 +254,9 @@ class Preferences extends ChangeNotifier {
           'stream_volumes': streamVolumes,
           'silenced_streams': silencedStreams.toList(),
           'cues': cues,
+          'howly': howly,
+          'howly_volume': howlyVolume,
+          'howly_language': howlyLanguage,
           'shortcuts': {
             for (final MapEntry(:key, :value) in shortcutChanges.entries)
               key.name: value?.toString(),

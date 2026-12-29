@@ -13,8 +13,11 @@
 // the Rust bridge (WLK-8: PulseAudio, WASAPI, CoreAudio); where that fails,
 // and on iOS, audioplayers plays a WAV file made once per run on the system's
 // default output. Settings play their test the same way, and on Android as
-// media: outside a call there is no call's route.
+// media: outside a call there is no call's route. Howly's recordings go the
+// same ways, and on Linux and Windows into the call's own sound where one
+// plays (rust/src/speech.rs).
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -24,6 +27,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../src/rust/api/sound.dart';
+import '../src/rust/api/speech.dart';
 
 enum Cue {
   join(392, 523.25, 0.112),
@@ -158,6 +162,91 @@ class Sounds {
   Future<void> playTest({String? output}) =>
       playRecording(_pcm[Cue.join] ??= synthesize(Cue.join), output: output);
 
+  AudioPlayer? _host;
+  bool _mixes = false;
+
+  /// The line of Howly's that plays now, or played last.
+  Speech? _line;
+
+  /// Says a line of Howly's in place of the one before: [recording] is Opus in
+  /// Ogg. `null` when no sound comes out.
+  Future<Speech?> speak(
+    Uint8List recording, {
+    required String? output,
+    required double volume,
+  }) async {
+    try {
+      await _mixSpeech();
+      final pcm = await decodeSpeech(file: recording);
+      final speech = _line = Speech._(pcm);
+      // One cut off while it was about to begin must not cut off the next.
+      void controls(
+        Future<void> Function(double volume) setVolume,
+        Future<void> Function() stop,
+      ) => speech
+        .._setVolume = ((volume) async {
+          if (_line == speech) await setVolume(volume);
+        })
+        .._stop = (() async {
+          if (_line == speech) await stop();
+        });
+      final Future<bool> over;
+      if (Platform.isAndroid) {
+        controls(
+          (volume) => _android.invokeMethod('volume', volume),
+          () => _android.invokeMethod('hush'),
+        );
+        over = _android
+            .invokeMethod<bool>('speak', {
+              'pcm': pcm,
+              'rate': _rate,
+              'volume': volume,
+            })
+            .then((played) => played ?? false);
+      } else if (_native) {
+        controls(
+          (volume) async => setSpeechVolume(volume: volume),
+          () async => stopSpeech(),
+        );
+        setSpeechVolume(volume: volume);
+        over = playSpeech(pcm: pcm, device: output, run: stopSpeech());
+      } else {
+        over = Future.value(false);
+      }
+      // What can't play says so at once.
+      final plays = await Future.any([
+        over,
+        Future.delayed(const Duration(milliseconds: 80), () => true),
+      ]);
+      if (plays) return speech;
+      if (Platform.isAndroid) return null;
+      _native = false;
+      final folder = await getTemporaryDirectory();
+      final file = File('${folder.path}/wisetalk-howly.wav');
+      await file.writeAsBytes(_wav(pcm));
+      final player = _host ??= AudioPlayer()..setReleaseMode(ReleaseMode.stop);
+      controls(player.setVolume, player.stop);
+      await player.play(DeviceFileSource(file.path), volume: volume);
+      return speech.._begin();
+    } catch (e) {
+      debugPrint('Howly does not speak: $e');
+      return null;
+    }
+  }
+
+  /// Lets a call play her along with its people: its echo canceller knows
+  /// nothing of what is played beside it.
+  Future<void> _mixSpeech() async {
+    if (_mixes || !(Platform.isLinux || Platform.isWindows)) return;
+    _mixes = true;
+    final mixer = speechMixer();
+    if (mixer == null) return;
+    await const MethodChannel('net.wiseless.wisetalk/app_sound')
+        .invokeMethod<bool>('mixSpeech', mixer);
+    // WebRTC asks for sound every 10 ms, and by then it is known to.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+
   /// Plays 16-bit mono [pcm] at [rate] on [output] until it ends or [stop]
   /// is called. Unlike a cue it throws when it can't.
   Future<void> playRecording(Uint8List pcm, {String? output}) async {
@@ -213,6 +302,55 @@ class Sounds {
     final file = File('${folder.path}/wisetalk-${cue.name}.wav');
     await file.writeAsBytes(_wav(pcm));
     return file.path;
+  }
+}
+
+/// A line of Howly's that has begun to play.
+class Speech {
+  Speech._(this._pcm);
+
+  /// Without a sound, for tests.
+  @visibleForTesting
+  Speech.silent(this._pcm, {VoidCallback? onStop}) {
+    _setVolume = (_) async {};
+    _stop = () async => onStop?.call();
+  }
+
+  final Uint8List _pcm;
+  final _clock = Stopwatch()..start();
+  late Future<void> Function(double volume) _setVolume;
+  late Future<void> Function() _stop;
+
+  int get milliseconds => _pcm.length * 500 ~/ _rate;
+
+  double? _volume;
+  set volume(double volume) {
+    if (volume == _volume) return;
+    _volume = volume;
+    _quietly(_setVolume(volume));
+  }
+
+  void stop() => _quietly(_stop());
+
+  void _begin() => _clock.reset();
+
+  void _quietly(Future<void> done) => unawaited(
+    done.catchError((Object e) => debugPrint('Howly does not listen: $e')),
+  );
+
+  /// How loud she is at this moment, 0 to 1.
+  double get loudness {
+    const window = 1024;
+    final data = ByteData.sublistView(_pcm);
+    final from = _clock.elapsedMilliseconds * _rate ~/ 1000;
+    final to = min(from + window, data.lengthInBytes ~/ 2);
+    if (from >= to) return 0;
+    var power = 0.0;
+    for (var i = from; i < to; i++) {
+      final sample = data.getInt16(i * 2, Endian.little) / 32768;
+      power += sample * sample;
+    }
+    return min(1, sqrt(power / window) * 5);
   }
 }
 

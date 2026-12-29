@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/game_table.dart';
 import '../../data/games.dart';
@@ -161,13 +162,13 @@ class _Ticket extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     final kind = game.setup.kind;
     const small = TextStyle(fontSize: 13, height: 1.45, color: GameLook.ink2);
-    Widget tool(IconData icon, String label, VoidCallback onPressed) =>
+    Widget tool(WiselessIconData icon, String label, VoidCallback onPressed) =>
         TextButton.icon(
           style: TextButton.styleFrom(
             foregroundColor: GameLook.ink,
             padding: const EdgeInsets.symmetric(horizontal: 10),
           ),
-          icon: Icon(icon, size: 17),
+          icon: WiselessIcon(icon, size: 17),
           label: Text(
             label,
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
@@ -212,13 +213,13 @@ class _Ticket extends StatelessWidget {
             child: Wrap(
               children: [
                 tool(
-                  Icons.menu_book_outlined,
+                  WiselessIcons.bookOpen,
                   texts.gamesRulesOpen,
                   () => unawaited(showRules(context, kind)),
                 ),
                 if (table.manages)
                   tool(
-                    Icons.tune,
+                    WiselessIcons.slidersHorizontal,
                     texts.gamesLobbyChange,
                     () => unawaited(launchGame(context, table)),
                   ),
@@ -392,7 +393,11 @@ class _FreeSeat extends StatelessWidget {
                       dimension: 64,
                       child: onPressed == null
                           ? null
-                          : Icon(Icons.add, size: 22, color: palette.muted),
+                          : WiselessIcon(
+                              WiselessIcons.plus,
+                              size: 22,
+                              color: palette.muted,
+                            ),
                     ),
                   ),
                   Text(

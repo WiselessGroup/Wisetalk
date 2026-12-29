@@ -137,8 +137,8 @@ wasm-bindgen-macro-support 0.2.129
 wasm-bindgen-shared 0.2.129
 web-sys 0.3.106
 weezl 0.1.12
-wisetalk-core 1.15.1
-wisetalk-voice 1.15.1
+wisetalk-core 2.0.0
+wisetalk-voice 2.0.0
 wl-clipboard-rs 0.9.4
 x11rb 0.13.2
 x11rb-protocol 0.13.2
@@ -7008,6 +7008,57 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 --------------------------------------------------------------------------------
+opus-pure 0.2.7
+
+Copyright 2026 Stephen Berry
+
+Copyright 2026 restsend.com
+
+Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic,
+                    Jean-Marc Valin, Timothy B. Terriberry,
+                    CSIRO, Gregory Maxwell, Mark Borgerding,
+                    Erik de Castro Lopo, Mozilla, Amazon
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+- Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+
+- Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+- Neither the name of Internet Society, IETF or IETF Trust, nor the
+names of specific contributors, may be used to endorse or promote
+products derived from this software without specific prior written
+permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Opus is subject to the royalty-free patent licenses which are
+specified at:
+
+Xiph.Org Foundation:
+https://datatracker.ietf.org/ipr/1524/
+
+Microsoft Corporation:
+https://datatracker.ietf.org/ipr/1914/
+
+Broadcom Corporation:
+https://datatracker.ietf.org/ipr/1526/
+--------------------------------------------------------------------------------
 os_pipe 1.2.3
 
 The MIT License (MIT)
@@ -10619,8 +10670,8 @@ windows_x86_64_msvc 0.53.1
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 --------------------------------------------------------------------------------
-wisetalk-core 1.15.1
-wisetalk-voice 1.15.1
+wisetalk-core 2.0.0
+wisetalk-voice 2.0.0
 
 MIT License
 
@@ -10644,8 +10695,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
-wisetalk-core 1.15.1
-wisetalk-voice 1.15.1
+wisetalk-core 2.0.0
+wisetalk-voice 2.0.0
 
 #!/usr/bin/env python3
 """Prints the licences of what a WebAssembly build is made of: `notices.py` for wisetalk-core,
@@ -10721,8 +10772,8 @@ def main():
 if __name__ == "__main__":
     main()
 --------------------------------------------------------------------------------
-wisetalk-core 1.15.1
-wisetalk-voice 1.15.1
+wisetalk-core 2.0.0
+wisetalk-voice 2.0.0
 
 The MIT License (MIT)
 Copyright (c) 2021 Hendrik Schröter

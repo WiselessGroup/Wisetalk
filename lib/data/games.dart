@@ -431,6 +431,13 @@ sealed class Stage {
   bool get hush => false;
 }
 
+Type phaseOf(Stage stage) => switch (stage) {
+  SpyView(:final phase) => phase.runtimeType,
+  MafiaView(:final phase) => phase.runtimeType,
+  WhoAmIView(:final phase) => phase.runtimeType,
+  Lobby() || UnknownStage() => stage.runtimeType,
+};
+
 class Lobby extends Stage {
   const Lobby({this.themes = const []});
 

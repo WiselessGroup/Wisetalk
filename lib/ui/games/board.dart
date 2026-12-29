@@ -4,6 +4,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/game_table.dart';
 import '../../data/games.dart';
@@ -13,6 +14,7 @@ import '../common.dart';
 import '../menus.dart';
 import '../settings_sheet.dart';
 import 'art.dart';
+import 'host.dart';
 import 'launcher.dart';
 import 'lobby.dart';
 import 'look.dart';
@@ -354,32 +356,45 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: low
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    spacing: 10,
-                    children: [
-                      Flexible(child: name),
-                      if (round != null) Flexible(child: round),
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [name, ?round],
-                  ),
+            child: Host(
+              table: table,
+              game: game,
+              size: low
+                  ? HostSize.low
+                  : width < 704
+                  ? HostSize.small
+                  : HostSize.large,
+              child: low
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      spacing: 10,
+                      children: [
+                        Flexible(child: name),
+                        if (round != null) Flexible(child: round),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [name, ?round],
+                    ),
+            ),
           ),
           IconButton(
             style: style,
             tooltip: texts.gamesRulesOpen,
-            icon: Icon(Icons.help_outline, size: 20, color: muted),
+            icon: WiselessIcon(
+              WiselessIcons.circleQuestionMark,
+              size: 20,
+              color: muted,
+            ),
             onPressed: () => showRules(context, game.setup.kind),
           ),
           Builder(
             builder: (button) => IconButton(
               style: style,
               tooltip: texts.gamesMenuTitle,
-              icon: const Icon(Icons.more_horiz),
+              icon: const WiselessIcon(WiselessIcons.ellipsis),
               color: muted,
               onPressed: table.reconnecting
                   ? null
@@ -427,6 +442,46 @@ class _BoardScrollState extends State<BoardScroll> {
 
   /// The content keeps its state when the fade comes and goes.
   final _content = GlobalKey();
+
+  final _scroller = ScrollController();
+  Object? _chapter;
+
+  /// What happens now, and what I do about it, stands at the top.
+  Object? get _chapterNow => switch (widget.table.game) {
+    null => null,
+    final game => (game.id, game.round, phaseOf(game.stage)),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _chapter = _chapterNow;
+  }
+
+  @override
+  void didUpdateWidget(BoardScroll old) {
+    super.didUpdateWidget(old);
+    final chapter = _chapterNow;
+    if (chapter == _chapter) return;
+    _chapter = chapter;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroller.hasClients) return;
+      if (holdsStill(context)) return _scroller.jumpTo(0);
+      unawaited(
+        _scroller.animateTo(
+          0,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroller.dispose();
+    super.dispose();
+  }
 
   /// How much of it is out of sight over and under the table, as far as it
   /// matters to the fade.
@@ -489,6 +544,7 @@ class _BoardScrollState extends State<BoardScroll> {
           24,
         );
     return SingleChildScrollView(
+      controller: _scroller,
       padding: padding,
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -541,8 +597,8 @@ class _Watching extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          Icon(
-            Icons.visibility_outlined,
+          WiselessIcon(
+            WiselessIcons.eye,
             size: 17,
             color: context.palette.text,
           ),
@@ -579,15 +635,17 @@ class Wood extends StatelessWidget {
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(child: CustomPaint(painter: _Grain(look))),
-            child,
-          ],
-        ),
+      // Only the wood is cut to its shape: Howly looks over its edge.
+      child: Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [
+          ClipRRect(
+            borderRadius: radius,
+            child: RepaintBoundary(child: CustomPaint(painter: _Grain(look))),
+          ),
+          child,
+        ],
       ),
     );
   }

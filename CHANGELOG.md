@@ -3,8 +3,32 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
-## Unreleased
+## 2.0.0
 
+- Games in a call: Spy, Mafia and Who Am I. Howly the owl hosts them, so
+  everybody can play. Whoever manages a channel starts one from the channel's
+  menu; people who come in later watch and see no secrets. This needs a server
+  from version 2.0.0 on, where an admin has switched the games on.
+- Stream Sound in the channel's menu plays the sound of one program, or of
+  everything but Wisetalk, into the call without a picture. On Linux and
+  Windows it goes out in stereo. On a Mac it is mono and travels with your
+  microphone. Everybody has a volume of their own for it. It is for those who
+  manage the channel.
+- Push to Talk: choose a key in Settings and speak while you hold it, also over
+  other windows. On a phone, hold the microphone button. On GNOME with Wayland,
+  pressing another key while you talk closes the microphone.
+- Voice Processing on Linux and Windows takes away the sound of a keyboard and
+  of a noisy room, on your own computer. Voice Isolation, a new choice next to
+  it, also holds back people nearby while you are silent. It cannot remove
+  somebody who talks right next to you as loudly as you do.
+- Windows: a call no longer makes games and other programs quieter. “System
+  default” is now the default device of Windows, for the output and for the
+  microphone, and a call follows it when it changes. If you use a separate
+  device for communication, choose it in Settings.
+- Windows: a newer echo canceller, the one other systems already had.
+- Sharing a screen with its sound no longer turns off the echo cancellation of
+  your microphone.
+- New icons everywhere, from our own set, and a redrawn logo.
 - Android, and copies that do not update themselves: whoever tries a
   prerelease is offered the finished version once it is out.
 - When the system's password storage is locked or not running, Wisetalk says

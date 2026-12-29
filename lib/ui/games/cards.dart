@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../data/app_window.dart';
 import '../../data/game_table.dart';
@@ -129,7 +130,7 @@ class _Back extends CustomPainter {
       )
       ..disc(50, 70, 33, 0xFF2B2F58)
       ..drawCircle(const Offset(50, 70), 33, line);
-    paintOwl(canvas, 50, 73, 0.062, awake: awake);
+    paintOwl(canvas, 50, 73, 0.062, eyes: awake ? Eyes.open : Eyes.closed);
   }
 
   @override
@@ -300,7 +301,7 @@ class _SecretCardState extends State<SecretCard> {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240),
           child: _Hint(
-            icon: sharing ? Icons.screen_share : Icons.visibility_off_outlined,
+            icon: sharing ? WiselessIcons.monitorUp : WiselessIcons.eyeOff,
             text: sharing
                 ? texts.gamesCardSharing
                 : _open
@@ -317,7 +318,7 @@ class _SecretCardState extends State<SecretCard> {
 class _Hint extends StatelessWidget {
   const _Hint({required this.icon, required this.text, required this.warns});
 
-  final IconData icon;
+  final WiselessIconData icon;
   final String text;
   final bool warns;
 
@@ -337,7 +338,7 @@ class _Hint extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: color),
+            WiselessIcon(icon, size: 15, color: color),
             const SizedBox(width: 6),
             Flexible(
               child: Text(

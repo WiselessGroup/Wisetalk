@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -340,7 +341,7 @@ class _MafiaRoundState extends State<MafiaRound> {
         _Line(text: texts.gamesMafiaFallenYou),
       if (_view.hush && !unaware)
         _Line(
-          icon: Icons.mic_off,
+          icon: WiselessIcons.micOff,
           text: !_table.playing
               ? texts.gamesMafiaHushLeft
               : _lost
@@ -630,7 +631,7 @@ class _Hint extends StatelessWidget {
 class _Line extends StatelessWidget {
   const _Line({this.icon, required this.text});
 
-  final IconData? icon;
+  final WiselessIconData? icon;
   final String text;
 
   @override
@@ -641,7 +642,7 @@ class _Line extends StatelessWidget {
       child: Row(
         spacing: 7,
         children: [
-          if (icon case final icon?) Icon(icon, size: 15, color: muted),
+          if (icon case final icon?) WiselessIcon(icon, size: 15, color: muted),
           Expanded(
             child: Text(text, style: TextStyle(fontSize: 15, color: muted)),
           ),

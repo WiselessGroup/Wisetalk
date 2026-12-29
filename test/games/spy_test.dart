@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 import 'package:wisetalk/data/games.dart';
 import 'package:wisetalk/ui/call_stage.dart';
 import 'package:wisetalk/ui/games/board.dart';
@@ -12,6 +13,7 @@ import 'package:wisetalk/ui/games/spy/ballots.dart';
 import 'package:wisetalk/ui/games/spy/desk.dart';
 import 'package:wisetalk/ui/games/spy/paper.dart';
 
+import '../find_icon.dart';
 import 'world.dart';
 
 Player seat(String id, {bool out = false, bool gone = false}) =>
@@ -260,7 +262,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(Ballots),
-        matching: find.byIcon(Icons.check),
+        matching: findIcon(WiselessIcons.check),
       ),
       findsNWidgets(2),
     );

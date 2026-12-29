@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:wiseless_icons/wiseless_icons.dart';
 
 import '../../../data/game_table.dart';
 import '../../../data/games.dart';
@@ -36,7 +37,7 @@ class Moves extends StatelessWidget {
     final desk = deskOf(table);
     final used = view.accused.contains(table.me!.id);
     Widget move(
-      IconData icon,
+      WiselessIconData icon,
       String label,
       Color color,
       VoidCallback? onPressed, [
@@ -48,20 +49,20 @@ class Moves extends StatelessWidget {
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-      icon: Icon(icon, size: 18),
+      icon: WiselessIcon(icon, size: 18),
       label: Text(label, textAlign: TextAlign.center),
       onPressed: onPressed,
     );
     final buttons = [
       move(
-        Icons.gavel,
+        WiselessIcons.gavel,
         texts.gamesSpyAccuseOpen,
         stampRed,
         used || desk.accusing ? null : () => desk.accuse(on: true),
         accuse,
       ),
       move(
-        Icons.record_voice_over_outlined,
+        WiselessIcons.messageSquareQuote,
         texts.gamesSpyGuessOpen,
         const Color(0xFF404477),
         () => unawaited(nameWord(context, table)),

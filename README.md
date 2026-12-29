@@ -60,6 +60,9 @@ Then type your server's address and sign in through your browser, or as a guest 
 ## What it does
 
 - Calls with camera and screen sharing, with a fresh key for every call. On Windows and macOS 13 or newer a shared window brings its app's sound along. On Linux and Windows a microphone goes out in stereo when voice processing is off.
+- Games in a call: Spy, Mafia and Who Am I. Whoever manages a channel starts one from its menu, and those who come in later watch without seeing any secrets. The games need a server from 2.0.0 on, where an admin has switched them on.
+- Howly the owl hosts the games. She says aloud what happens now and what comes next, in Russian or English, with subtitles in all eight languages. Tap her to turn her voice down or off, to change its language, or to hear the last line again.
+- Sound streams: whoever manages a channel can play the sound of one program, or of everything but Wisetalk, into the call without a picture. Everybody sets its volume for themselves. On Linux and Windows it is in stereo. On a Mac it is mono and goes out mixed with the microphone.
 - Channel chats with pictures, a menu on every message for replying, copying, saving a picture and deleting, and notifications for summons and messages. On Android a foreground service keeps calls alive, and summons arrive with the app closed, without Google or a push app.
 - Several servers one click apart. `wisetalk://` links from a server's page add one or open it, right in the channel you were in.
 - Away, which turns your microphone and everyone's sound off with one click. Others see a crossed-out headphone, and a sleepy owl hoots.
@@ -71,7 +74,7 @@ Then type your server's address and sign in through your browser, or as a guest 
 - Push to Talk with a hotkey, over other windows too, or by holding the microphone button on a phone.
 - Guest passports: a guest the server knows and never kicked isn't held back by the limits of a shared address.
 - Moderation and everyday admin: mutes, kicks, bans, owners, channel and space settings, creating and reordering. Whitelists, per-role permissions and setting channel icons stay in the web client, which gets every admin feature first.
-- Settings for devices, voice processing, sounds, summons and notifications, with a test of the microphone, the output and the camera before a call. Phones get a one-column layout and full-screen sheets.
+- Settings for devices, voice processing, sounds, Howly's voice, summons and notifications, with a test of the microphone, the output and the camera before a call. Phones get a one-column layout and full-screen sheets.
 - Costs next to nothing while nobody is talking. A minimized window on Wayland stops drawing altogether.
 
 Release by release, it's all in [CHANGELOG.md](CHANGELOG.md).
@@ -99,6 +102,7 @@ lib/                the Flutter app; lib/theme.dart holds the design tokens
 lib/src/rust/       Dart side of the bridge, generated, don't edit
 rust/               wisetalk_bridge: device keys, call and chat encryption,
                     proof of work, name checks, all from core
+assets/howly/       what Howly says: subtitles, and recordings in two languages
 hook/build.dart     compiles rust/ during flutter build and bundles the library
 android/ linux/
 macos/ windows/     platform runners
@@ -143,3 +147,5 @@ If Wisetalk got your friends off a call that kept dropping, a star helps other p
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified version for others, you have to offer them its source code. [core](https://git.wiseless.net/Wisetalk/core) is MIT or Apache-2.0, so you can write your own client. The licences of the libraries inside are in Settings › About.
+
+The icons are not under the AGPL. They are [Wiseless Icons](https://git.wiseless.net/WISELESS/icons) by fureunoir, under CC BY-NC-ND 4.0, and Wisetalk uses them by written permission of their author. Any other commercial use of the icons needs the author's permission.

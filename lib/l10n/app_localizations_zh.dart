@@ -954,11 +954,43 @@ class AppLocalizationsZh extends AppLocalizations {
       'Removes noise and echo, and holds back other people nearby while you are silent. While you speak, they may still be heard.';
 
   @override
-  String get settingsCues => 'Join and Leave Sounds';
+  String get settingsCues => 'Owl Sounds';
 
   @override
   String get settingsCuesDetail =>
-      'An owl hoots when someone comes or goes, and shortcuts tick';
+      'An owl hoots when someone comes or goes, and when something happens in a game. Shortcuts tick';
+
+  @override
+  String get settingsHowly => 'Howly’s Voice';
+
+  @override
+  String get settingsHowlyDetail =>
+      'The owl who hosts the games. Without her voice you only read what she says';
+
+  @override
+  String get settingsHowlyVolume => 'Volume';
+
+  @override
+  String get settingsHowlyLanguage => 'Language';
+
+  @override
+  String get settingsHowlyFollows => 'As the interface';
+
+  @override
+  String get aboutHowly =>
+      'Howly’s voice is synthetic, made with Qwen3-TTS (Apache-2.0). It is nobody’s real voice.';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => 'Howly, your host';
+
+  @override
+  String get gamesHowlyRepeat => 'Say It Again';
+
+  @override
+  String get gamesHowlyVoice => 'Voice';
 
   @override
   String get settingsPingAndLoss => 'Show Ping and Loss';
@@ -4597,10 +4629,40 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
       '去除雜音與回音，並在你沒說話時壓低附近其他人的聲音。你說話時，仍可能聽到他們的聲音。';
 
   @override
-  String get settingsCues => '加入與離開提示音';
+  String get settingsCues => '貓頭鷹音效';
 
   @override
-  String get settingsCuesDetail => '有人加入或離開時，貓頭鷹會叫一聲；快捷鍵也會發出滴答聲';
+  String get settingsCuesDetail => '有人加入或離開，或是遊戲中有動靜時，貓頭鷹會叫；快捷鍵也會發出滴答聲';
+
+  @override
+  String get settingsHowly => 'Howly 的語音';
+
+  @override
+  String get settingsHowlyDetail => '主持遊戲的貓頭鷹。關掉語音後，她說的話只會以文字顯示';
+
+  @override
+  String get settingsHowlyVolume => '音量';
+
+  @override
+  String get settingsHowlyLanguage => '語言';
+
+  @override
+  String get settingsHowlyFollows => '與介面相同';
+
+  @override
+  String get aboutHowly => 'Howly 的聲音是用 Qwen3-TTS（Apache-2.0）合成的，不是任何真人的聲音。';
+
+  @override
+  String get gamesHowlyName => 'Howly';
+
+  @override
+  String get gamesHowlyOpen => '主持人 Howly';
+
+  @override
+  String get gamesHowlyRepeat => '再說一次';
+
+  @override
+  String get gamesHowlyVoice => '語音';
 
   @override
   String get settingsPingAndLoss => '顯示延遲與封包遺失';
