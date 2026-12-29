@@ -8,7 +8,8 @@ GitHub.
 - Games in a call: Spy, Mafia and Who Am I. Howly the owl hosts them, so
   everybody can play. Whoever manages a channel starts one from the channel's
   menu; people who come in later watch and see no secrets. This needs a server
-  from version 2.0.0 on, where an admin has switched the games on.
+  from version 2.0.0 on, where an admin has switched the games on. On a Mac or
+  a phone without headphones, others may hear Howly through your microphone.
 - Stream Sound in the channel's menu plays the sound of one program, or of
   everything but Wisetalk, into the call without a picture. On Linux and
   Windows it goes out in stereo. On a Mac it is mono and travels with your
