@@ -3,6 +3,14 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
+## 2.1.0
+
+- Nicknames Instead of Names in Settings shows you people by their login name
+  everywhere: in the channel list, calls, chats and games. Only you see it, and
+  it follows you to every device. This needs a server newer than 2.0.0.
+- In Spy nobody can be accused before everybody has given a hint, so the spy has
+  time to listen. The spy can still name the word at any time.
+
 ## 2.0.0
 
 - Games in a call: Spy, Mafia and Who Am I. Howly the owl hosts them, so
