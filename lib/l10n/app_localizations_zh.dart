@@ -123,6 +123,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
+  String get settingsNicknames => 'Nicknames Instead of Names';
+
+  @override
+  String get settingsNicknamesDetail => 'Only you see people this way';
+
+  @override
   String get settingsSystemDefault => 'System Default';
 
   @override
@@ -2430,7 +2436,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      'Once a round you may accuse somebody. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.';
+      'When everybody has given a hint, you may accuse somebody, once a round. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2735,6 +2741,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => 'Accuse…';
+
+  @override
+  String get gamesSpyAccuseEarly =>
+      'You may accuse somebody once everybody has given a hint.';
 
   @override
   String get gamesSpyAccuseOnce => 'You may accuse somebody once a round.';
@@ -3828,6 +3838,12 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get settingsLanguage => '語言';
+
+  @override
+  String get settingsNicknames => '以暱稱取代名稱';
+
+  @override
+  String get settingsNicknamesDetail => '只有你會這樣看到其他人';
 
   @override
   String get settingsSystemDefault => '系統預設';
@@ -6001,7 +6017,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get gamesRulesSpy3 =>
-      '每局可以指控一次。計時暫停，其他人投票，必須全數同意；有兩名間諜時，允許一人反對。如果定罪的是無辜的人，間諜就贏了。';
+      '所有人都給過提示後，每局可以指控一次。計時暫停，其他人投票，必須全數同意；有兩名間諜時，允許一人反對。如果定罪的是無辜的人，間諜就贏了。';
 
   @override
   String get gamesRulesSpy4 =>
@@ -6282,6 +6298,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get gamesSpyAccuseOpen => '指控…';
+
+  @override
+  String get gamesSpyAccuseEarly => '所有人都給過提示後才能指控。';
 
   @override
   String get gamesSpyAccuseOnce => '每局可以指控一次。';

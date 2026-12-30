@@ -246,7 +246,7 @@ class _Ballot extends StatelessWidget {
       child: voter == null
           ? null
           : Tooltip(
-              message: voter.name,
+              message: table.called(voter),
               child: PlayerFace(
                 table: table,
                 player: voter,

@@ -151,7 +151,7 @@ class Faces extends StatelessWidget {
                   Text(
                     player.id == table.me?.id
                         ? texts.gamesSeatYou
-                        : player.name,
+                        : table.called(player),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -578,7 +578,7 @@ class Scene extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(top: wide ? 8 : 0),
                   child: FittedText(
-                    mine ? texts.gamesSeatYou : turn.name,
+                    mine ? texts.gamesSeatYou : table.called(turn),
                     maxLines: 2,
                     textAlign: wide ? TextAlign.center : TextAlign.start,
                     style: TextStyle(

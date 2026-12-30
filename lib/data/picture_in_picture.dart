@@ -33,6 +33,8 @@ class PictureInPicture extends ChangeNotifier {
   /// Desktop: the share picked for the small window, by track sid.
   String? _floating;
 
+  String nameOf(VideoTile tile) => _voice.nameOf(tile);
+
   /// What the small window shows: someone else's screen in the call. The
   /// rest of the stage isn't drawn meanwhile, and LiveKit stops receiving
   /// video nobody sees (adaptive stream).

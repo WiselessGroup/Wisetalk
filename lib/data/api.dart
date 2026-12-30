@@ -511,14 +511,24 @@ class Api {
 
   Future<void> removeAvatar() => _send('DELETE', '/me/avatar');
 
-  /// Whether others may summon this account.
-  Future<bool> allowsSummons() async {
+  /// Whether others may summon this account, and whether it sees people by
+  /// nickname: `null` for guests and on servers up to 2.0.
+  Future<({bool allowSummons, bool? showUsernames})> settings() async {
     final json = await _send('GET', '/me/settings') as Map<String, dynamic>;
-    return json['allow_summons'] as bool? ?? true;
+    return (
+      allowSummons: json['allow_summons'] as bool? ?? true,
+      showUsernames: json['show_usernames'] as bool?,
+    );
   }
 
   Future<void> setAllowSummons(bool allow) =>
       _send('PUT', '/me/settings', {'allow_summons': allow});
+
+  Future<void> setShowUsernames(bool show) async => _send(
+    'PUT',
+    '/me/settings',
+    {'allow_summons': (await settings()).allowSummons, 'show_usernames': show},
+  );
 
   /// The server's VAPID public key (base64url), which push services check
   /// its pushes against; `null` when the server sends no pushes.

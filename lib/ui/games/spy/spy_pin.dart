@@ -48,7 +48,7 @@ Pin? spyPin(
     ring: ring,
     badge: ring == PinRing.turn && !(mine && place == PinPlace.avatar)
         ? Tooltip(
-            message: texts.gamesSpyTurnOther(player.name),
+            message: texts.gamesSpyTurnOther(table.called(player)),
             child: const CustomPaint(size: Size.square(17), painter: _Quill()),
           )
         : null,

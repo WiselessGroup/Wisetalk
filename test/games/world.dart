@@ -83,6 +83,7 @@ class World {
     this.words = false,
     this.hard = false,
     this.used = false,
+    this.early = false,
     this.limit = true,
     this.themes = 9,
   });
@@ -103,11 +104,12 @@ class World {
   final bool gone;
 
   // Spy: all the words of the theme are shown; the word is a long one without
-  // an emoji; I have made my accusation; hints have a time of their own; how
-  // many themes there are to vote for.
+  // an emoji; I have made my accusation; not everybody has hinted yet; hints
+  // have a time of their own; how many themes there are to vote for.
   final bool words;
   final bool hard;
   final bool used;
+  final bool early;
   final bool limit;
   final int themes;
 
@@ -178,7 +180,7 @@ class World {
   Json _hints(String turn, {int left = 31}) => _spy({
     'phase': 'hints',
     'turn': turn,
-    'circle': 2,
+    'circle': early ? 1 : 2,
     if (limit) 'turn_left': left,
   });
 
@@ -886,6 +888,9 @@ class FakeGateway extends Fake with ChangeNotifier implements Gateway {
   Uri? avatar(String? account, int? version) => null;
 
   @override
+  String nameOf(String? account, String name) => name;
+
+  @override
   void send(String type, [Object? data]) {
     if (type == 'game') actions.add((data! as Map)['action']);
   }
@@ -896,6 +901,9 @@ class FakeVoice extends Fake with ChangeNotifier implements Voice {
 
   @override
   final FakeGateway gateway;
+
+  @override
+  String nameOf(VideoTile tile) => tile.name;
 
   @override
   final preferences = Preferences(MemorySecrets())

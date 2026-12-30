@@ -75,9 +75,10 @@ class _Voter extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     final palette = context.palette;
-    final name = voter.id == table.me?.id ? texts.gamesSeatYou : voter.name;
+    final called = table.called(voter);
+    final name = voter.id == table.me?.id ? texts.gamesSeatYou : called;
     return Tooltip(
-      message: voter.name,
+      message: called,
       excludeFromSemantics: true,
       child: Semantics(
         label:

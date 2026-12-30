@@ -143,7 +143,7 @@ class _WhoAmIRoundState extends State<WhoAmIRound> {
           _Sharing(
             target == null
                 ? texts.gamesWhoSharing
-                : texts.gamesWhoSharingPick(target.name),
+                : texts.gamesWhoSharingPick(_table.called(target)),
           ),
       ],
     );
@@ -163,8 +163,8 @@ class _WhoAmIRoundState extends State<WhoAmIRound> {
         table: _table,
         player: target,
         head: _head(
-          texts.gamesWhoPickTitle(target.name),
-          texts.gamesWhoPickDetail(target.name),
+          texts.gamesWhoPickTitle(_table.called(target)),
+          texts.gamesWhoPickDetail(_table.called(target)),
           target: target,
         ),
         label: texts.gamesWhoPickSearch,
@@ -191,7 +191,7 @@ class _WhoAmIRoundState extends State<WhoAmIRound> {
         children: [
           if (target != null && choice != null) ...[
             _head(
-              texts.gamesWhoPickedTitle(target.name),
+              texts.gamesWhoPickedTitle(_table.called(target)),
               texts.gamesWhoPickedDetail,
             ),
             Row(

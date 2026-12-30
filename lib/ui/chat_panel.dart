@@ -269,6 +269,7 @@ class _ChatPanelState extends State<ChatPanel> {
                       chats: _chats,
                       message: m,
                       continues: _continues(messages, i),
+                      name: widget.gateway.nameOf(m.author, m.authorName),
                       avatar: widget.gateway.avatar(m.author, m.avatar),
                       canDelete: moderator || (me != null && m.author == me),
                       onReply: () => _reply(m),
@@ -406,6 +407,7 @@ class _MessageTile extends StatefulWidget {
     required this.chats,
     required this.message,
     required this.continues,
+    required this.name,
     required this.avatar,
     required this.canDelete,
     required this.onReply,
@@ -415,6 +417,9 @@ class _MessageTile extends StatefulWidget {
   final Chats chats;
   final ChatMessage message;
   final bool continues;
+
+  /// The author's.
+  final String name;
   final Uri? avatar;
   final bool canDelete;
   final VoidCallback onReply;
@@ -552,11 +557,7 @@ class _MessageTileState extends State<_MessageTile> {
                 width: 32,
                 child: widget.continues
                     ? null
-                    : Avatar(
-                        name: m.authorName,
-                        size: 32,
-                        image: widget.avatar,
-                      ),
+                    : Avatar(name: widget.name, size: 32, image: widget.avatar),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -568,7 +569,7 @@ class _MessageTileState extends State<_MessageTile> {
                         children: [
                           Flexible(
                             child: Text(
-                              m.authorName,
+                              widget.name,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontWeight: FontWeight.w600,
@@ -630,7 +631,7 @@ class _MessageTileState extends State<_MessageTile> {
                           alwaysIncludeSemantics: true,
                           child: _Tool(
                             icon: WiselessIcons.ellipsis,
-                            label: texts.chatMessageOptions(m.authorName),
+                            label: texts.chatMessageOptions(widget.name),
                             onPressed: _menu,
                           ),
                         ),

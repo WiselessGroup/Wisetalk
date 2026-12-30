@@ -234,7 +234,9 @@ class SoundStrip extends StatelessWidget {
     final volume = apart ? preferences.streamVolumeOf(person) : 1.0;
     final who = mine
         ? texts.soundYours
-        : texts.soundStreams(person.displayName);
+        : texts.soundStreams(
+            voice.gateway.nameOf(person.account, person.displayName),
+          );
     final title = person.sound?.title;
     return Center(
       heightFactor: 1,
@@ -643,7 +645,7 @@ class _People extends StatelessWidget {
                 small: row,
                 child: ExcludeSemantics(
                   child: Avatar(
-                    name: p.displayName,
+                    name: voice.gateway.nameOf(p.account, p.displayName),
                     size: size,
                     image: voice.gateway.avatar(p.account, p.avatar),
                     speaking: voice.speaking.contains(p.session),
@@ -688,6 +690,7 @@ class _People extends StatelessWidget {
 
   Widget _name(BuildContext context, Participant p, {required bool shown}) {
     final palette = context.palette;
+    final name = voice.gateway.nameOf(p.account, p.displayName);
     final row = seating == Seating.row;
     final icon = row ? 12.0 : 14.0;
     return Row(
@@ -728,8 +731,8 @@ class _People extends StatelessWidget {
             ),
             child: Text(
               // Keeps its line, so that nobody moves when a name shows.
-              shown ? p.displayName : '',
-              semanticsLabel: p.displayName,
+              shown ? name : '',
+              semanticsLabel: name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -934,6 +937,7 @@ class _VideoGrid extends StatelessWidget {
                         tile,
                         _VideoTileView(
                           tile: tile,
+                          name: voice.nameOf(tile),
                           // No room for them and for the game: a tap makes the
                           // picture large, and they are there.
                           tools:
@@ -972,6 +976,7 @@ class _VideoGrid extends StatelessWidget {
                         p.session,
                         _PersonTile(
                           participant: p,
+                          name: voice.gateway.nameOf(p.account, p.displayName),
                           quality: p.session == voice.gateway.sessionId
                               ? null
                               : voice.qualities.of(p.session),
@@ -995,6 +1000,7 @@ class _VideoGrid extends StatelessWidget {
 class _VideoTileView extends StatelessWidget {
   const _VideoTileView({
     required this.tile,
+    required this.name,
     required this.away,
     required this.hand,
     required this.quality,
@@ -1006,6 +1012,7 @@ class _VideoTileView extends StatelessWidget {
   });
 
   final VideoTile tile;
+  final String name;
 
   /// Its buttons show.
   final bool tools;
@@ -1038,7 +1045,13 @@ class _VideoTileView extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  _Video(tile: tile, away: away, hand: hand, quality: quality),
+                  _Video(
+                    tile: tile,
+                    name: name,
+                    away: away,
+                    hand: hand,
+                    quality: quality,
+                  ),
                   if (tools)
                     Positioned(
                       top: 6,
@@ -1075,12 +1088,16 @@ class _Video extends StatelessWidget {
   const _Video({
     super.key,
     required this.tile,
+    required this.name,
     this.away = false,
     this.hand = false,
     this.quality,
   });
 
   final VideoTile tile;
+
+  /// Of the person, unless it is me.
+  final String name;
   final bool away;
   final bool hand;
   final ValueListenable<lk.ConnectionQuality>? quality;
@@ -1089,7 +1106,7 @@ class _Video extends StatelessWidget {
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
     // Our own tiles read You, in the interface's language.
-    final name = tile.local ? texts.videoYou : tile.name;
+    final name = tile.local ? texts.videoYou : this.name;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -1225,6 +1242,7 @@ class _FullScreenVideoState extends State<FullScreenVideo> {
                 children: [
                   _Video(
                     tile: tile,
+                    name: widget.voice.nameOf(tile),
                     quality: tile.local
                         ? null
                         : widget.voice.qualities.of(tile.session),
@@ -1309,7 +1327,11 @@ class _PictureInPictureFrameState extends State<PictureInPictureFrame> {
                       ? Overlay.wrap(
                           child: _FloatingVideo(pip: pip!, tile: tile),
                         )
-                      : _Video(key: ValueKey(tile.id), tile: tile),
+                      : _Video(
+                          key: ValueKey(tile.id),
+                          tile: tile,
+                          name: pip!.nameOf(tile),
+                        ),
                 ),
             ],
           );
@@ -1376,7 +1398,11 @@ class _FloatingVideoState extends State<_FloatingVideo> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _Video(key: ValueKey(widget.tile.id), tile: widget.tile),
+          _Video(
+            key: ValueKey(widget.tile.id),
+            tile: widget.tile,
+            name: widget.pip.nameOf(widget.tile),
+          ),
           Positioned(
             top: 6,
             right: 6,
@@ -1417,6 +1443,7 @@ class _FloatingVideoState extends State<_FloatingVideo> {
 class _PersonTile extends StatelessWidget {
   const _PersonTile({
     required this.participant,
+    required this.name,
     required this.quality,
     required this.image,
     required this.speaking,
@@ -1425,6 +1452,7 @@ class _PersonTile extends StatelessWidget {
   });
 
   final Participant participant;
+  final String name;
   final ValueListenable<lk.ConnectionQuality>? quality;
   final Uri? image;
   final bool speaking;
@@ -1446,7 +1474,7 @@ class _PersonTile extends StatelessWidget {
             // Above the name where the tile is hardly higher than both.
             alignment: Alignment(0, size.height < 90 ? -0.6 : 0),
             child: Avatar(
-              name: participant.displayName,
+              name: name,
               size: (size.width / 4).clamp(size.height < 90 ? 32 : 40, 112),
               image: image,
               speaking: speaking,
@@ -1458,7 +1486,7 @@ class _PersonTile extends StatelessWidget {
             right: 0,
             bottom: 6,
             child: _Label(
-              participant.displayName,
+              name,
               away: away,
               hand: participant.handRaisedAt != null,
               quality: quality,

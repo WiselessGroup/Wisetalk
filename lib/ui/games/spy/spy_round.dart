@@ -251,7 +251,7 @@ class _SpyRoundState extends State<SpyRound> {
               ? ''
               : next.id == me
               ? texts.gamesSpyTurnYouNext
-              : texts.gamesSpyTurnNext(next.name),
+              : texts.gamesSpyTurnNext(table.called(next)),
           said: null,
         );
       case SpyAccusation(:final by, :final suspect):

@@ -67,6 +67,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
   bool _busy = false;
   String? _profileError;
   String? _summonsError;
+  String? _nicknamesError;
 
   Preferences get _prefs => widget.preferences;
   Gateway get _gateway => widget.gateway;
@@ -82,9 +83,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
     );
     if (_account) {
       _api
-          .allowsSummons()
-          .then((allow) {
-            if (mounted) setState(() => _allowSummons = allow);
+          .settings()
+          .then((s) {
+            if (mounted) setState(() => _allowSummons = s.allowSummons);
           })
           .catchError((Object _) {});
       // Older servers have no such list; then the group stays away.
@@ -195,6 +196,17 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
   }
 
+  Future<void> _showNicknames(bool on) async {
+    final texts = AppLocalizations.of(context);
+    setState(() => _nicknamesError = null);
+    try {
+      await _gateway.chooseNicknames(on: on);
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) setState(() => _nicknamesError = texts.saveFailed);
+    }
+  }
+
   void _change(void Function() edit) {
     setState(edit);
     _prefs.changed();
@@ -275,6 +287,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
         // Each language's name is written in that language, to be found by
         // whoever reads it. Picking one turns the whole app at once.
         SettingsGroup(
+          error: _nicknamesError,
           children: [
             PickerRow<String?>(
               label: texts.settingsLanguage,
@@ -287,6 +300,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
               optionLocale: (tag) => tag == null ? null : localeOf(tag),
               onChanged: (tag) => _change(() => _prefs.language.value = tag),
             ),
+            if (_gateway.byNickname case final byNickname?)
+              SwitchRow(
+                label: texts.settingsNicknames,
+                detail: texts.settingsNicknamesDetail,
+                value: byNickname,
+                onChanged: _showNicknames,
+              ),
           ],
         ),
         SettingsGroup(

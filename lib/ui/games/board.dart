@@ -85,7 +85,7 @@ Future<void> _remove(BuildContext context, GameTable table, Player player) {
     context,
     table,
     GameAction.remove(player.id),
-    title: texts.gamesRemoveTitle(player.name),
+    title: texts.gamesRemoveTitle(table.called(player)),
     message: texts.gamesRemoveMessage,
     action: texts.gamesRemoveAction,
   );
@@ -217,7 +217,7 @@ Future<void> showGameMenu(
           texts.gamesMenuRemove,
           () => showActions(context, at, [
             for (final player in others)
-              item(player.name, () => _remove(context, table, player)),
+              item(table.called(player), () => _remove(context, table, player)),
           ]),
         ),
       item(texts.gamesEnd, () => endGame(context, table), danger: true),

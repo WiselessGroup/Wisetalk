@@ -287,7 +287,7 @@ class _HouseState extends State<_House> {
               Text(
                 player.id == widget.table.me?.id
                     ? texts.gamesSeatYou
-                    : player.name,
+                    : widget.table.called(player),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

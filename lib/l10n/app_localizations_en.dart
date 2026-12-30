@@ -123,6 +123,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguage => 'Language';
 
   @override
+  String get settingsNicknames => 'Nicknames Instead of Names';
+
+  @override
+  String get settingsNicknamesDetail => 'Only you see people this way';
+
+  @override
   String get settingsSystemDefault => 'System Default';
 
   @override
@@ -2430,7 +2436,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      'Once a round you may accuse somebody. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.';
+      'When everybody has given a hint, you may accuse somebody, once a round. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2735,6 +2741,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => 'Accuse…';
+
+  @override
+  String get gamesSpyAccuseEarly =>
+      'You may accuse somebody once everybody has given a hint.';
 
   @override
   String get gamesSpyAccuseOnce => 'You may accuse somebody once a round.';

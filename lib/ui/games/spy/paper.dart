@@ -186,7 +186,7 @@ class Polaroid extends StatelessWidget {
           Text(
             player.id == table.me?.id
                 ? AppLocalizations.of(context).gamesSeatYou
-                : player.name,
+                : table.called(player),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: GameLook.print.copyWith(

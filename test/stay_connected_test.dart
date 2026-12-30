@@ -35,10 +35,15 @@ class _Server {
   Uri get origin => Uri.parse('http://127.0.0.1:${_http.port}');
 
   Future<void> _serve(HttpRequest request) async {
-    if (request.uri.path == '/api/me') {
+    final answer = switch (request.uri.path) {
+      '/api/me' => {'display_name': 'owl', 'id': 'owl-account'},
+      '/api/me/settings' => {'allow_summons': true},
+      _ => null,
+    };
+    if (answer != null) {
       request.response
         ..headers.contentType = ContentType.json
-        ..write(jsonEncode({'display_name': 'owl', 'id': 'owl-account'}));
+        ..write(jsonEncode(answer));
       await request.response.close();
       return;
     }

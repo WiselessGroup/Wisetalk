@@ -233,6 +233,24 @@ void main() {
     await stand.close();
   });
 
+  testWidgets('no accusation before everybody has hinted', (tester) async {
+    final stand = Stand(tester, World(early: true, seat: Seat.spy));
+    await stand.pump(size: const Size(1160, 1200));
+    stand.show('spy-hints');
+    await stand.rest();
+    expect(
+      find.text('You may accuse somebody once everybody has given a hint.'),
+      findsOne,
+    );
+    await tester.tap(find.text('Accuse…'));
+    await stand.rest();
+    expect(find.text('Whom do you accuse?'), findsNothing);
+    await tester.tap(find.text('Name the Word…'));
+    await stand.rest();
+    expect(find.text('Name the Word'), findsOne);
+    await stand.close();
+  });
+
   testWidgets('one accusation a round', (tester) async {
     final stand = Stand(tester, World(used: true));
     await stand.pump(size: const Size(1160, 1200));

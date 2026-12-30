@@ -51,7 +51,7 @@ class Podium extends StatelessWidget {
           ? texts.gamesWhoEndNobody
           : first.id == me
           ? texts.gamesWhoEndFirstMine
-          : texts.gamesWhoEndFirst(first.name),
+          : texts.gamesWhoEndFirst(table.called(first)),
       detail: mine != null && first?.id != me
           ? texts.gamesWhoEndYou(texts.say(mine.name))
           : null,
@@ -166,7 +166,9 @@ class _Steps extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                player.id == table.me?.id ? texts.gamesSeatYou : player.name,
+                player.id == table.me?.id
+                    ? texts.gamesSeatYou
+                    : table.called(player),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

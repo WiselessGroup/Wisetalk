@@ -126,6 +126,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLanguage => 'Idioma';
 
   @override
+  String get settingsNicknames => 'Apodos en lugar de nombres';
+
+  @override
+  String get settingsNicknamesDetail => 'Solo tú ves así a los demás';
+
+  @override
   String get settingsSystemDefault => 'Predeterminado del sistema';
 
   @override
@@ -2467,7 +2473,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      'Una vez por ronda puedes acusar a alguien. El reloj se para y los demás votan. Todos tienen que estar de acuerdo; con dos espías, uno puede no estarlo. Si condenáis a un inocente, gana el espía.';
+      'Cuando todos hayan dado una pista, puedes acusar a alguien, una vez por ronda. El reloj se para y los demás votan. Todos tienen que estar de acuerdo; con dos espías, uno puede no estarlo. Si condenáis a un inocente, gana el espía.';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2776,6 +2782,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => 'Acusar…';
+
+  @override
+  String get gamesSpyAccuseEarly =>
+      'Podrás acusar cuando todos hayan dado una pista.';
 
   @override
   String get gamesSpyAccuseOnce => 'Puedes acusar a alguien una vez por ronda.';

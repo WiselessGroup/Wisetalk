@@ -139,14 +139,18 @@ class KeyWatch {
 
   /// Looks at people who are in my call, or just joined it. Returns whether
   /// [changed] changed.
-  Future<bool> review(Iterable<Participant> participants, String? me) async {
+  Future<bool> review(
+    Iterable<Participant> participants,
+    String? me,
+    String Function(String? account, String name) nameOf,
+  ) async {
     final record = await _record();
     if (record == null) return false;
     final (keys, now, forgot) = record;
     final review = reviewKeys(_Bridge(keys), participants, me, now);
     if (forgot || review.save) await _store(keys);
     for (final p in review.newDevices) {
-      _notices.add(appTexts.trustNewDevice(p.displayName));
+      _notices.add(appTexts.trustNewDevice(nameOf(p.account, p.displayName)));
     }
     final before = changed.length;
     changed.addAll(review.changed);

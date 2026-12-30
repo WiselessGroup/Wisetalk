@@ -92,7 +92,7 @@ class Roster extends StatelessWidget {
                         Text(
                           player.id == table.me?.id
                               ? texts.gamesSeatYou
-                              : player.name,
+                              : table.called(player),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

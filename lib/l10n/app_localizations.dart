@@ -321,6 +321,18 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get settingsLanguage;
 
+  /// No description provided for @settingsNicknames.
+  ///
+  /// In en, this message translates to:
+  /// **'Nicknames Instead of Names'**
+  String get settingsNicknames;
+
+  /// No description provided for @settingsNicknamesDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Only you see people this way'**
+  String get settingsNicknamesDetail;
+
   /// No description provided for @settingsSystemDefault.
   ///
   /// In en, this message translates to:
@@ -4236,7 +4248,7 @@ abstract class AppLocalizations {
   /// No description provided for @gamesRulesSpy3.
   ///
   /// In en, this message translates to:
-  /// **'Once a round you may accuse somebody. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.'**
+  /// **'When everybody has given a hint, you may accuse somebody, once a round. The clock stops and the others vote. They all have to agree; against two spies one may disagree. If you convict somebody innocent, the spy wins.'**
   String get gamesRulesSpy3;
 
   /// No description provided for @gamesRulesSpy4.
@@ -4634,6 +4646,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Accuse…'**
   String get gamesSpyAccuseOpen;
+
+  /// No description provided for @gamesSpyAccuseEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'You may accuse somebody once everybody has given a hint.'**
+  String get gamesSpyAccuseEarly;
 
   /// No description provided for @gamesSpyAccuseOnce.
   ///

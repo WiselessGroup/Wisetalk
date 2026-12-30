@@ -89,7 +89,7 @@ class PlayerFace extends StatelessWidget {
             ),
           ),
           Avatar(
-            name: player.name,
+            name: table.called(player),
             size: size,
             image: table.avatarOf(player),
             speaking: rings && table.speaks(player),
@@ -157,7 +157,7 @@ class PlayerChip extends StatelessWidget {
         : (WiselessIcons.check, done);
     final isDone = !player.gone && !player.dropped;
     final name = Text(
-      player.id == table.me?.id ? texts.gamesSeatYou : player.name,
+      player.id == table.me?.id ? texts.gamesSeatYou : table.called(player),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(
@@ -301,7 +301,7 @@ class VoteChips extends StatelessWidget {
                 child: Align(
                   widthFactor: 0.8,
                   child: Tooltip(
-                    message: voter.name,
+                    message: table.called(voter),
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,

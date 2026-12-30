@@ -36,6 +36,10 @@ class Moves extends StatelessWidget {
     final texts = AppLocalizations.of(context);
     final desk = deskOf(table);
     final used = view.accused.contains(table.me!.id);
+    final early = switch (view.phase) {
+      SpyHints(circle: 1) => true,
+      _ => false,
+    };
     Widget move(
       WiselessIconData icon,
       String label,
@@ -58,7 +62,7 @@ class Moves extends StatelessWidget {
         WiselessIcons.gavel,
         texts.gamesSpyAccuseOpen,
         stampRed,
-        used || desk.accusing ? null : () => desk.accuse(on: true),
+        early || used || desk.accusing ? null : () => desk.accuse(on: true),
         accuse,
       ),
       move(
@@ -84,7 +88,11 @@ class Moves extends StatelessWidget {
           else
             Wrap(spacing: 8, runSpacing: 8, children: buttons),
           Text(
-            used ? texts.gamesSpyAccuseUsed : texts.gamesSpyAccuseOnce,
+            early
+                ? texts.gamesSpyAccuseEarly
+                : used
+                ? texts.gamesSpyAccuseUsed
+                : texts.gamesSpyAccuseOnce,
             style: TextStyle(fontSize: 13, color: context.palette.muted),
           ),
         ],

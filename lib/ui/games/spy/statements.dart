@@ -146,7 +146,7 @@ class _LineState extends State<_Line> {
           ),
           Expanded(
             child: Semantics(
-              label: texts.gamesSpyNotesOf(player.name),
+              label: texts.gamesSpyNotesOf(widget.table.called(player)),
               child: TextField(
                 controller: _note,
                 onChanged: (text) =>

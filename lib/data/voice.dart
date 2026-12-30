@@ -326,7 +326,9 @@ class Voice extends ChangeNotifier {
     final trust = this.trust;
     if (trust == null) return;
     unawaited(
-      trust.review(participants, gateway.sessionId).then((changed) {
+      trust.review(participants, gateway.sessionId, gateway.nameOf).then((
+        changed,
+      ) {
         if (changed) notifyListeners();
       }),
     );
@@ -1588,6 +1590,16 @@ class Voice extends ChangeNotifier {
   List<Participant> get _participants => channel == null
       ? const []
       : (gateway.channel(channel!)?.participants ?? const []);
+
+  /// What to call the person of a tile.
+  String nameOf(VideoTile tile) {
+    final person = _participants
+        .where((p) => p.session == tile.session)
+        .firstOrNull;
+    return person == null
+        ? tile.name
+        : gateway.nameOf(person.account, person.displayName);
+  }
 
   void _reset({bool keepService = false}) {
     _attempt++;

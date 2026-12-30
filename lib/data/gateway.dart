@@ -207,6 +207,51 @@ class Gateway extends ChangeNotifier {
       ? null
       : avatarUrl(session.server.origin, account, version);
 
+  /// We see people by nickname, as chosen in Settings; `null` for guests and
+  /// on servers up to 2.0, which leave no choice.
+  bool? byNickname;
+  Map<String, String> _nicknames = const {};
+  final _missed = <String>{};
+
+  /// What to call somebody; without an account there is only the name.
+  String nameOf(String? account, String name) {
+    if (byNickname != true || account == null) return name;
+    final nickname = _nicknames[account];
+    // Somebody newer than the list: one look for each.
+    if (nickname == null && _nicknames.isNotEmpty && _missed.add(account)) {
+      unawaited(_loadNicknames());
+    }
+    return nickname ?? name;
+  }
+
+  Future<void> chooseNicknames({required bool on}) async {
+    await session.api.setShowUsernames(on);
+    byNickname = on;
+    notifyListeners();
+    if (on) await _loadNicknames();
+  }
+
+  Future<void> _loadChoice() async {
+    try {
+      byNickname = (await session.api.settings()).showUsernames;
+      if (byNickname ?? false) await _loadNicknames();
+      notifyListeners();
+    } catch (_) {
+      // As before, then: names, or the nicknames we know.
+    }
+  }
+
+  Future<void> _loadNicknames() async {
+    try {
+      _nicknames = {
+        for (final a in await session.api.accounts()) a.id: a.username,
+      };
+      notifyListeners();
+    } catch (_) {
+      // Those we know stay.
+    }
+  }
+
   /// Where the picture of custom emoji [name] is; `null` once it is gone.
   Uri? emojiPicture(String name) {
     for (final e in emoji) {
@@ -384,6 +429,7 @@ class Gateway extends ChangeNotifier {
         games = GameKind.listOf(ready['games']);
         status = GatewayStatus.ready;
         error = null;
+        if (!session.me.isGuest) unawaited(_loadChoice());
       case 'emoji_updated':
         emoji = _emojiList((data as Map<String, dynamic>)['emoji']);
       case 'games_updated':

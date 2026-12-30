@@ -122,6 +122,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsLanguage => '言語';
 
   @override
+  String get settingsNicknames => '名前の代わりにニックネームを表示';
+
+  @override
+  String get settingsNicknamesDetail => 'この表示になるのは自分の画面だけです';
+
+  @override
   String get settingsSystemDefault => 'システムのデフォルト';
 
   @override
@@ -2336,7 +2342,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      '1 ラウンドに 1 回、誰かを告発できます。時計が止まり、ほかの人が投票します。全員の賛成が必要ですが、スパイが 2 人なら 1 人までは反対してもかまいません。無実の人を有罪にすると、スパイの勝ちです。';
+      '全員がヒントを出し終わったら、1 ラウンドに 1 回、誰かを告発できます。時計が止まり、ほかの人が投票します。全員の賛成が必要ですが、スパイが 2 人なら 1 人までは反対してもかまいません。無実の人を有罪にすると、スパイの勝ちです。';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2622,6 +2628,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => '告発する…';
+
+  @override
+  String get gamesSpyAccuseEarly => '告発できるのは、全員がヒントを出し終わってからです。';
 
   @override
   String get gamesSpyAccuseOnce => '告発は 1 ラウンドに 1 回だけできます。';

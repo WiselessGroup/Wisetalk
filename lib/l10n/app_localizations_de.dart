@@ -123,6 +123,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsLanguage => 'Sprache';
 
   @override
+  String get settingsNicknames => 'Nicknames statt Namen';
+
+  @override
+  String get settingsNicknamesDetail => 'Nur du siehst andere so';
+
+  @override
   String get settingsSystemDefault => 'Systemstandard';
 
   @override
@@ -2467,7 +2473,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      'Einmal pro Runde darfst du jemanden anklagen. Die Uhr hält an, und die anderen stimmen ab. Alle müssen zustimmen, bei zwei Spionen darf einer dagegen sein. Verurteilt ihr jemand Unschuldigen, gewinnt der Spion.';
+      'Sobald alle einen Hinweis gegeben haben, darfst du jemanden anklagen, einmal pro Runde. Die Uhr hält an, und die anderen stimmen ab. Alle müssen zustimmen, bei zwei Spionen darf einer dagegen sein. Verurteilt ihr jemand Unschuldigen, gewinnt der Spion.';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2775,6 +2781,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => 'Anklagen…';
+
+  @override
+  String get gamesSpyAccuseEarly =>
+      'Anklagen darfst du, sobald alle einen Hinweis gegeben haben.';
 
   @override
   String get gamesSpyAccuseOnce =>

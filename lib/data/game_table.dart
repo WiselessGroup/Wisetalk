@@ -79,7 +79,12 @@ class GameTable extends ChangeNotifier {
   Player? player(String? id) =>
       game?.players.where((p) => p.id == id).firstOrNull;
 
-  String nameOf(String id) => player(id)?.name ?? '…';
+  String nameOf(String id) => switch (player(id)) {
+    final player? => called(player),
+    null => '…',
+  };
+
+  String called(Player player) => gateway.nameOf(player.account, player.name);
 
   /// Who sits at the table with this seat in the call.
   Player? seatOf(String session) =>
@@ -91,7 +96,7 @@ class GameTable extends ChangeNotifier {
         in gateway.channel(voice.channel ?? '')?.participants ??
             const <Participant>[])
       if (p.session != gateway.sessionId && seatOf(p.session) == null)
-        p.displayName,
+        gateway.nameOf(p.account, p.displayName),
   ];
 
   /// The call is on its way up or back. A move refused now would take me out

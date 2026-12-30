@@ -260,7 +260,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
           .read(notificationsProvider)
           .show(
             title: texts.workspaceMessageTitle(
-              message.authorName,
+              _gateway.nameOf(message.author, message.authorName),
               _channelName(message.channel),
             ),
             body: text == null
@@ -542,7 +542,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       builder: (_) => SummonDialog(manager: _manager, view: view),
     );
     if (account == null || _voice.channel == null) return;
-    _summoned[account.id] = account.displayName;
+    _summoned[account.id] = _gateway.nameOf(account.id, account.displayName);
     _gateway.send('summon', {'channel': _voice.channel, 'account': account.id});
   }
 
@@ -786,6 +786,7 @@ class _Sidebar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final texts = AppLocalizations.of(context);
+    final myName = gateway.nameOf(session.me.id, session.me.displayName);
     final collapsed = manager.preferences.collapsed;
     final rows = <Widget>[];
     for (final entry in topLevel(gateway)) {
@@ -917,12 +918,12 @@ class _Sidebar extends ConsumerWidget {
               dense: true,
               contentPadding: const EdgeInsets.only(left: 12, right: 4),
               leading: Avatar(
-                name: session.me.displayName,
+                name: myName,
                 size: 30,
                 image: gateway.avatar(session.me.id, gateway.myAvatar),
               ),
               title: Text(
-                session.me.displayName,
+                myName,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: palette.text,
@@ -1220,7 +1221,7 @@ class _ChannelRow extends StatelessWidget {
                     child: Row(
                       children: [
                         Avatar(
-                          name: p.displayName,
+                          name: gateway.nameOf(p.account, p.displayName),
                           size: 20,
                           image: gateway.avatar(p.account, p.avatar),
                           speaking: voice.speaking.contains(p.session),
@@ -1229,7 +1230,7 @@ class _ChannelRow extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            p.displayName,
+                            gateway.nameOf(p.account, p.displayName),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: palette.muted,

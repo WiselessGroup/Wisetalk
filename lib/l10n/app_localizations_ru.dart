@@ -124,6 +124,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsLanguage => 'Язык';
 
   @override
+  String get settingsNicknames => 'Ники вместо имён';
+
+  @override
+  String get settingsNicknamesDetail => 'Так людей видите только вы';
+
+  @override
   String get settingsSystemDefault => 'Как в системе';
 
   @override
@@ -2450,7 +2456,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get gamesRulesSpy3 =>
-      'Раз за раунд можно кого-нибудь обвинить. Часы встанут, и остальные проголосуют. Согласиться должны все, а если шпионов двое, один может быть против. Осудите невиновного, и победит шпион.';
+      'Когда все дадут по подсказке, можно кого-нибудь обвинить, но только раз за раунд. Часы встанут, и остальные проголосуют. Согласиться должны все, а если шпионов двое, один может быть против. Осудите невиновного, и победит шпион.';
 
   @override
   String get gamesRulesSpy4 =>
@@ -2772,6 +2778,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get gamesSpyAccuseOpen => 'Обвинить…';
+
+  @override
+  String get gamesSpyAccuseEarly =>
+      'Обвинять можно со второго круга, когда все дадут по подсказке.';
 
   @override
   String get gamesSpyAccuseOnce => 'За раунд можно обвинить один раз.';

@@ -589,7 +589,7 @@ class _WornNoteState extends State<WornNote> {
       String more = '',
     }) => _NoteButton(
       label: [
-        '${texts.gamesWhoNoteOf(player.name)}: $state',
+        '${texts.gamesWhoNoteOf(table.called(player))}: $state',
         if (more.isNotEmpty) more,
       ].join('. '),
       expanded: expanded,

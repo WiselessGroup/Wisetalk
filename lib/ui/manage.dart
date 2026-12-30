@@ -98,7 +98,7 @@ class Manager {
     final space = spaceOf(channel);
     final target = _accounts.where((a) => a.id == person.account).firstOrNull;
     final myRank = roleRank[gateway.role] ?? 0;
-    final name = person.displayName;
+    final name = gateway.nameOf(person.account, person.displayName);
     final theirRank = person.account == null ? 0 : roleRank[target?.role] ?? 1;
     final below = myRank > theirRank;
     final places = !self && person.movable && below
@@ -376,7 +376,11 @@ class Manager {
         .where((p) => p.sound != null)
         .firstOrNull;
     if (streamer != null) {
-      toast(_texts.soundTaken(streamer.displayName));
+      toast(
+        _texts.soundTaken(
+          gateway.nameOf(streamer.account, streamer.displayName),
+        ),
+      );
       return;
     }
     if (voice.sharingScreenSound) {
