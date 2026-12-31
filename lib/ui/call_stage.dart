@@ -19,6 +19,7 @@ import '../data/picture_in_picture.dart';
 import '../data/preferences.dart';
 import '../data/protocol.dart';
 import '../data/shortcuts.dart';
+import '../data/speakers.dart';
 import '../data/voice.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
@@ -648,28 +649,34 @@ class _People extends StatelessWidget {
                     name: voice.gateway.nameOf(p.account, p.displayName),
                     size: size,
                     image: voice.gateway.avatar(p.account, p.avatar),
-                    speaking: voice.speaking.contains(p.session),
+                    speaking: voice.speakers.of(p.session),
                     dimmed: voice.isAway(p),
                   ),
                 ),
               ),
               SizedBox(height: playing ? 5 : 8),
-              _name(
-                context,
-                p,
-                // Whose name matters now; the table has them all.
-                shown: !row || voice.speaking.contains(p.session) || ringed(p),
-              ),
+              // Whose name matters now; the table has them all.
+              if (!row || ringed(p))
+                _name(context, p, shown: true)
+              else
+                ValueListenableBuilder(
+                  valueListenable: voice.speakers.of(p.session),
+                  builder: (context, speaks, _) =>
+                      _name(context, p, shown: speaks),
+                ),
             ],
           ),
         ),
     ];
     if (row) {
-      var watched = people.indexWhere(ringed);
-      if (watched < 0) {
-        watched = people.indexWhere((p) => voice.speaking.contains(p.session));
-      }
-      return _SeatRow(watched: watched, children: seats);
+      final turn = people.indexWhere(ringed);
+      return _SeatRow(
+        speakers: voice.speakers,
+        watched: () => turn >= 0
+            ? turn
+            : people.indexWhere((p) => voice.speakers.now.contains(p.session)),
+        children: seats,
+      );
     }
     final wrap = Center(
       heightFactor: playing ? 1 : null,
@@ -756,10 +763,16 @@ class _People extends StatelessWidget {
 /// Everybody in one row, in the middle while it fits. Whoever is watched, by
 /// their place in it, comes into sight.
 class _SeatRow extends StatefulWidget {
-  const _SeatRow({required this.watched, required this.children});
+  const _SeatRow({
+    required this.speakers,
+    required this.watched,
+    required this.children,
+  });
+
+  final Speakers speakers;
 
   /// Below zero for nobody.
-  final int watched;
+  final int Function() watched;
   final List<Widget> children;
 
   @override
@@ -771,31 +784,44 @@ class _SeatRowState extends State<_SeatRow> {
   static const _side = 12.0;
 
   final _scroll = ScrollController();
+  int _watched = -1;
 
   @override
   void initState() {
     super.initState();
-    _show();
+    widget.speakers.addListener(_follow);
+    _follow();
   }
 
   @override
   void didUpdateWidget(_SeatRow old) {
     super.didUpdateWidget(old);
-    if (old.watched != widget.watched) _show();
+    if (old.speakers != widget.speakers) {
+      old.speakers.removeListener(_follow);
+      widget.speakers.addListener(_follow);
+    }
+    _follow();
   }
 
   @override
   void dispose() {
+    widget.speakers.removeListener(_follow);
     _scroll.dispose();
     super.dispose();
   }
 
+  void _follow() {
+    final watched = widget.watched();
+    if (watched == _watched) return;
+    _watched = watched;
+    if (watched >= 0) _show();
+  }
+
   void _show() {
-    if (widget.watched < 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
+      if (!mounted || _watched < 0) return;
       final position = _scroll.position;
-      final double left = widget.watched * _seat;
+      final double left = _watched * _seat;
       final right = left + _seat + 2 * _side;
       final to = clampDouble(
         clampDouble(
@@ -981,7 +1007,7 @@ class _VideoGrid extends StatelessWidget {
                               ? null
                               : voice.qualities.of(p.session),
                           image: voice.gateway.avatar(p.account, p.avatar),
-                          speaking: voice.speaking.contains(p.session),
+                          speaking: voice.speakers.of(p.session),
                           away: voice.isAway(p),
                           size: size,
                         ),
@@ -1455,7 +1481,7 @@ class _PersonTile extends StatelessWidget {
   final String name;
   final ValueListenable<lk.ConnectionQuality>? quality;
   final Uri? image;
-  final bool speaking;
+  final ValueListenable<bool> speaking;
   final bool away;
   final Size size;
 

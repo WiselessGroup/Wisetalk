@@ -77,7 +77,10 @@ class Chats extends ChangeNotifier {
   /// Every chat opened since signing in: the ones we follow.
   final Set<String> opened = {};
   final Map<String, ChatRoom> _rooms = {};
-  final Map<String, int> unread = {};
+
+  /// Messages come in to every chat: apart from [notifyListeners], which
+  /// rebuilds the open one.
+  final unread = ValueNotifier<Map<String, int>>(const {});
 
   /// Chats whose current key this device is still waiting for.
   final Set<String> waiting = {};
@@ -107,12 +110,18 @@ class Chats extends ChangeNotifier {
   Timer? _timer;
   bool _disposed = false;
 
+  /// Bumped by what makes a history still on its way out of date.
+  int _changes = 0;
+
   Api get _api => gateway.session.api;
 
   ChatRoom room(String channel) => _rooms[channel] ?? ChatRoom();
 
   /// Every message as it arrives, already decrypted if it can be, ours too.
   Stream<ChatMessage> get incoming => _incoming.stream;
+
+  void _count(String channel, int messages) =>
+      unread.value = {...unread.value, channel: messages};
 
   @override
   void notifyListeners() {
@@ -131,13 +140,14 @@ class Chats extends ChangeNotifier {
       }
     }
     _keys.clear();
+    unread.dispose();
     super.dispose();
   }
 
   Future<void> show(String channel) async {
     open = channel;
     opened.add(channel);
-    unread[channel] = 0;
+    _count(channel, 0);
     notifyListeners();
     await prepare(channel);
   }
@@ -209,6 +219,9 @@ class Chats extends ChangeNotifier {
       pictures[image.id] = null;
     } finally {
       _fetching.remove(image.id);
+      // Erased meanwhile.
+      final messages = room(message.channel).messages;
+      if (!messages.any((m) => m.id == message.id)) _forget(image);
       notifyListeners();
     }
   }
@@ -218,20 +231,35 @@ class Chats extends ChangeNotifier {
   }
 
   Future<void> _load(String channel) async {
+    final before = {for (final m in room(channel).messages) m.id};
+    final oldKeys = {...?_keys[channel]?.keys};
+    final changes = _changes;
     try {
       final history = await _api.chatHistory(channel, device.id);
+      // Cleared meanwhile, or another load was faster.
+      if (room(channel).loaded) return;
+      // It may hold what was erased since, or an older key.
+      if (changes != _changes) return await _load(channel);
       for (final grant in history.keys) {
         _accept(grant);
       }
-      // Messages that arrived while loading stay; history fills in first.
-      final live = _rooms[channel]?.messages ?? const <ChatMessage>[];
       final known = {for (final m in history.messages) m.id};
+      final messages = [for (final m in history.messages) _reveal(m)];
+      for (final m in room(channel).messages) {
+        if (known.contains(m.id)) continue;
+        if (before.contains(m.id)) {
+          _forget(m.image);
+        } else {
+          // Arrived while loading.
+          messages.add(m);
+        }
+      }
+      final used = {history.key, for (final m in messages) m.key};
+      for (final id in oldKeys.difference(used)) {
+        _keys[channel]?.remove(id)?.dispose();
+      }
       _rooms[channel] = ChatRoom()
-        ..messages = [
-          for (final m in history.messages) _reveal(m),
-          for (final m in live)
-            if (!known.contains(m.id)) m,
-        ]
+        ..messages = messages
         ..expiresAt = history.expiresAt
         ..loaded = true
         ..key = history.key;
@@ -455,15 +483,21 @@ class Chats extends ChangeNotifier {
           (data as Map<String, dynamic>)['message'] as Map<String, dynamic>,
         );
         final room = _rooms[message.channel] ??= ChatRoom();
-        room.messages = [...room.messages, _reveal(message)];
+        _reveal(message);
+        // A history may be faster than the event.
+        if (!room.messages.any((m) => m.id == message.id)) {
+          room.messages = [...room.messages, message];
+        }
         room.expiresAt = DateTime.fromMillisecondsSinceEpoch(
           data['expires_at'] as int,
         );
-        if (open != message.channel) {
-          unread[message.channel] = (unread[message.channel] ?? 0) + 1;
-        }
         _incoming.add(message);
+        if (open != message.channel) {
+          _count(message.channel, (unread.value[message.channel] ?? 0) + 1);
+          return;
+        }
       case 'chat_deleted':
+        _changes++;
         final deleted = data as Map<String, dynamic>;
         final room = _rooms[deleted['channel']];
         if (room != null) {
@@ -481,7 +515,7 @@ class Chats extends ChangeNotifier {
           _forget(m.image);
         }
         _rooms[channel] = ChatRoom()..loaded = true;
-        unread[channel] = 0;
+        _count(channel, 0);
         for (final key in _keys.remove(channel)?.values ?? <ChatKey>[]) {
           key.dispose();
         }
@@ -493,6 +527,7 @@ class Chats extends ChangeNotifier {
           unawaited(_flush(grant.channel));
         }
       case 'chat_key_changed':
+        _changes++;
         final changed = data as Map<String, dynamic>;
         final channel = changed['channel'] as String;
         _rooms[channel]?.key = changed['key'] as String;
@@ -528,9 +563,16 @@ class Chats extends ChangeNotifier {
           unawaited(_flush(working.channel));
         }
       case 'ready':
-        // Reconnected: what we hold may be stale, reload on next open.
-        for (final room in _rooms.values) {
+        _changes++;
+        // Reconnected: what we hold may be stale. The open chat stays on
+        // screen while it reloads, the others load on next open.
+        for (final MapEntry(key: channel, value: room) in _rooms.entries) {
           room.loaded = false;
+          if (channel == open) continue;
+          for (final m in room.messages) {
+            _forget(m.image);
+          }
+          room.messages = [];
         }
         _working = null;
         final shown = open;

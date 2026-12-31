@@ -22,6 +22,7 @@ class GameTable extends ChangeNotifier {
     : _clock = clock ?? _systemClock {
     _subscription = gateway.events.listen(_onEvent);
     voice.addListener(_voiceChanged);
+    voice.speakers.addListener(_heard);
   }
 
   static int _systemClock() => DateTime.now().millisecondsSinceEpoch;
@@ -103,7 +104,11 @@ class GameTable extends ChangeNotifier {
   /// of it, as a refused join does.
   bool get reconnecting => voice.state == VoiceState.joining;
 
-  bool speaks(Player player) => voice.speaking.contains(player.session);
+  /// `null` for who is out of the call.
+  ValueListenable<bool>? speaks(Player player) => switch (player.session) {
+    final session? => voice.speakers.of(session),
+    null => null,
+  };
 
   Uri? avatarOf(Player player) => gateway.avatar(player.account, player.avatar);
 
@@ -153,6 +158,7 @@ class GameTable extends ChangeNotifier {
   void dispose() {
     unawaited(_subscription.cancel());
     voice.removeListener(_voiceChanged);
+    voice.speakers.removeListener(_heard);
     _hurry?.cancel();
     said.dispose();
     howly.dispose();
@@ -165,10 +171,10 @@ class GameTable extends ChangeNotifier {
     voice.hush(game?.stage.hush ?? false);
     final left = _latest != null && _latest!.channel != voice.channel;
     if (left || voice.channel == null) howly.stop();
-    howly
-      ..hear(somebody: voice.speaking.isNotEmpty)
-      ..tune();
+    howly.tune();
   }
+
+  void _heard() => howly.hear(somebody: voice.speakers.now.isNotEmpty);
 
   void _onEvent(GatewayEvent event) {
     final data = event.data;

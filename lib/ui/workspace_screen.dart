@@ -108,6 +108,10 @@ Future<bool> mayLeaveForLink(
   }
 }
 
+/// In a call, its channel and the one of the open chat as far as they are
+/// listed, by id.
+typedef _Layout = ({bool inCall, String? call, String? chat});
+
 class _Workspace extends ConsumerStatefulWidget {
   const _Workspace({
     super.key,
@@ -127,20 +131,14 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   Voice get _voice => widget.connection.voice;
   Chats get _chats => widget.connection.chats;
   GameTable get _table => widget.connection.table;
-  late final Listenable _changes = Listenable.merge([
-    _gateway,
-    _voice,
-    _chats,
-    _table,
-    ref.read(updatesProvider),
-    ref.read(preferencesProvider),
-  ]);
+  Preferences get _preferences => ref.read(preferencesProvider);
+  late final _connection = Listenable.merge([_gateway, _voice, _chats]);
   late final _manager = Manager(
     gateway: _gateway,
     voice: _voice,
     chats: _chats,
     table: _table,
-    preferences: ref.read(preferencesProvider),
+    preferences: _preferences,
     toast: _toast,
     openSettings: _openSettings,
   );
@@ -163,6 +161,9 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   String? _lastChannel;
   String? _lastChat;
 
+  /// What the window is laid out by; its parts follow the rest themselves.
+  late _Layout _layout;
+
   final List<StreamSubscription<Object?>> _subscriptions = [];
   late final AppLifecycleListener _lifecycle;
 
@@ -172,6 +173,8 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     _lifecycle = AppLifecycleListener(onResume: _read);
     _voice.addListener(_voiceChanged);
     _chats.addListener(_chatsChanged);
+    _layout = _layoutNow();
+    _connection.addListener(_layOut);
     final notifications = ref.read(notificationsProvider);
     unawaited(_prepareNotifications(notifications));
     _subscriptions.addAll([
@@ -230,6 +233,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
     _lifecycle.dispose();
     _voice.removeListener(_voiceChanged);
     _chats.removeListener(_chatsChanged);
+    _connection.removeListener(_layOut);
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -385,12 +389,27 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       _chats.error = null;
       _toast(error);
     }
+  }
+
+  _Layout _layoutNow() {
+    final call = _voice.channel;
+    final chat = _chats.open;
+    return (
+      inCall: call != null,
+      call: call == null ? null : _gateway.channel(call)?.channel.id,
+      chat: chat == null ? null : _gateway.channel(chat)?.channel.id,
+    );
+  }
+
+  void _layOut() {
     // A chat that went out of reach closes itself.
     final open = _chats.open;
     if (open != null && _gateway.status == GatewayStatus.ready) {
       final view = _gateway.channel(open);
       if (view == null || view.locked) _chats.hide();
     }
+    final layout = _layoutNow();
+    if (layout != _layout) setState(() => _layout = layout);
   }
 
   /// Errors show once as a toast; the take-over question as a dialog.
@@ -469,37 +488,62 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => ListenableBuilder(
-            listenable: _changes,
-            builder: (context, _) => CallShortcuts(
+            listenable: _preferences,
+            builder: (context, child) => CallShortcuts(
               voice: _voice,
-              preferences: ref.read(preferencesProvider),
-              child: constraints.maxWidth < _phoneWidth ? _phone() : _desktop(),
+              preferences: _preferences,
+              child: child!,
             ),
+            child: constraints.maxWidth < _phoneWidth ? _phone() : _desktop(),
           ),
         ),
       ),
     );
   }
 
-  ChatPanel? _chatPanel() {
-    final open = _chats.open;
-    final chat = open == null ? null : _gateway.channel(open);
+  Widget? _chatPanel() {
+    final chat = _layout.chat;
     if (chat == null) return null;
-    return ChatPanel(
-      key: ValueKey(chat.channel.id),
-      chats: _chats,
-      gateway: _gateway,
-      view: chat,
-      toast: _toast,
-      onClose: _chats.hide,
+    return ListenableBuilder(
+      key: ValueKey(chat),
+      listenable: Listenable.merge([_gateway, _chats]),
+      builder: (context, _) => switch (_gateway.channel(chat)) {
+        null => const SizedBox.shrink(),
+        final view => ChatPanel(
+          chats: _chats,
+          gateway: _gateway,
+          view: view,
+          toast: _toast,
+          onClose: _chats.hide,
+        ),
+      },
     );
   }
 
-  _Sidebar _sidebar({bool flat = false}) => _Sidebar(
-    manager: _manager,
-    updates: ref.read(updatesProvider),
-    session: widget.session,
-    flat: flat,
+  Widget _sidebar({bool flat = false}) {
+    final updates = ref.read(updatesProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([_gateway, _voice, _preferences, updates]),
+      builder: (context, _) => _Sidebar(
+        manager: _manager,
+        updates: updates,
+        session: widget.session,
+        flat: flat,
+      ),
+    );
+  }
+
+  Widget _stage({bool showName = true}) => ListenableBuilder(
+    listenable: Listenable.merge([_gateway, _voice, _table, _preferences]),
+    builder: (context, _) => CallArea(
+      gateway: _gateway,
+      voice: _voice,
+      pip: widget.connection.pip,
+      table: _table,
+      showName: showName,
+      onPerson: _manager.personMenu,
+      actions: _callActions(_gateway.channel(_voice.channel ?? '')),
+    ),
   );
 
   void _openSettings() => unawaited(
@@ -508,7 +552,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       builder: (_) => SettingsDialog(
         gateway: _gateway,
         voice: _voice,
-        preferences: ref.read(preferencesProvider),
+        preferences: _preferences,
         stayConnected: ref.read(stayConnectedProvider),
       ),
     ),
@@ -551,8 +595,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   /// A chat takes the whole room. Back closes the chat or the list first.
   Widget _phone() {
     final chat = _chatPanel();
-    final id = _voice.channel;
-    final call = id == null ? null : _gateway.channel(id);
+    final call = _layout.call;
     final Widget body;
     if (call == null) {
       body = chat ?? _sidebar(flat: true);
@@ -560,30 +603,28 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _NowRow(
-            view: call,
-            gateway: _gateway,
-            open: _listOpen,
-            onPressed: () => setState(() => _listOpen = !_listOpen),
+          ListenableBuilder(
+            listenable: _gateway,
+            builder: (context, _) => switch (_gateway.channel(call)) {
+              null => const SizedBox.shrink(),
+              final view => _NowRow(
+                view: view,
+                gateway: _gateway,
+                open: _listOpen,
+                onPressed: () => setState(() => _listOpen = !_listOpen),
+              ),
+            },
           ),
           Divider(height: 1, color: context.palette.separator),
           if (_listOpen) ...[
             Expanded(child: _sidebar(flat: true)),
-            CallControls(gateway: _gateway, voice: _voice),
-          ] else
-            Expanded(
-              child:
-                  chat ??
-                  CallArea(
-                    gateway: _gateway,
-                    voice: _voice,
-                    pip: widget.connection.pip,
-                    table: _table,
-                    showName: false,
-                    onPerson: _manager.personMenu,
-                    actions: _callActions(call),
-                  ),
+            ListenableBuilder(
+              listenable: Listenable.merge([_gateway, _voice, _preferences]),
+              builder: (context, _) =>
+                  CallControls(gateway: _gateway, voice: _voice),
             ),
+          ] else
+            Expanded(child: chat ?? _stage(showName: false)),
         ],
       );
     }
@@ -605,7 +646,6 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   /// A floating sidebar, the stage beside it and the chat on the right.
   Widget _desktop() {
     final chat = _chatPanel();
-    final inCall = _voice.channel != null;
     final panel = chat == null
         ? null
         : FocusTraversalGroup(child: _Card(child: chat));
@@ -617,21 +657,10 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
           child: FocusTraversalGroup(child: _sidebar()),
         ),
         // Out of a call the chat takes the whole stage.
-        if (panel != null && !inCall)
+        if (panel != null && !_layout.inCall)
           Expanded(child: panel)
         else ...[
-          Expanded(
-            child: FocusTraversalGroup(
-              child: CallArea(
-                gateway: _gateway,
-                voice: _voice,
-                pip: widget.connection.pip,
-                table: _table,
-                onPerson: _manager.personMenu,
-                actions: _callActions(_gateway.channel(_voice.channel ?? '')),
-              ),
-            ),
-          ),
+          Expanded(child: FocusTraversalGroup(child: _stage())),
           if (panel != null) SizedBox(width: 380, child: panel),
         ],
       ],
@@ -1195,13 +1224,7 @@ class _ChannelRow extends StatelessWidget {
                             ),
                           ),
                         if (!view.locked)
-                          _ChatButton(
-                            open: chats.open == view.channel.id,
-                            unread: chats.unread[view.channel.id] ?? 0,
-                            onPressed: () => chats.open == view.channel.id
-                                ? chats.hide()
-                                : chats.show(view.channel.id),
-                          ),
+                          _ChatButton(chats: chats, channel: view.channel.id),
                       ],
                     ),
                   ),
@@ -1224,7 +1247,8 @@ class _ChannelRow extends StatelessWidget {
                           name: gateway.nameOf(p.account, p.displayName),
                           size: 20,
                           image: gateway.avatar(p.account, p.avatar),
-                          speaking: voice.speaking.contains(p.session),
+                          // Of the others' calls we hear nothing.
+                          speaking: here ? voice.speakers.of(p.session) : null,
                           dimmed: voice.isAway(p),
                         ),
                         const SizedBox(width: 8),
@@ -1435,25 +1459,27 @@ class _EndDrop extends StatelessWidget {
 
 /// Opens a channel's chat; shows how many messages came in unseen.
 class _ChatButton extends StatelessWidget {
-  const _ChatButton({
-    required this.open,
-    required this.unread,
-    required this.onPressed,
-  });
+  const _ChatButton({required this.chats, required this.channel});
 
-  final bool open;
-  final int unread;
-  final VoidCallback onPressed;
+  final Chats chats;
+  final String channel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([chats, chats.unread]),
+    builder: _button,
+  );
+
+  Widget _button(BuildContext context, Widget? _) {
     final palette = context.palette;
     final texts = AppLocalizations.of(context);
+    final open = chats.open == channel;
+    final unread = chats.unread.value[channel] ?? 0;
     return Tooltip(
       message: open ? texts.chatClose : texts.channelOpenChat,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: onPressed,
+        onTap: () => open ? chats.hide() : chats.show(channel),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Badge(

@@ -47,6 +47,7 @@ import 'protocol.dart';
 import 'screen_sound.dart';
 import 'shortcuts.dart';
 import 'sounds.dart';
+import 'speakers.dart';
 import 'stay_connected.dart' show awayFrom;
 import 'stereo_audio.dart';
 import 'trust.dart';
@@ -392,8 +393,8 @@ class Voice extends ChangeNotifier {
   /// The server knows sound streams; those before 2.0 don't.
   bool soundStreams = false;
 
-  /// Session ids of who is talking right now.
-  Set<String> speaking = {};
+  /// Who is talking right now. Changes don't go through [notifyListeners].
+  final speakers = Speakers();
 
   /// Session ids whose microphone is off or missing.
   Set<String> micOff = {};
@@ -1575,6 +1576,7 @@ class Voice extends ChangeNotifier {
     _deviceChanges?.cancel();
     _settle?.cancel();
     _defaultsTimer?.cancel();
+    speakers.dispose();
     qualities.dispose();
     link.dispose();
     super.dispose();
@@ -1633,7 +1635,7 @@ class Voice extends ChangeNotifier {
     _granted = false;
     channel = null;
     state = VoiceState.idle;
-    speaking = {};
+    speakers.set(const []);
     micOff = {};
     muted = false;
     _talkEnd?.cancel();
@@ -1957,10 +1959,9 @@ class Voice extends ChangeNotifier {
       );
       _room = room;
       _roomEvents = room.createListener()
-        ..on<lk.ActiveSpeakersChangedEvent>((e) {
-          speaking = {for (final p in e.speakers) p.identity};
-          notifyListeners();
-        })
+        ..on<lk.ActiveSpeakersChangedEvent>(
+          (e) => speakers.set(e.speakers.map((p) => p.identity)),
+        )
         ..on<lk.TrackPublishedEvent>((e) {
           // Away: ask the server not to send the sound that the automatic
           // subscription is about to bring.

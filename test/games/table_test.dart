@@ -244,8 +244,8 @@ void main() {
       expect(table.playing, isTrue);
       expect(table.manages, isTrue);
       expect(table.seatOf('s1')?.id, 'p1');
-      expect(table.speaks(table.me!), isTrue);
-      expect(table.speaks(table.player('p2')!), isFalse);
+      expect(table.speaks(table.me!)!.value, isTrue);
+      expect(table.speaks(table.player('p2')!), isNull);
       deal(
         day,
         more: {

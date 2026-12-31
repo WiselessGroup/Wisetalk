@@ -92,7 +92,7 @@ class PlayerFace extends StatelessWidget {
             name: table.called(player),
             size: size,
             image: table.avatarOf(player),
-            speaking: rings && table.speaks(player),
+            speaking: rings ? table.speaks(player) : null,
             dimmed: faded,
           ),
         ],

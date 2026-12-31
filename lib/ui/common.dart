@@ -4,6 +4,7 @@
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/gateway.dart';
@@ -134,7 +135,7 @@ class Avatar extends StatelessWidget {
     required this.name,
     required this.size,
     this.image,
-    this.speaking = false,
+    this.speaking,
     this.dimmed = false,
   });
 
@@ -146,7 +147,9 @@ class Avatar extends StatelessWidget {
 
   /// Their picture, see [avatarUrl]; the initial shows until it loads.
   final Uri? image;
-  final bool speaking;
+
+  /// Whether they talk; the ring alone rebuilds with it.
+  final ValueListenable<bool>? speaking;
 
   @override
   Widget build(BuildContext context) {
@@ -156,34 +159,39 @@ class Avatar extends StatelessWidget {
     // Decoded at the size it shows, not the size it was uploaded.
     final pixels = ((size - ring * 4) * MediaQuery.devicePixelRatioOf(context))
         .round();
-    final avatar = Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(ring),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: speaking ? palette.speaking : Colors.transparent,
-          width: ring,
-        ),
+    final face = CircleAvatar(
+      backgroundColor: palette.accent.withValues(alpha: 0.22),
+      foregroundColor: palette.accent,
+      foregroundImage: image == null
+          ? null
+          : ResizeImage(
+              NetworkImage(image.toString()),
+              width: pixels,
+              height: pixels,
+              policy: ResizeImagePolicy.fit,
+            ),
+      onForegroundImageError: image == null ? null : (_, _) {},
+      child: Text(
+        name.characters.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
       ),
-      child: CircleAvatar(
-        backgroundColor: palette.accent.withValues(alpha: 0.22),
-        foregroundColor: palette.accent,
-        foregroundImage: image == null
-            ? null
-            : ResizeImage(
-                NetworkImage(image.toString()),
-                width: pixels,
-                height: pixels,
-                policy: ResizeImagePolicy.fit,
-              ),
-        onForegroundImageError: image == null ? null : (_, _) {},
-        child: Text(
-          name.characters.isEmpty ? '?' : name.characters.first.toUpperCase(),
-          style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.w700),
+    );
+    final avatar = ValueListenableBuilder(
+      valueListenable: speaking ?? const AlwaysStoppedAnimation(false),
+      builder: (context, speaking, face) => Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(ring),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: speaking ? palette.speaking : Colors.transparent,
+            width: ring,
+          ),
         ),
+        child: face,
       ),
+      child: face,
     );
     return dimmed ? Opacity(opacity: 0.4, child: avatar) : avatar;
   }

@@ -1,8 +1,9 @@
 // How the call's connection is doing: everyone's connection quality as the
 // server rates it, and our own numbers, measured only while someone looks.
 //
-// Both live apart from Voice's notifyListeners, which rebuilds the whole
-// window: a quality change or a new number repaints only what shows it.
+// Both live apart from Voice's notifyListeners, which rebuilds the channel
+// list and the stage: a quality change or a new number repaints only what
+// shows it.
 // Nothing here runs on its own (ADR-0019): qualities change when LiveKit
 // says so, and the numbers' timer exists only while it has watchers.
 

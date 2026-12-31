@@ -11,6 +11,7 @@ import '../../data/game_table.dart';
 import '../../data/games.dart';
 import '../../data/howly/howly.dart';
 import '../../data/language.dart';
+import '../../data/speakers.dart';
 import '../../l10n/app_localizations.dart';
 import '../menus.dart';
 import 'art.dart';
@@ -112,12 +113,14 @@ class _HostState extends State<Host> with TickerProviderStateMixin {
   Offset _look = Offset.zero;
 
   Howly get _howly => widget.table.howly;
+  Speakers get _speakers => widget.table.voice.speakers;
   bool get _over => !widget.game.running && widget.game.stage is! Lobby;
 
   @override
   void initState() {
     super.initState();
     _howly.addListener(_heard);
+    _speakers.addListener(_watch);
   }
 
   @override
@@ -134,7 +137,9 @@ class _HostState extends State<Host> with TickerProviderStateMixin {
     super.didUpdateWidget(old);
     if (old.table != widget.table) {
       old.table.howly.removeListener(_heard);
+      old.table.voice.speakers.removeListener(_watch);
       _howly.addListener(_heard);
+      _speakers.addListener(_watch);
     }
     if (_over && old.game.running && !holdsStill(context)) {
       _ruffle.forward(from: 0);
@@ -144,6 +149,7 @@ class _HostState extends State<Host> with TickerProviderStateMixin {
   @override
   void dispose() {
     _howly.removeListener(_heard);
+    _speakers.removeListener(_watch);
     _blink?.cancel();
     _speech.dispose();
     _ruffle.dispose();
@@ -178,7 +184,7 @@ class _HostState extends State<Host> with TickerProviderStateMixin {
     if (!mounted) return;
     final turn = turnOf(widget.game.stage);
     final session = turn == null
-        ? widget.table.voice.speaking.firstOrNull
+        ? _speakers.now.firstOrNull
         : widget.table.player(turn)?.session;
     final to = session == null ? null : SeatPin.placeOf(session);
     final box = _owl.currentContext?.findRenderObject() as RenderBox?;

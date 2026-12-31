@@ -13,6 +13,7 @@ import 'package:wisetalk/l10n/app_localizations.dart';
 import 'package:wisetalk/ui/call_stage.dart';
 import 'package:wisetalk/ui/games/board.dart';
 import 'package:wisetalk/ui/games/cards.dart';
+import 'package:wisetalk/ui/games/host.dart';
 import 'package:wisetalk/ui/games/launcher.dart';
 import 'package:wisetalk/ui/games/look.dart';
 import 'package:wisetalk/ui/games/pieces.dart';
@@ -275,7 +276,7 @@ void main() {
     tester,
   ) async {
     final stand = Stand(tester, World(count: 12));
-    stand.voice.speaking = {};
+    stand.voice.speakers.set(const []);
     await stand.pump(size: const Size(320, 568));
     Finder seat(String session) =>
         find.byWidgetPredicate((w) => w is SeatPin && w.session == session);
@@ -300,6 +301,65 @@ void main() {
     );
     await stand.rest();
     expect(tester.getRect(seat('s11')).right, lessThanOrEqualTo(320));
+    await stand.close();
+  });
+
+  testWidgets('people in a row: who talks comes into sight with a name', (
+    tester,
+  ) async {
+    final stand = Stand(tester, World(count: 12));
+    stand.voice.speakers.set(const []);
+    await stand.pump(size: const Size(320, 568));
+    stand.show('lobby-mafia');
+    await stand.rest();
+    Finder seat(String session) =>
+        find.byWidgetPredicate((w) => w is SeatPin && w.session == session);
+    final name = find.descendant(
+      of: find.byKey(const ValueKey('s11')).first,
+      matching: find.text('Pavel'),
+    );
+    expect(tester.getRect(seat('s11')).left, greaterThan(320));
+    expect(name, findsNothing);
+
+    stand.voice.speakers.set(['s11']);
+    await stand.rest();
+    expect(tester.getRect(seat('s11')).right, lessThanOrEqualTo(320));
+    expect(name, findsOne);
+    stand.voice.speakers.set(const []);
+    await tester.pump();
+    expect(name, findsNothing);
+    await stand.close();
+  });
+
+  testWidgets('Howly looks at the loudest', (tester) async {
+    final stand = Stand(tester, World());
+    stand.voice.speakers.set(const []);
+    await stand.pump(size: const Size(700, 860));
+    stand.show('lobby-mafia');
+    await stand.rest();
+    double look() =>
+        tester
+                .widgetList<CustomPaint>(
+                  find.descendant(
+                    of: find.byType(Host),
+                    matching: find.byType(CustomPaint),
+                  ),
+                )
+                .map((paint) => paint.painter as dynamic)
+                .firstWhere((painter) => '${painter.runtimeType}' == '_Owl')
+                .look
+                .dx
+            as double;
+    double at(String session) => SeatPin.placeOf(session)!.dx;
+    final people = [for (var i = 0; i < 7; i++) 's$i']
+      ..sort((a, b) => at(a).compareTo(at(b)));
+    stand.voice.speakers.set([people.first, people.last]);
+    await stand.rest(500);
+    final left = look();
+    // The same two talk, the other one louder.
+    stand.voice.speakers.set([people.last, people.first]);
+    await stand.rest(500);
+    expect(look(), greaterThan(left));
     await stand.close();
   });
 

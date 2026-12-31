@@ -32,6 +32,7 @@ import 'package:wisetalk/data/protocol.dart';
 import 'package:wisetalk/data/secrets.dart';
 import 'package:wisetalk/data/session.dart';
 import 'package:wisetalk/data/sounds.dart';
+import 'package:wisetalk/data/speakers.dart';
 import 'package:wisetalk/data/voice.dart';
 import 'package:wisetalk/l10n/app_localizations.dart';
 import 'package:wisetalk/theme.dart';
@@ -917,7 +918,7 @@ class FakeVoice extends Fake with ChangeNotifier implements Voice {
   VoiceState state = VoiceState.connected;
 
   @override
-  Set<String> speaking = {'s1'};
+  final speakers = Speakers()..set(const ['s1']);
 
   @override
   Set<String> micOff = {};
