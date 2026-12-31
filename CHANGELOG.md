@@ -3,6 +3,15 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
+## 2.2.0
+
+- The window is no longer drawn anew each time somebody starts or stops
+  talking, so a call takes less of the processor.
+- Messages that were deleted or cleared while you were offline no longer stay on
+  your screen, and neither do their pictures.
+- While a chat was loading, a deleted message could come back and a new one
+  could show twice. Now neither happens.
+
 ## 2.1.0
 
 - Nicknames Instead of Names in Settings shows you people by their login name
