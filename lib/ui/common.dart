@@ -8,10 +8,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../data/gateway.dart';
+import '../data/picture_store.dart';
 import '../data/protocol.dart';
 import '../data/secrets.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
+import 'named_image.dart';
 
 /// A card in the middle of the window, like the web client's sign-in page.
 class CenteredCard extends StatelessWidget {
@@ -127,6 +129,23 @@ class ErrorBox extends StatelessWidget {
   }
 }
 
+/// An avatar or an emoji of the server, decoded for a place that is [pixels]
+/// wide. In few sizes: a place that grows with the window would otherwise have
+/// it decoded anew at every step.
+ImageProvider serverPicture(Uri url, double pixels) {
+  final side = pixels <= 64
+      ? 64
+      : pixels <= 128
+      ? 128
+      : 256;
+  return ResizeImage(
+    NamedImage('$url', () => pictureStore.bytes(url)),
+    width: side,
+    height: side,
+    policy: ResizeImagePolicy.fit,
+  );
+}
+
 /// A person's picture, or their initial when they have none, in a circle
 /// ringed in green while they talk.
 class Avatar extends StatelessWidget {
@@ -156,19 +175,14 @@ class Avatar extends StatelessWidget {
     final palette = context.palette;
     final ring = size > 40 ? 3.0 : 1.5;
     final image = this.image;
-    // Decoded at the size it shows, not the size it was uploaded.
-    final pixels = ((size - ring * 4) * MediaQuery.devicePixelRatioOf(context))
-        .round();
     final face = CircleAvatar(
       backgroundColor: palette.accent.withValues(alpha: 0.22),
       foregroundColor: palette.accent,
       foregroundImage: image == null
           ? null
-          : ResizeImage(
-              NetworkImage(image.toString()),
-              width: pixels,
-              height: pixels,
-              policy: ResizeImagePolicy.fit,
+          : serverPicture(
+              image,
+              (size - ring * 4) * MediaQuery.devicePixelRatioOf(context),
             ),
       onForegroundImageError: image == null ? null : (_, _) {},
       child: Text(
@@ -257,15 +271,12 @@ class PlaceIcon extends StatelessWidget {
     final name = customEmojiName(icon);
     final picture = name == null ? null : gateway.emojiPicture(name);
     if (picture != null) {
-      final pixels = (size * MediaQuery.devicePixelRatioOf(context)).round();
       return ClipRRect(
         borderRadius: BorderRadius.circular(3),
         child: Image(
-          image: ResizeImage(
-            NetworkImage(picture.toString()),
-            width: pixels,
-            height: pixels,
-            policy: ResizeImagePolicy.fit,
+          image: serverPicture(
+            picture,
+            size * MediaQuery.devicePixelRatioOf(context),
           ),
           width: size,
           height: size,
