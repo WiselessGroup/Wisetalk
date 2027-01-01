@@ -225,6 +225,7 @@ class ChannelView {
     required this.permissions,
     required this.participants,
     this.game,
+    this.chatEmpty = false,
   });
 
   factory ChannelView.fromJson(Map<String, dynamic> json) => ChannelView(
@@ -236,6 +237,8 @@ class ChannelView {
         Participant.fromJson(p as Map<String, dynamic>),
     ],
     game: GameKind.of(json['game']),
+    chatEmpty:
+        json.containsKey('chat_expires_at') && json['chat_expires_at'] == null,
   );
 
   final Channel channel;
@@ -247,6 +250,10 @@ class ChannelView {
 
   /// What is played there now.
   final GameKind? game;
+
+  /// Nothing is in the chat, or it is closed to us. Servers up to 2.1 don't
+  /// say.
+  final bool chatEmpty;
 
   /// Whether we may do [permission] here, a name like `VIDEO`.
   bool can(String permission) =>

@@ -49,7 +49,21 @@ class _Gateway extends Fake implements Gateway {
   Stream<GatewayEvent> get events => heard.stream;
 
   @override
+  GatewayStatus status = GatewayStatus.ready;
+
+  @override
+  List<ChannelView> channels = [];
+
+  @override
   void send(String type, [Object? data]) {}
+
+  /// The channel list of a server that says whether a chat holds anything.
+  void list(String channel, {int? expires}) => channels = [
+    ChannelView.fromJson({
+      'channel': {'id': channel, 'name': 'Lobby'},
+      'chat_expires_at': expires,
+    }),
+  ];
 }
 
 const _lobby = '00000000-0000-4000-8000-000000000001';
@@ -152,6 +166,81 @@ void main() {
     expect(chats.pictures, isEmpty);
     say(message('under the old key', old));
     expect(shown(), [null]);
+  });
+
+  test('the channel list tells at once that a chat was erased', () async {
+    final key = ChatKey.generate();
+    unawaited(chats.show(_lobby));
+    await answer([message('erased', key, picture: 'p1')], key: key);
+    chats
+      ..pictures['p1'] = Uint8List(1)
+      ..hide();
+    say(message('unread', key));
+    expect(chats.unread.value[_lobby], 1);
+
+    gateway.list(_lobby, expires: 2000);
+    hear('ready');
+    expect(chats.unread.value[_lobby], 1);
+
+    gateway.list(_lobby);
+    hear('ready');
+    expect(chats.unread.value[_lobby], 0);
+    expect(chats.pictures, isEmpty);
+    unawaited(chats.show(_lobby));
+    await pumpEventQueue();
+    expect(gateway.session.api.asked, isEmpty);
+  });
+
+  test('a message that overtook the channel list is not erased', () async {
+    final key = ChatKey.generate();
+    gateway.status = GatewayStatus.connecting;
+    say(message('new', key));
+    gateway
+      ..status = GatewayStatus.ready
+      ..list(_lobby);
+    hear('ready');
+    expect(chats.unread.value[_lobby], 1);
+    hear('ready');
+    expect(chats.unread.value[_lobby], 0);
+  });
+
+  testWidgets('a history that did not come is asked for again', (tester) async {
+    final asked = gateway.session.api.asked;
+    Future<void> refuse(int status) async {
+      asked.removeAt(0).completeError(ApiException(status, 'no $status'));
+      await tester.pump();
+    }
+
+    unawaited(chats.show(_lobby));
+    await refuse(502);
+    expect(chats.error, 'no 502');
+    chats.error = null;
+    await tester.pump(const Duration(seconds: 1));
+    await refuse(429);
+    // Said once.
+    expect(chats.error, isNull);
+    await tester.pump(const Duration(seconds: 2));
+    asked
+        .removeAt(0)
+        .complete(
+          const ChatHistory(messages: [], expiresAt: null, key: null, keys: []),
+        );
+    await tester.pump(const Duration(minutes: 1));
+    expect(chats.room(_lobby).loaded, isTrue);
+    expect(asked, isEmpty);
+
+    // No right to it: asking again would not help.
+    hear('ready');
+    await refuse(403);
+    await tester.pump(const Duration(minutes: 1));
+    expect(asked, isEmpty);
+
+    // Nobody looks at it any more.
+    hear('ready');
+    await refuse(502);
+    chats.hide();
+    await tester.pump(const Duration(minutes: 1));
+    expect(asked, isEmpty);
   });
 
   test('a new key replaces the one nothing uses any more', () async {

@@ -108,6 +108,14 @@ class Chats extends ChangeNotifier {
   /// The key operation in flight, so a `chat_key` error finds its chat.
   ({String channel, bool request})? _working;
   Timer? _timer;
+
+  /// Loads the open chat again after [_failures] in a row.
+  Timer? _reload;
+  int _failures = 0;
+
+  /// Chats written to or given a key before `ready`, whose channel list may
+  /// not know of it yet.
+  final Set<String> _early = {};
   bool _disposed = false;
 
   /// Bumped by what makes a history still on its way out of date.
@@ -134,6 +142,7 @@ class Chats extends ChangeNotifier {
     _subscription.cancel();
     _incoming.close();
     _timer?.cancel();
+    _reload?.cancel();
     for (final ring in _keys.values) {
       for (final key in ring.values) {
         key.dispose();
@@ -148,8 +157,20 @@ class Chats extends ChangeNotifier {
     open = channel;
     opened.add(channel);
     _count(channel, 0);
+    _failures = 0;
     notifyListeners();
+    await _loadOpen(channel);
+  }
+
+  /// Loads the open chat if it is not, and goes on with what was written in
+  /// it while it couldn't go out.
+  Future<void> _loadOpen(String channel) async {
+    if (channel != open || _disposed) return;
     await prepare(channel);
+    final loaded = _rooms[channel]?.loaded ?? false;
+    if (loaded && (_outbox[channel]?.isNotEmpty ?? false)) {
+      await _flush(channel);
+    }
   }
 
   /// Loads the chat and asks for its key, opened or not.
@@ -263,10 +284,33 @@ class Chats extends ChangeNotifier {
         ..expiresAt = history.expiresAt
         ..loaded = true
         ..key = history.key;
+      if (channel == open) _failures = 0;
     } on ApiException catch (e) {
-      error = e.message;
+      final passing = e.status == 0 || e.status == 429 || e.status >= 500;
+      if (passing && channel == open) {
+        if (_failures == 0) error = e.message;
+        _reload?.cancel();
+        _reload = Timer(
+          retryDelay(_failures++),
+          () => unawaited(_loadOpen(channel)),
+        );
+      } else {
+        error = e.message;
+      }
     }
     notifyListeners();
+  }
+
+  /// Forgets a chat the server has erased, with its pictures and keys.
+  void _erase(String channel) {
+    for (final m in _rooms[channel]?.messages ?? const <ChatMessage>[]) {
+      _forget(m.image);
+    }
+    _rooms[channel] = ChatRoom()..loaded = true;
+    _count(channel, 0);
+    for (final key in _keys.remove(channel)?.values ?? <ChatKey>[]) {
+      key.dispose();
+    }
   }
 
   ChatMessage _reveal(ChatMessage message) {
@@ -477,11 +521,13 @@ class Chats extends ChangeNotifier {
 
   void _apply(GatewayEvent event) {
     final data = event.data;
+    final early = gateway.status != GatewayStatus.ready;
     switch (event.type) {
       case 'chat_message':
         final message = ChatMessage.fromJson(
           (data as Map<String, dynamic>)['message'] as Map<String, dynamic>,
         );
+        if (early) _early.add(message.channel);
         final room = _rooms[message.channel] ??= ChatRoom();
         _reveal(message);
         // A history may be faster than the event.
@@ -510,17 +556,10 @@ class Chats extends ChangeNotifier {
           ];
         }
       case 'chat_cleared':
-        final channel = (data as Map<String, dynamic>)['channel'] as String;
-        for (final m in _rooms[channel]?.messages ?? const <ChatMessage>[]) {
-          _forget(m.image);
-        }
-        _rooms[channel] = ChatRoom()..loaded = true;
-        _count(channel, 0);
-        for (final key in _keys.remove(channel)?.values ?? <ChatKey>[]) {
-          key.dispose();
-        }
+        _erase((data as Map<String, dynamic>)['channel'] as String);
       case 'chat_key':
         final grant = ChatKeyGrant.fromJson(data as Map<String, dynamic>);
+        if (early) _early.add(grant.channel);
         final id = _accept(grant);
         if (id != null && _rooms[grant.channel]?.key == id) {
           if (_working?.channel == grant.channel) _working = null;
@@ -530,6 +569,7 @@ class Chats extends ChangeNotifier {
         _changes++;
         final changed = data as Map<String, dynamic>;
         final channel = changed['channel'] as String;
+        if (early) _early.add(channel);
         _rooms[channel]?.key = changed['key'] as String;
         if (_working?.channel == channel) _working = null;
         _timer?.cancel();
@@ -564,9 +604,21 @@ class Chats extends ChangeNotifier {
         }
       case 'ready':
         _changes++;
+        _reload?.cancel();
+        final erased = {
+          for (final view in gateway.channels)
+            if (view.chatEmpty && !_early.contains(view.channel.id))
+              view.channel.id: view.locked,
+        };
+        _early.clear();
         // Reconnected: what we hold may be stale. The open chat stays on
         // screen while it reloads, the others load on next open.
-        for (final MapEntry(key: channel, value: room) in _rooms.entries) {
+        for (final MapEntry(key: channel, value: room) in [..._rooms.entries]) {
+          if (erased[channel] case final locked?) {
+            _erase(channel);
+            _rooms[channel]!.loaded = !locked;
+            continue;
+          }
           room.loaded = false;
           if (channel == open) continue;
           for (final m in room.messages) {
@@ -575,8 +627,12 @@ class Chats extends ChangeNotifier {
           room.messages = [];
         }
         _working = null;
+        waiting.clear();
         final shown = open;
         if (shown != null) unawaited(show(shown));
+        for (final MapEntry(key: channel, value: queued) in _outbox.entries) {
+          if (channel != shown && queued.isNotEmpty) unawaited(_flush(channel));
+        }
       default:
         return;
     }

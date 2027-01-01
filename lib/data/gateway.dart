@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -21,6 +22,19 @@ import 'protocol.dart';
 import 'session.dart';
 
 enum GatewayStatus { connecting, ready, offline }
+
+/// How long to wait before another try after [failures] before it: up to a
+/// second, twice as long every time, half a minute at most. Somewhere in the
+/// upper half of that, so that a server that comes back isn't asked by
+/// everybody at once.
+Duration retryDelay(int failures, [Random? random]) {
+  final most = min(30000, 1000 << min(failures, 5));
+  return Duration(
+    milliseconds: most ~/ 2 + (random ?? _random).nextInt(most ~/ 2 + 1),
+  );
+}
+
+final _random = Random();
 
 /// One gateway event: its `type` and `data` as the server sent them.
 typedef GatewayEvent = ({String type, dynamic data});
@@ -338,7 +352,7 @@ class Gateway extends ChangeNotifier {
     if (!_disposed) super.notifyListeners();
   }
 
-  Future<void> _dropped() async {
+  void _dropped() {
     _socket = null;
     sessionId = null;
     _awaitingReady?.cancel();
@@ -346,27 +360,27 @@ class Gateway extends ChangeNotifier {
     if (_closed) return;
     status = GatewayStatus.offline;
     notifyListeners();
-    // A deleted session can't reconnect: stop instead of retrying forever.
-    if (ended == null) {
-      try {
-        await session.api.me();
-      } on ApiException catch (e) {
-        if (e.unauthorized) ended = appTexts.connectionSignedOut;
-      }
-    }
-    if (ended != null || _closed) {
-      _closed = true;
-      notifyListeners();
-      return;
-    }
     // Stay Connected says when there is a network again (networkChanged):
     // no tries in the meantime.
     if (_networkGone) return;
-    final delay = Duration(
-      milliseconds: (1000 * (1 << _retry)).clamp(1000, 30000),
-    );
-    _retry = (_retry + 1).clamp(0, 5);
-    _reconnect = Timer(delay, connect);
+    _reconnect = Timer(retryDelay(_retry++), () => unawaited(_tryAgain()));
+  }
+
+  Future<void> _tryAgain() async {
+    _reconnect = null;
+    // A deleted session can't reconnect: stop instead of retrying forever.
+    try {
+      await session.api.me();
+    } on ApiException catch (e) {
+      if (e.unauthorized) {
+        ended = appTexts.connectionSignedOut;
+        _closed = true;
+        notifyListeners();
+      }
+    }
+    // A changed network may have brought it back meanwhile.
+    if (_closed || _networkGone || status != GatewayStatus.offline) return;
+    await connect();
   }
 
   void _receive(String message) {
