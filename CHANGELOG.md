@@ -32,6 +32,13 @@ GitHub.
 - The menu of a person opens at once for moderators too.
 - Volume sliders move smoothly, and the last setting is saved even if you quit
   right after.
+- When the server for calls restarts during a call, what you turn off at that
+  moment stays off. Before, a microphone or a camera turned off while Wisetalk
+  was reconnecting could come back on by itself, and your own camera could show
+  twice. Leaving the call at that moment now closes them too.
+- A microphone that is gone, because the right to speak was taken away or it did
+  not come back after a reconnect, shows as off. Before, the button said that it
+  was on.
 - Linux: after a long call Wisetalk gives its memory back to the system. On
   every system it does less between calls.
 - Avatars are fetched once and kept, also between starts.

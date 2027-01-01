@@ -442,6 +442,20 @@ class Voice extends ChangeNotifier {
   late final link = LinkMonitor(_sampleLink);
 
   lk.Room? _room;
+
+  /// My tracks that are out. After a full reconnect LiveKit publishes them
+  /// again, and has none of them on its own list until then.
+  final Set<lk.LocalTrack> _mine = {};
+
+  /// Turned off in that moment, so they must not come back.
+  final Set<lk.LocalTrack> _unwanted = {};
+
+  /// Publications, by sid, that go because we say so.
+  final Set<String> _taken = {};
+
+  lk.LocalTrack? _held(lk.TrackSource source) =>
+      _mine.where((t) => t.source == source).firstOrNull;
+
   lk.EventsListener<lk.RoomEvent>? _roomEvents;
   _CallKeyProvider? _keys;
   CallKey? _key;
@@ -734,12 +748,15 @@ class Voice extends ChangeNotifier {
       final microphone = _room?.localParticipant?.getTrackPublicationBySource(
         lk.TrackSource.microphone,
       );
+      final held = microphone == null ? _held(lk.TrackSource.microphone) : null;
       // With a sound mixed in the track goes on, and the voice alone is
       // silenced. The capture never stops: starting it takes a moment.
       if (_open || (_mixedSoundOn && !muted)) {
         await microphone?.unmute(stopOnMute: false);
+        await held?.unmute(stopOnMute: false);
       } else {
         await microphone?.mute(stopOnMute: false);
+        await held?.mute(stopOnMute: false);
       }
     } catch (e) {
       debugPrint('cannot open or close the microphone: $e');
@@ -862,29 +879,47 @@ class Voice extends ChangeNotifier {
     await publication.subscribe();
   }
 
+  bool _cameraOpening = false;
+
   Future<void> toggleCamera() async {
-    final local = _room?.localParticipant;
-    if (local == null) return;
+    final room = _room;
+    final local = room?.localParticipant;
+    if (local == null || _cameraOpening) return;
     try {
       if (camera) {
         await _unpublish(lk.TrackSource.camera);
       } else {
-        await local.setCameraEnabled(
-          true,
-          // 720p: plenty for a face, and light on the machine sending it.
-          cameraCaptureOptions: lk.CameraCaptureOptions(
-            deviceId: preferences.camera,
-            params: lk.VideoParametersPresets.h720_169,
-          ),
-        );
+        _cameraOpening = true;
+        await _openCamera(room!, local);
       }
     } catch (e) {
       debugPrint('camera unavailable: $e');
-      error = _texts.voiceCameraUnavailable;
+      if (_room == room) error = _texts.voiceCameraUnavailable;
+    } finally {
+      _cameraOpening = false;
     }
     // Read the state back: unpublish events fire while the call above runs.
     camera = _room?.localParticipant?.isCameraEnabled() ?? false;
     notifyListeners();
+  }
+
+  /// Not with LiveKit's own switch: it leaves the camera open when it can't
+  /// publish it, as when I left meanwhile.
+  Future<void> _openCamera(lk.Room room, lk.LocalParticipant local) async {
+    final track = await lk.LocalVideoTrack.createCameraTrack(
+      // 720p: plenty for a face, and light on the machine sending it.
+      lk.CameraCaptureOptions(
+        deviceId: preferences.camera,
+        params: lk.VideoParametersPresets.h720_169,
+      ),
+    );
+    var out = false;
+    try {
+      if (_room == room) await local.publishVideoTrack(track);
+      out = _room == room;
+    } finally {
+      if (!out) await track.stop();
+    }
   }
 
   /// Whether the microphone is cleaned up: by the device where it can,
@@ -1158,9 +1193,23 @@ class Voice extends ChangeNotifier {
     final local = _room?.localParticipant;
     final publication = local?.getTrackPublicationBySource(source);
     if (local != null && publication != null) {
-      await local.removePublishedTrack(publication.sid);
+      _mine.remove(publication.track);
+      await _take(local, publication.sid);
       _audio.bitrates.remove(publication.track?.mediaStreamTrack.id);
+    } else if (_held(source) case final held?) {
+      _mine.remove(held);
+      _unwanted.add(held);
+      for (final tile
+          in tiles.where((t) => identical(t.track, held)).toList()) {
+        _removeTile(tile.id);
+      }
+      await held.stop();
     }
+  }
+
+  Future<void> _take(lk.LocalParticipant local, String sid) async {
+    _taken.add(sid);
+    await local.removePublishedTrack(sid);
   }
 
   /// Turns the microphone off; a screen's sound mixed into it goes on
@@ -1328,7 +1377,7 @@ class Voice extends ChangeNotifier {
         publishOptions: _streamedSound,
       );
       if (over() && _room == room) {
-        await local.removePublishedTrack(publication.sid);
+        await _take(local, publication.sid);
       }
     } catch (e) {
       debugPrint('cannot stream sound: $e');
@@ -1714,7 +1763,10 @@ class Voice extends ChangeNotifier {
     _roomEvents = null;
     _defaultsTimer?.cancel();
     _defaults = null;
-    final closed = _close(_room, _keys);
+    final closed = _close(_room, _keys, [..._mine]);
+    _mine.clear();
+    _unwanted.clear();
+    _taken.clear();
     unawaited(keepService ? closed : closed.whenComplete(rest));
     _room = null;
     _keys = null;
@@ -1830,7 +1882,8 @@ class Voice extends ChangeNotifier {
     );
     tiles = [
       for (final t in tiles)
-        if (t.id != tile.id) t,
+        // Published again after a reconnect, under another id.
+        if (t.id != tile.id && t.track != track) t,
       tile,
     ];
     notifyListeners();
@@ -2028,7 +2081,18 @@ class Voice extends ChangeNotifier {
 
   /// Leaves a room and drops its key provider, which LiveKit leaves alone and
   /// which would otherwise keep the call key in memory.
-  Future<void> _close(lk.Room? room, _CallKeyProvider? keys) async {
+  /// The microphone, the camera and the screen close first: in the middle of a
+  /// reconnect LiveKit does not know that they are open.
+  Future<void> _close(
+    lk.Room? room,
+    _CallKeyProvider? keys,
+    List<lk.LocalTrack> mine,
+  ) async {
+    try {
+      await Future.wait([for (final track in mine) track.stop()]);
+    } catch (e) {
+      debugPrint('cannot close a track: $e');
+    }
     try {
       await room?.disconnect();
       await room?.dispose();
@@ -2064,108 +2128,7 @@ class Voice extends ChangeNotifier {
         ),
       );
       _room = room;
-      _roomEvents = room.createListener()
-        ..on<lk.ActiveSpeakersChangedEvent>(
-          (e) => speakers.set(e.speakers.map((p) => p.identity)),
-        )
-        ..on<lk.TrackPublishedEvent>((e) {
-          // Away: ask the server not to send the sound that the automatic
-          // subscription is about to bring.
-          if (away && e.publication.kind == lk.TrackType.AUDIO) {
-            unawaited(e.publication.disable());
-          }
-          _refreshMicStates();
-        })
-        ..on<lk.TrackUnpublishedEvent>((_) => _refreshMicStates())
-        ..on<lk.TrackSubscribedEvent>((e) {
-          _quietStats();
-          final track = e.track;
-          if (track is lk.VideoTrack && !e.publication.muted) {
-            _addTile(e.publication, e.participant, track, local: false);
-          }
-          if (track is lk.AudioTrack) {
-            if (away) {
-              // Silent at once, then gone: nothing to receive or decode.
-              track.mediaStreamTrack.enabled = false;
-              unawaited(e.publication.unsubscribe());
-            } else {
-              _applyVolumes();
-            }
-          }
-        })
-        ..on<lk.TrackUnsubscribedEvent>((e) => _removeTile(e.publication.sid))
-        ..on<lk.LocalTrackPublishedEvent>((e) {
-          _quietStats();
-          final track = e.publication.track;
-          if (track is lk.LocalVideoTrack) {
-            _addTile(e.publication, e.participant, track, local: true);
-          }
-          _refreshMicStates();
-        })
-        ..on<lk.LocalTrackUnpublishedEvent>((e) {
-          _removeTile(e.publication.sid);
-          // The system's own "stop sharing" ends up here, or the shared
-          // window closing: only the picture ends, the sound stays
-          // published, silent.
-          if (e.publication.source == lk.TrackSource.screenShareVideo) {
-            screen = false;
-            unawaited(_portal.stop());
-            if (_streaming == null) {
-              unawaited(
-                _mixedSoundOn
-                    ? _stopMixedSound()
-                    : _unpublish(lk.TrackSource.screenShareAudio)
-                          .then((_) => _stopDesktopSound()),
-              );
-            }
-            unawaited(_syncService());
-          }
-          if (e.publication.source == lk.TrackSource.camera) camera = false;
-          _refreshMicStates();
-        })
-        // Other clients mute a camera instead of unpublishing it: drop its
-        // tile so the person shows up with their avatar, not a black frame.
-        ..on<lk.TrackMutedEvent>((e) {
-          if (e.publication.kind == lk.TrackType.VIDEO) {
-            _removeTile(e.publication.sid);
-          }
-          _refreshMicStates();
-        })
-        ..on<lk.TrackUnmutedEvent>((e) {
-          // Unmuting may restart the track, and with it the polling.
-          _quietStats();
-          final track = e.publication.track;
-          if (track is lk.VideoTrack) {
-            _addTile(
-              e.publication,
-              e.participant,
-              track,
-              local: e.participant is lk.LocalParticipant,
-            );
-          }
-          _refreshMicStates();
-        })
-        ..on<lk.ParticipantConnectedEvent>((_) => _refreshMicStates())
-        ..on<lk.ParticipantDisconnectedEvent>((_) => _refreshMicStates())
-        // The server rates everyone's connection every few seconds and
-        // LiveKit tells only of changes.
-        ..on<lk.ParticipantConnectionQualityUpdatedEvent>(
-          (e) => qualities.set(e.participant.identity, e.connectionQuality),
-        )
-        ..on<lk.RoomDisconnectedEvent>((e) {
-          if (_room != room) return;
-          switch (e.reason) {
-            // Kicked, taken over, closed: over for good.
-            case lk.DisconnectReason.clientInitiated ||
-                lk.DisconnectReason.duplicateIdentity ||
-                lk.DisconnectReason.participantRemoved ||
-                lk.DisconnectReason.roomDeleted:
-              _hangUp();
-            // The network, or LiveKit restarting: worth coming back.
-            default:
-              _roomLost();
-          }
-        });
+      watchRoom(room);
 
       await _applyOutput(again: true);
       if (attempt != _attempt) return;
@@ -2200,6 +2163,140 @@ class Voice extends ChangeNotifier {
       error = _texts.voiceCannotConnect;
       _hangUp();
     }
+  }
+
+  /// Follows what happens in [room]; by itself in tests, as [arrive].
+  @visibleForTesting
+  void watchRoom(lk.Room room) {
+    _roomEvents = room.createListener()
+      ..on<lk.ActiveSpeakersChangedEvent>(
+        (e) => speakers.set(e.speakers.map((p) => p.identity)),
+      )
+      ..on<lk.TrackPublishedEvent>((e) {
+        // Away: ask the server not to send the sound that the automatic
+        // subscription is about to bring.
+        if (away && e.publication.kind == lk.TrackType.AUDIO) {
+          unawaited(e.publication.disable());
+        }
+        _refreshMicStates();
+      })
+      ..on<lk.TrackUnpublishedEvent>((_) => _refreshMicStates())
+      ..on<lk.TrackSubscribedEvent>((e) {
+        _quietStats();
+        final track = e.track;
+        if (track is lk.VideoTrack && !e.publication.muted) {
+          _addTile(e.publication, e.participant, track, local: false);
+        }
+        if (track is lk.AudioTrack) {
+          if (away) {
+            // Silent at once, then gone: nothing to receive or decode.
+            track.mediaStreamTrack.enabled = false;
+            unawaited(e.publication.unsubscribe());
+          } else {
+            _applyVolumes();
+          }
+        }
+      })
+      ..on<lk.TrackUnsubscribedEvent>((e) => _removeTile(e.publication.sid))
+      ..on<lk.LocalTrackPublishedEvent>((e) {
+        _quietStats();
+        final track = e.publication.track;
+        if (track is! lk.LocalTrack) return;
+        if (_unwanted.remove(track)) {
+          unawaited(_take(e.participant, e.publication.sid));
+          return;
+        }
+        _mine.add(track);
+        if (track is lk.LocalVideoTrack) {
+          _addTile(e.publication, e.participant, track, local: true);
+        }
+        // The talk key may have gone up while it was not out.
+        if (track.source == lk.TrackSource.microphone) {
+          unawaited(_applyMicrophone());
+        }
+        _refreshMicStates();
+      })
+      ..on<lk.LocalTrackUnpublishedEvent>((e) {
+        _removeTile(e.publication.sid);
+        final track = e.publication.track;
+        _mine.remove(track);
+        final ours = _taken.remove(e.publication.sid);
+        // LiveKit leaves it open when it can't publish it again.
+        if (!ours && track is lk.LocalTrack) unawaited(track.stop());
+        // The system's own "stop sharing" ends up here, or the shared
+        // window closing: only the picture ends, the sound stays
+        // published, silent.
+        if (e.publication.source == lk.TrackSource.screenShareVideo) {
+          screen = false;
+          unawaited(_portal.stop());
+          if (_streaming == null) {
+            unawaited(
+              _mixedSoundOn
+                  ? _stopMixedSound()
+                  : _unpublish(lk.TrackSource.screenShareAudio)
+                        .then((_) => _stopDesktopSound()),
+            );
+          }
+          unawaited(_syncService());
+        }
+        if (e.publication.source == lk.TrackSource.camera) {
+          camera = e.participant.isCameraEnabled();
+        }
+        // Gone with the right to speak, or not out again after a reconnect.
+        // The person turns it on again, also once they have the right back.
+        if (e.publication.source == lk.TrackSource.microphone && !ours) {
+          muted = true;
+          unawaited(_mixedSoundFollows());
+          unawaited(_syncService());
+        }
+        _refreshMicStates();
+      })
+      // Other clients mute a camera instead of unpublishing it: drop its
+      // tile so the person shows up with their avatar, not a black frame.
+      ..on<lk.TrackMutedEvent>((e) {
+        if (e.publication.kind == lk.TrackType.VIDEO) {
+          _removeTile(e.publication.sid);
+        }
+        _refreshMicStates();
+      })
+      ..on<lk.TrackUnmutedEvent>((e) {
+        // Unmuting may restart the track, and with it the polling.
+        _quietStats();
+        final track = e.publication.track;
+        if (track is lk.VideoTrack) {
+          _addTile(
+            e.publication,
+            e.participant,
+            track,
+            local: e.participant is lk.LocalParticipant,
+          );
+        }
+        _refreshMicStates();
+      })
+      ..on<lk.ParticipantConnectedEvent>((_) => _refreshMicStates())
+      ..on<lk.ParticipantDisconnectedEvent>((_) => _refreshMicStates())
+      // The server rates everyone's connection every few seconds and
+      // LiveKit tells only of changes.
+      ..on<lk.ParticipantConnectionQualityUpdatedEvent>(
+        (e) => qualities.set(e.participant.identity, e.connectionQuality),
+      )
+      // Everybody is new after it, and LiveKit does not say that they fell
+      // silent.
+      ..on<lk.RoomReconnectingEvent>((_) => speakers.set(const []))
+      ..on<lk.RoomDisconnectedEvent>((e) {
+        if (_room != room) return;
+        switch (e.reason) {
+          // Kicked, taken over, closed: over for good.
+          case lk.DisconnectReason.clientInitiated ||
+              lk.DisconnectReason.duplicateIdentity ||
+              lk.DisconnectReason.participantRemoved ||
+              lk.DisconnectReason.roomDeleted:
+            _hangUp();
+          // The network, or LiveKit restarting: worth coming back.
+          default:
+            _roomLost();
+        }
+      });
   }
 
   Future<void> _useKey(CallKey key) async {
@@ -2297,6 +2394,10 @@ class Voice extends ChangeNotifier {
           red: true,
         ),
       );
+      if (_room != room) {
+        await track.stop();
+        return;
+      }
       _published = (
         microphone: preferences.microphone,
         processing: _processing,
@@ -2311,10 +2412,12 @@ class Voice extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('microphone unavailable: $e');
-      muted = true;
-      error = _texts.voiceMicrophoneUnavailable;
       // LiveKit stops only a track that it has started itself.
       await track?.stop();
+      // Left meanwhile: what is said now belongs to another call.
+      if (_room != room) return;
+      muted = true;
+      error = _texts.voiceMicrophoneUnavailable;
     }
     await _mixedSoundFollows();
     // After the microphone permission: the service needs it.
