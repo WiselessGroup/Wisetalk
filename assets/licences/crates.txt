@@ -137,8 +137,8 @@ wasm-bindgen-macro-support 0.2.129
 wasm-bindgen-shared 0.2.129
 web-sys 0.3.106
 weezl 0.1.12
-wisetalk-core 2.0.0
-wisetalk-voice 2.0.0
+wisetalk-core 2.3.0
+wisetalk-voice 2.3.0
 wl-clipboard-rs 0.9.4
 x11rb 0.13.2
 x11rb-protocol 0.13.2
@@ -10670,8 +10670,8 @@ windows_x86_64_msvc 0.53.1
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 --------------------------------------------------------------------------------
-wisetalk-core 2.0.0
-wisetalk-voice 2.0.0
+wisetalk-core 2.3.0
+wisetalk-voice 2.3.0
 
 MIT License
 
@@ -10695,8 +10695,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
-wisetalk-core 2.0.0
-wisetalk-voice 2.0.0
+wisetalk-core 2.3.0
+wisetalk-voice 2.3.0
 
 #!/usr/bin/env python3
 """Prints the licences of what a WebAssembly build is made of: `notices.py` for wisetalk-core,
@@ -10772,8 +10772,8 @@ def main():
 if __name__ == "__main__":
     main()
 --------------------------------------------------------------------------------
-wisetalk-core 2.0.0
-wisetalk-voice 2.0.0
+wisetalk-core 2.3.0
+wisetalk-voice 2.3.0
 
 The MIT License (MIT)
 Copyright (c) 2021 Hendrik Schröter
