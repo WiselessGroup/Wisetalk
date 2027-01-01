@@ -6,8 +6,13 @@
 // written over, and a new device key looks to others like a changed one. So
 // it throws [SecretsUnavailable], and nothing ever falls back to plain text.
 
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'windows_store.dart';
 
 /// The store is locked, broken or not running.
 class SecretsUnavailable implements Exception {
@@ -41,10 +46,20 @@ class SystemSecrets implements Secrets {
 
   final FlutterSecureStorage _storage;
 
+  static final _windows = WindowsStore(
+    () async => File(
+      '${(await getApplicationSupportDirectory()).path}'
+      '/flutter_secure_storage.dat',
+    ),
+  );
+
+  Future<T> _do<T>(Future<T> Function() action) =>
+      Platform.isWindows ? _windows.run(action) : action();
+
   @override
   Future<String?> read(String key) async {
     try {
-      return await _storage.read(key: key);
+      return await _do(() => _storage.read(key: key));
     } catch (error) {
       throw SecretsUnavailable(error);
     }
@@ -53,7 +68,7 @@ class SystemSecrets implements Secrets {
   @override
   Future<void> write(String key, String value) async {
     try {
-      await _storage.write(key: key, value: value);
+      await _do(() => _storage.write(key: key, value: value));
     } catch (error) {
       throw SecretsUnavailable(error);
     }
@@ -62,7 +77,7 @@ class SystemSecrets implements Secrets {
   @override
   Future<void> delete(String key) async {
     try {
-      await _storage.delete(key: key);
+      await _do(() => _storage.delete(key: key));
     } catch (error) {
       debugPrint('secret storage could not delete $key: $error');
     }
