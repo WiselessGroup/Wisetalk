@@ -22,6 +22,9 @@ Duration? retryUnlessLocked(int count, Object error) {
 String tokenKey(Uri origin) => 'token:$origin';
 String deviceKey(Uri origin) => 'device:$origin';
 
+/// Who the token belongs to, as the server said last.
+String meKey(Uri origin) => 'me:$origin';
+
 /// The guest passport of a server, see [SignedIn.passport]; outlives the
 /// session token, goes with the server.
 String passportKey(Uri origin) => 'passport:$origin';
@@ -153,6 +156,7 @@ class ServersNotifier extends AsyncNotifier<Servers> {
   /// Forgets a server with its session token, device keys and guest passport.
   Future<void> remove(Uri origin) => _change((now) async {
     await _secrets.delete(tokenKey(origin));
+    await _secrets.delete(meKey(origin));
     await _secrets.delete(deviceKey(origin));
     await _secrets.delete(passportKey(origin));
     return Servers([

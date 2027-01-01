@@ -287,7 +287,7 @@ class Chats extends ChangeNotifier {
       if (channel == open) _failures = 0;
     } on ApiException catch (e) {
       final passing = e.status == 0 || e.status == 429 || e.status >= 500;
-      if (passing && channel == open) {
+      if (passing && channel == open && !_disposed) {
         if (_failures == 0) error = e.message;
         _reload?.cancel();
         _reload = Timer(

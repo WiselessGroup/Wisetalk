@@ -68,6 +68,7 @@ class WisetalkApp extends ConsumerWidget {
     ref.watch(stayConnectedProvider);
     // Closing the window leaves Wisetalk running, on the desktop.
     ref.watch(trayProvider);
+    ref.watch(preferencesSavedProvider);
     final router = ref.watch(routerProvider);
     return ValueListenableBuilder(
       valueListenable: ref.watch(preferencesProvider).language,

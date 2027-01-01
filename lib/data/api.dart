@@ -2,9 +2,11 @@
 // the JSON of wisetalk_core::api.
 
 import 'dart:convert';
+import 'dart:io' show HttpClient;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 import '../l10n/app_localizations.dart';
 import 'address.dart';
@@ -30,6 +32,14 @@ class Me {
     role: json['role'] as String?,
     avatar: json['avatar'] as int?,
   );
+
+  Map<String, dynamic> toJson() => {
+    'display_name': displayName,
+    'id': id,
+    'username': username,
+    'role': role,
+    'avatar': avatar,
+  };
 
   final String displayName;
 
@@ -198,12 +208,20 @@ class Downloads {
 
 /// A refusal from the server, with the message it gave for people.
 class ApiException implements Exception {
-  const ApiException(this.status, this.message);
+  const ApiException(this.status, this.message, {this.code});
 
   final int status;
   final String message;
 
+  /// The kind of a refusal; `null` when the answer is not the server's, but a
+  /// proxy's, say.
+  final String? code;
+
   bool get unauthorized => status == 401;
+
+  /// The session is of no use any more: signed out elsewhere, expired, or
+  /// banned.
+  bool get endsSession => unauthorized || (status == 403 && code != null);
 
   @override
   String toString() => message;
@@ -212,11 +230,19 @@ class ApiException implements Exception {
 /// Talks to one server, as one session when [token] is set.
 class Api {
   Api(this.origin, {this.token, http.Client? client})
-    : _client = client ?? http.Client();
+    : _client =
+          client ??
+          IOClient(
+            HttpClient()
+              ..maxConnectionsPerHost = 6
+              ..idleTimeout = const Duration(seconds: 60),
+          );
 
   final Uri origin;
   final String? token;
   final http.Client _client;
+
+  void close() => _client.close();
 
   Uri _url(String path, [Map<String, String>? query]) =>
       serverUrl(origin, '/api$path', query);
@@ -245,7 +271,7 @@ class Api {
       throw ApiException(0, appTexts.apiUnreachableCheck);
     }
     if (response.statusCode >= 400) {
-      throw ApiException(response.statusCode, _message(response));
+      throw _refusal(response);
     }
     final text = utf8.decode(response.bodyBytes);
     if (text.isEmpty) return null;
@@ -258,21 +284,29 @@ class Api {
 
   /// What the server said went wrong, for people, in their language when
   /// it names the problem (WLK-14).
-  String _message(http.Response response) {
+  ApiException _refusal(http.Response response) {
     try {
       final json = jsonDecode(utf8.decode(response.bodyBytes));
       if (json is Map<String, dynamic> && json['message'] is String) {
-        return problemText(
-          appTexts,
-          json['problem'],
-          json['message'] as String,
-          code: json['error'] as String?,
+        final code = json['error'] as String?;
+        return ApiException(
+          response.statusCode,
+          problemText(
+            appTexts,
+            json['problem'],
+            json['message'] as String,
+            code: code,
+          ),
+          code: code,
         );
       }
     } on FormatException {
       // Not one of our errors: a proxy's page, say.
     }
-    return appTexts.apiRefused(response.statusCode);
+    return ApiException(
+      response.statusCode,
+      appTexts.apiRefused(response.statusCode),
+    );
   }
 
   Future<ServerInfo> server() async {
@@ -397,7 +431,7 @@ class Api {
       throw ApiException(0, appTexts.apiUnreachable);
     }
     if (response.statusCode >= 400) {
-      throw ApiException(response.statusCode, _message(response));
+      throw _refusal(response);
     }
   }
 
@@ -414,7 +448,7 @@ class Api {
       throw ApiException(0, appTexts.apiUnreachable);
     }
     if (response.statusCode >= 400) {
-      throw ApiException(response.statusCode, _message(response));
+      throw _refusal(response);
     }
     return response.bodyBytes;
   }
@@ -503,7 +537,7 @@ class Api {
       throw ApiException(0, appTexts.apiUnreachable);
     }
     if (response.statusCode >= 400) {
-      throw ApiException(response.statusCode, _message(response));
+      throw _refusal(response);
     }
     final json = jsonDecode(utf8.decode(response.bodyBytes));
     return (json as Map<String, dynamic>)['avatar'] as int;

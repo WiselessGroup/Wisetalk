@@ -304,6 +304,19 @@ class Preferences extends ChangeNotifier {
   }
 }
 
+/// Has the preferences saved before the app is hidden or closed.
+final preferencesSavedProvider = Provider<void>((ref) {
+  final preferences = ref.read(preferencesProvider);
+  final life = AppLifecycleListener(
+    onHide: () => unawaited(preferences.save()),
+    onExitRequested: () async {
+      await preferences.save();
+      return AppExitResponse.exit;
+    },
+  );
+  ref.onDispose(life.dispose);
+});
+
 final preferencesProvider = Provider<Preferences>((ref) {
   final preferences = Preferences(ref.read(secretsProvider));
   // Reports start once the saved choice is read, and follow it.
@@ -315,16 +328,6 @@ final preferencesProvider = Provider<Preferences>((ref) {
   ref.listen(serversProvider, (_, next) {
     if (next.hasValue && preferences.unread) unawaited(preferences.load());
   });
-  final life = AppLifecycleListener(
-    onHide: () => unawaited(preferences.save()),
-    onExitRequested: () async {
-      await preferences.save();
-      return AppExitResponse.exit;
-    },
-  );
-  ref.onDispose(() {
-    life.dispose();
-    preferences.dispose();
-  });
+  ref.onDispose(preferences.dispose);
   return preferences;
 });

@@ -45,6 +45,9 @@ class Gateway extends ChangeNotifier {
   final Session session;
   final LocalDevice device;
 
+  /// Told what the server says of us now, see [_askAboutMe].
+  void Function(Me me)? onMe;
+
   GatewayStatus status = GatewayStatus.connecting;
 
   /// This connection's id, also its identity in calls; `null` until ready.
@@ -63,7 +66,7 @@ class Gateway extends ChangeNotifier {
   String? ended;
 
   /// The session is over for good and signing in again is the way back:
-  /// the sign-in provider ended it, not a ban.
+  /// somebody ended it, and not with a ban while we were connected.
   bool mustSignIn = false;
 
   /// The server knows this device under another account: only a device of
@@ -199,10 +202,9 @@ class Gateway extends ChangeNotifier {
         if (results.contains(ConnectivityResult.none)) return;
         if (_socket != null) {
           _probe();
-        } else if (_reconnect != null) {
+        } else if (_reconnect?.isActive ?? false) {
           // Waiting out the backoff: the new network may well work now.
           _reconnect!.cancel();
-          _reconnect = null;
           _retry = 0;
           unawaited(connect());
         }
@@ -287,6 +289,7 @@ class Gateway extends ChangeNotifier {
     status = GatewayStatus.connecting;
     error = null;
     notifyListeners();
+    unawaited(_askAboutMe());
     final origin = session.server.origin;
     final url = serverUrl(
       origin,
@@ -363,24 +366,32 @@ class Gateway extends ChangeNotifier {
     // Stay Connected says when there is a network again (networkChanged):
     // no tries in the meantime.
     if (_networkGone) return;
-    _reconnect = Timer(retryDelay(_retry++), () => unawaited(_tryAgain()));
+    _reconnect = Timer(retryDelay(_retry++), connect);
   }
 
-  Future<void> _tryAgain() async {
-    _reconnect = null;
-    // A deleted session can't reconnect: stop instead of retrying forever.
+  /// Asked along with connecting: the session starts with what the server
+  /// said of us the last time. And one that is over can't connect, which the
+  /// socket does not tell from a server that is down.
+  Future<void> _askAboutMe() async {
+    final known = (role, myAvatar);
     try {
-      await session.api.me();
-    } on ApiException catch (e) {
-      if (e.unauthorized) {
-        ended = appTexts.connectionSignedOut;
-        _closed = true;
-        notifyListeners();
+      final me = await session.api.me();
+      if (_disposed) return;
+      onMe?.call(me);
+      // Changed meanwhile: that is newer.
+      if ((role, myAvatar) == known) {
+        role = me.role;
+        myAvatar = me.avatar;
       }
+      notifyListeners();
+    } on ApiException catch (e) {
+      if (!e.endsSession || _closed) return;
+      ended = e.unauthorized ? appTexts.connectionSignedOut : e.message;
+      mustSignIn = true;
+      _closed = true;
+      _reconnect?.cancel();
+      notifyListeners();
     }
-    // A changed network may have brought it back meanwhile.
-    if (_closed || _networkGone || status != GatewayStatus.offline) return;
-    await connect();
   }
 
   void _receive(String message) {

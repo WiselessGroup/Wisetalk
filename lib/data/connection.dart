@@ -37,7 +37,9 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
     session.server.origin,
     account: session.me.id,
   );
-  final gateway = Gateway(session, device);
+  final gateway = Gateway(session, device)
+    ..onMe = (me) =>
+        unawaited(ref.read(sessionProvider.notifier).remember(session, me));
   final trust = KeyWatch(
     ref.read(secretsProvider),
     session.server.origin,
