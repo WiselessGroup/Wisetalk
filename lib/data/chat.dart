@@ -705,7 +705,8 @@ class Chats extends ChangeNotifier {
         _early.clear();
         // Reconnected: what we hold may be stale. The open chat stays on
         // screen while it reloads, the others load on next open.
-        for (final MapEntry(key: channel, value: room) in [..._rooms.entries]) {
+        for (final MapEntry(key: channel, value: room)
+            in _rooms.entries.toList()) {
           if (erased[channel] case final locked?) {
             _erase(channel);
             _rooms[channel]!.loaded = !locked;

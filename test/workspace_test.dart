@@ -4,7 +4,7 @@
 import 'dart:async';
 import 'dart:collection';
 
-import 'package:flutter/gestures.dart' show kSecondaryButton;
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout, kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -439,7 +439,9 @@ void main() {
     await tester.pump();
     expect(drawn, findsNothing);
     await tester.tap(find.text('You’re sharing your screen'));
-    await tester.pumpAndSettle();
+    // It could have become a double click.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.pump();
     expect(drawn, findsOne);
     await window.close();
   });

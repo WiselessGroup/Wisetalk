@@ -619,7 +619,11 @@ class _MessageTileState extends State<_MessageTile> {
         onMenu: _menu,
         leaves: (press) => _text.currentState?.answers(press) ?? false,
         child: Container(
-          color: _hovered ? palette.fill.withValues(alpha: 0.09) : null,
+          // Never without one: the message would be built anew under the
+          // pointer, and what is selected in it lost.
+          color: _hovered
+              ? palette.fill.withValues(alpha: 0.09)
+              : Colors.transparent,
           padding: EdgeInsets.fromLTRB(12, widget.continues ? 1 : 8, 8, 1),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
