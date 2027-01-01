@@ -127,7 +127,7 @@ class Manager {
           max: 2,
           onChanged: (volume) {
             preferences.volumes[key] = volume;
-            preferences.changed();
+            preferences.changed(sliding: true);
           },
         ),
         _item(

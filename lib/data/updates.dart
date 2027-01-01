@@ -123,7 +123,10 @@ class Updates extends ChangeNotifier {
   }
 
   /// Quits, applies the update and starts the new version.
-  Future<void> restart() => restartToUpdate();
+  Future<void> restart() async {
+    await _preferences.save();
+    await restartToUpdate();
+  }
 }
 
 /// This build's version for people, `dev` while developing.

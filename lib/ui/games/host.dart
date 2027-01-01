@@ -43,9 +43,9 @@ const _beak = Offset(450, 545);
 Future<void> _showMenu(BuildContext context, Offset at, Howly howly) {
   final texts = AppLocalizations.of(context);
   final preferences = howly.preferences;
-  void change(VoidCallback then) {
+  void change(VoidCallback then, {bool sliding = false}) {
     then();
-    preferences.changed();
+    preferences.changed(sliding: sliding);
   }
 
   return showActions(context, at, [
@@ -64,7 +64,8 @@ Future<void> _showMenu(BuildContext context, Offset at, Howly howly) {
     if (preferences.howly) ...[
       VolumeEntry(
         value: preferences.howlyVolume,
-        onChanged: (volume) => change(() => preferences.howlyVolume = volume),
+        onChanged: (volume) =>
+            change(() => preferences.howlyVolume = volume, sliding: true),
       ),
       const PopupMenuDivider(),
       for (final tongue in tongues)

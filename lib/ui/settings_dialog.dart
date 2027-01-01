@@ -207,9 +207,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
     }
   }
 
-  void _change(void Function() edit) {
+  void _change(void Function() edit, {bool sliding = false}) {
     setState(edit);
-    _prefs.changed();
+    _prefs.changed(sliding: sliding);
   }
 
   /// Which microphone, camera or speakers: the system's own, or one of
@@ -431,8 +431,10 @@ class _SettingsDialogState extends State<SettingsDialog> {
                     divisions: 20,
                     semanticFormatterCallback: (value) =>
                         texts.personVolume((value * 100).round()),
-                    onChanged: (value) =>
-                        _change(() => _prefs.howlyVolume = value),
+                    onChanged: (value) => _change(
+                      () => _prefs.howlyVolume = value,
+                      sliding: true,
+                    ),
                   ),
                 ),
               ),
@@ -509,7 +511,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 value: _prefs.keepRunning,
                 onChanged: (on) => _change(() => _prefs.keepRunning = on),
               ),
-              ButtonRow(label: texts.trayQuit, onTap: quitApp),
+              ButtonRow(label: texts.trayQuit, onTap: () => quitApp(_prefs)),
             ],
           ),
         if (crashReports.available)

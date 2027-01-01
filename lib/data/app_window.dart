@@ -10,6 +10,8 @@ import 'dart:ui' show AppExitType;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'preferences.dart';
+
 const _window = MethodChannel('net.wiseless.wisetalk/window');
 
 final bool isDesktop =
@@ -39,8 +41,10 @@ Future<void> showWindow() async {
 }
 
 /// Quits whatever closing the window does.
-Future<void> quitApp() =>
-    ServicesBinding.instance.exitApplication(AppExitType.required);
+Future<void> quitApp(Preferences preferences) async {
+  await preferences.save();
+  await ServicesBinding.instance.exitApplication(AppExitType.required);
+}
 
 /// Makes the window a small one over the others, or puts it back. On Wayland
 /// only small: no app there can put itself on top, but the person can, from

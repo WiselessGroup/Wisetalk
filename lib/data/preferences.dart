@@ -6,8 +6,10 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../src/rust/api/voice.dart';
@@ -229,52 +231,75 @@ class Preferences extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(save());
     language.dispose();
     super.dispose();
   }
 
   /// Saves and tells everyone listening (the call applies the change).
-  void changed() {
+  /// [sliding] while a slider moves: it is saved once it rests, since a
+  /// write to the system's store may hold up the window.
+  void changed({bool sliding = false}) {
     notifyListeners();
+    _resting?.cancel();
+    if (sliding) {
+      _resting = Timer(const Duration(milliseconds: 500), _write);
+    } else {
+      unawaited(_write());
+    }
+  }
+
+  Timer? _resting;
+
+  /// Writes what a slider left unsaved, before the app goes.
+  Future<void> save() async {
+    if (!(_resting?.isActive ?? false)) return;
+    _resting!.cancel();
+    try {
+      await _write();
+    } on SecretsUnavailable catch (e) {
+      debugPrint('cannot save preferences: $e');
+    }
+  }
+
+  Future<void> _write() async {
     if (_unread) return;
-    unawaited(
-      _secrets.write(
-        _key,
-        jsonEncode({
-          'microphone': microphone,
-          'camera': camera,
-          'speaker': speaker,
-          'speakerphone': speakerphone,
-          // Two, as versions before 2.0 read the first.
-          'processing': processing != VoiceProcessing.off,
-          'voice_isolation': processing == VoiceProcessing.isolation,
-          'push_to_talk': pushToTalk,
-          'volumes': volumes,
-          'silenced': silenced.toList(),
-          'stream_volumes': streamVolumes,
-          'silenced_streams': silencedStreams.toList(),
-          'cues': cues,
-          'howly': howly,
-          'howly_volume': howlyVolume,
-          'howly_language': howlyLanguage,
-          'shortcuts': {
-            for (final MapEntry(:key, :value) in shortcutChanges.entries)
-              key.name: value?.toString(),
-          },
-          'portal_shortcuts': [for (final a in portalShortcuts) a.name],
-          'crash_reports': crashReports,
-          'show_ping_and_loss': showPingAndLoss,
-          'notify_messages': notifyMessages,
-          'notify_summons': notifySummons,
-          'keep_running': keepRunning,
-          'stay_connected': stayConnected,
-          'battery_asked': batteryAsked,
-          'screen_sound': screenSound,
-          'screen_quality': screenQuality,
-          'collapsed': collapsed.toList(),
-          'language': language.value,
-        }),
-      ),
+    await _secrets.write(
+      _key,
+      jsonEncode({
+        'microphone': microphone,
+        'camera': camera,
+        'speaker': speaker,
+        'speakerphone': speakerphone,
+        // Two, as versions before 2.0 read the first.
+        'processing': processing != VoiceProcessing.off,
+        'voice_isolation': processing == VoiceProcessing.isolation,
+        'push_to_talk': pushToTalk,
+        'volumes': volumes,
+        'silenced': silenced.toList(),
+        'stream_volumes': streamVolumes,
+        'silenced_streams': silencedStreams.toList(),
+        'cues': cues,
+        'howly': howly,
+        'howly_volume': howlyVolume,
+        'howly_language': howlyLanguage,
+        'shortcuts': {
+          for (final MapEntry(:key, :value) in shortcutChanges.entries)
+            key.name: value?.toString(),
+        },
+        'portal_shortcuts': [for (final a in portalShortcuts) a.name],
+        'crash_reports': crashReports,
+        'show_ping_and_loss': showPingAndLoss,
+        'notify_messages': notifyMessages,
+        'notify_summons': notifySummons,
+        'keep_running': keepRunning,
+        'stay_connected': stayConnected,
+        'battery_asked': batteryAsked,
+        'screen_sound': screenSound,
+        'screen_quality': screenQuality,
+        'collapsed': collapsed.toList(),
+        'language': language.value,
+      }),
     );
   }
 }
@@ -290,6 +315,16 @@ final preferencesProvider = Provider<Preferences>((ref) {
   ref.listen(serversProvider, (_, next) {
     if (next.hasValue && preferences.unread) unawaited(preferences.load());
   });
-  ref.onDispose(preferences.dispose);
+  final life = AppLifecycleListener(
+    onHide: () => unawaited(preferences.save()),
+    onExitRequested: () async {
+      await preferences.save();
+      return AppExitResponse.exit;
+    },
+  );
+  ref.onDispose(() {
+    life.dispose();
+    preferences.dispose();
+  });
   return preferences;
 });

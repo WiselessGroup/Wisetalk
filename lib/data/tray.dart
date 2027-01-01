@@ -95,7 +95,7 @@ class Tray {
       add(texts.workspaceRestartToUpdate, _updates.restart);
     }
     menu.addSeparator();
-    add(texts.trayQuit, quitApp);
+    add(texts.trayQuit, () => quitApp(_preferences));
     icon.setContextMenu(menu);
     icon.setContextMenuTrigger(
       // Where a menu bar icon is clicked, its menu opens.

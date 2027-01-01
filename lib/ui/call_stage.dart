@@ -317,7 +317,7 @@ class SoundStrip extends StatelessWidget {
                   onChanged: (value) {
                     preferences.silencedStreams.remove(key);
                     preferences.streamVolumes[key] = value;
-                    preferences.changed();
+                    preferences.changed(sliding: true);
                   },
                 ),
               ),

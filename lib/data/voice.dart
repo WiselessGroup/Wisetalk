@@ -294,6 +294,7 @@ class Voice extends ChangeNotifier {
     _audio.onNegotiated = _keepProcessing;
     _subscription = gateway.events.listen(_onEvent);
     gateway.addListener(_gatewayChanged);
+    _applied = _deviceChoices;
     preferences.addListener(_preferencesChanged);
     if (Platform.isAndroid) {
       _lifecycle = AppLifecycleListener(onStateChange: _sightChanged);
@@ -987,12 +988,27 @@ class Voice extends ChangeNotifier {
     }
   }
 
+  /// The settings that devices follow, as they were applied last.
+  late Record _applied;
+
+  Record get _deviceChoices => (
+    preferences.microphone,
+    preferences.speaker,
+    preferences.camera,
+    preferences.speakerphone,
+    preferences.processing,
+  );
+
   /// Applies a changed setting to the call: speakers and volumes at once,
   /// the microphone by publishing it again, the camera by switching it.
   Future<void> _preferencesChanged() async {
     unawaited(_applyMicrophone());
-    await _applyOutput();
     _applyVolumes();
+    // A volume slider tells of every step: no listing of devices for those.
+    final choices = _deviceChoices;
+    if (choices == _applied) return;
+    _applied = choices;
+    await _applyOutput();
     await _cleaner.use(preferences.processing);
     final room = _room;
     if (room == null || state != VoiceState.connected) return;
