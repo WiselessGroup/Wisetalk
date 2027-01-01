@@ -9,6 +9,9 @@ GitHub.
   tiles too small to tell who is who. Whoever speaks, raises a hand or shares a
   screen comes to the first page, and the videos on other pages are not
   received.
+- Linux and Windows: several videos at once share one beat of 30 frames a second,
+  where each of them used to have the whole window drawn again. Two cameras
+  already cost the processor noticeably less.
 - Your own shared screen is a card that says so. Click it to see the picture. An
   app that is hidden no longer draws your camera and your screen for nobody.
 - A screen shared for “Video and Games” goes out in 1080p at most, also from a

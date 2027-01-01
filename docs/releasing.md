@@ -98,6 +98,35 @@ On macOS Xcode checks libwebrtc against a checksum in flutter_webrtc. Not covere
 are libwebrtc on Android, which Gradle fetches, and `livekit_ffi` on both, which
 is changed while it is packed.
 
+## Our copy of a file of flutter_webrtc
+
+`native/flutter_webrtc/flutter_video_renderer.cc` is a changed copy of
+`common/cpp/src/flutter_video_renderer.cc` of the plugin, and
+`cmake/flutter_webrtc.cmake` has Linux and Windows build it in place of the
+plugin's own. That goes for every build: the scripts, the workflow and
+`flutter run`. macOS and the phones have renderers of their own, which we leave
+as they are. Our changes are marked `Wisetalk:` in the file, and its first lines
+say why they are there. It stays under the plugin's licence, which lies next to
+it.
+
+The build stops, and so does `scripts/check.sh`, when the plugin has another
+version than the copy was made from, or its file another checksum. Then renew
+the copy:
+
+1. Get the plugin's old and new version of the file, from
+   `~/.pub-cache/hosted/pub.dev/flutter_webrtc-<version>` or the
+   [repository](https://github.com/flutter-webrtc/flutter-webrtc), and see what
+   changed in between: `diff -u <old> <new>`. Look whether it still does what
+   ours is there for. If the plugin does it by itself now, delete
+   `native/flutter_webrtc` and `cmake/flutter_webrtc.cmake`, with its lines in
+   the two `CMakeLists.txt` and in `scripts/check.sh`.
+2. Bring our marked changes into the new file:
+   `git merge-file native/flutter_webrtc/flutter_video_renderer.cc <old> <new>`.
+3. Write the new version into the first lines of the copy, and the version and
+   the checksum (`sha256sum <new>`) into `cmake/flutter_webrtc.cmake`. Copy the
+   plugin's `LICENSE` if it changed.
+4. Build for Linux and for Windows, and look at a call with two videos.
+
 ## Measuring
 
 Before a release, `scripts/measure.sh [seconds] [pid]` prints the CPU, wakeups

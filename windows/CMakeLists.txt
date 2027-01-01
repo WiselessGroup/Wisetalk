@@ -56,6 +56,7 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/flutter_webrtc.cmake")
 
 # runner/app_sound.cpp works inside flutter_webrtc: with its headers, built as
 # the plugin builds itself (its classes change shape without the first), and

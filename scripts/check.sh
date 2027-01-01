@@ -18,6 +18,10 @@ cd "$(dirname "$0")/.."
 )
 python3 scripts/crate-licences.py
 flutter pub get --enforce-lockfile
+# Our copy of a file of flutter_webrtc still belongs to the version we use. The
+# builds for Linux and Windows check it too.
+cmake -DFLUTTER_WEBRTC=linux/flutter/ephemeral/.plugin_symlinks/flutter_webrtc \
+    -P cmake/flutter_webrtc.cmake
 python3 scripts/dart-licences.py
 flutter_rust_bridge_codegen generate
 # Committed like the bindings, so a build needs neither step.
