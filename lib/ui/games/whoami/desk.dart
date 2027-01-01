@@ -104,6 +104,11 @@ class _DeskState extends State<Desk> {
   /// In the order of the person's language, near enough.
   List<Found> _sorted = const [];
   List<Found> _drawn = const [];
+
+  /// What fits the search, and whether nothing goes by exactly that. Found
+  /// anew when the text or the list changes, not with every build.
+  List<Found> _found = const [];
+  bool _unknown = false;
   int _round = 0;
   Draft? _draft;
 
@@ -142,6 +147,7 @@ class _DeskState extends State<Desk> {
         };
         _sorted = [...all]..sort((a, b) => by[a]!.compareTo(by[b]!));
         _drawn = surprise(all);
+        _search();
       });
     } on Exception {
       if (mounted) setState(() => _failed = true);
@@ -191,21 +197,20 @@ class _DeskState extends State<Desk> {
     if (_draft case final draft?) widget.onSend(draft);
   }
 
-  /// What fits the search, and my own words when nothing goes by them.
-  (List<Found>, String?) _offered() {
+  void _search() {
     final all = _all ?? const [];
     final text = _text;
-    if (text.isEmpty) return (_sorted, null);
-    return (
-      find(all, text),
-      widget.words != null && named(all, text) == null ? text : null,
-    );
+    _found = text.isEmpty ? _sorted : find(all, text);
+    _unknown = text.isNotEmpty && named(all, text) == null;
   }
 
+  /// My own words, when nothing goes by them.
+  String? get _own => widget.words != null && _unknown ? _text : null;
+
   void _enter() {
-    final (found, own) = _offered();
-    if (_active >= 0 && _active < found.length) {
-      _take(found[_active]);
+    final own = _own;
+    if (_active >= 0 && _active < _found.length) {
+      _take(_found[_active]);
     } else if (_active >= 0 && own != null) {
       _write((index: null, name: GameText(own), emoji: null));
     } else if (_draft != null) {
@@ -219,8 +224,7 @@ class _DeskState extends State<Desk> {
     if (event is KeyUpEvent || _query.value.isComposingRangeValid) {
       return KeyEventResult.ignored;
     }
-    final (found, own) = _offered();
-    final count = found.length + (own == null ? 0 : 1);
+    final count = _found.length + (_own == null ? 0 : 1);
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown when _active < count - 1:
         _move(_active + 1);
@@ -229,6 +233,7 @@ class _DeskState extends State<Desk> {
       case LogicalKeyboardKey.escape when _query.text.isNotEmpty:
         setState(() {
           _query.clear();
+          _search();
           _active = -1;
         });
       default:
@@ -316,7 +321,7 @@ class _DeskState extends State<Desk> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 12,
                         children: [
-                          _search(context),
+                          _searchField(context),
                           if (_showsIdeas) _ideas(context),
                           Expanded(
                             child: Material(
@@ -437,7 +442,7 @@ class _DeskState extends State<Desk> {
                   color: GameLook.of(context).wood,
                   child: Padding(
                     padding: sides.copyWith(top: 8, bottom: 6),
-                    child: _search(context),
+                    child: _searchField(context),
                   ),
                 ),
               ),
@@ -539,12 +544,10 @@ class _DeskState extends State<Desk> {
     );
   }
 
-  Widget _search(BuildContext context) {
+  Widget _searchField(BuildContext context) {
     final palette = context.palette;
     final look = GameLook.of(context);
     final texts = AppLocalizations.of(context);
-    final text = _text;
-    final (found, own) = _offered();
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: color, width: width),
@@ -554,9 +557,9 @@ class _DeskState extends State<Desk> {
       children: [
         Semantics(
           liveRegion: true,
-          label: text.isEmpty
+          label: _text.isEmpty
               ? ''
-              : texts.gamesWhoPickFound(found.length + (own == null ? 0 : 1)),
+              : texts.gamesWhoPickFound(_found.length + (_own == null ? 0 : 1)),
           child: const SizedBox.square(dimension: 1),
         ),
         Focus(
@@ -575,8 +578,8 @@ class _DeskState extends State<Desk> {
             onChanged: (_) {
               _toList();
               setState(() {
-                final (found, own) = _offered();
-                _active = _text.isEmpty || (found.isEmpty && own == null)
+                _search();
+                _active = _text.isEmpty || (_found.isEmpty && _own == null)
                     ? -1
                     : 0;
               });
@@ -687,7 +690,7 @@ class _DeskState extends State<Desk> {
     }
     final all = _all;
     if (all == null) return alone(Text(texts.chatLoading, style: quiet));
-    final (found, own) = _offered();
+    final (found, own) = (_found, _own);
     final count = found.length + (own == null ? 0 : 1);
     if (count == 0) return alone(Text(texts.gamesWhoPickNone, style: quiet));
     final pictured = all.any((one) => one.character.emoji != null);

@@ -19,6 +19,7 @@ import 'package:wisetalk/ui/games/whoami/note.dart';
 import 'package:wisetalk/ui/games/whoami/podium.dart';
 import 'package:wisetalk/ui/games/whoami/roster.dart';
 import 'package:wisetalk/ui/games/whoami/scene.dart';
+import 'package:wisetalk/ui/games/whoami/search.dart' show debugSearches;
 
 import '../find_icon.dart';
 import 'world.dart';
@@ -140,6 +141,20 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await table.rest();
       expect(find.text('Surprise Me'), findsOne);
+      await close(table);
+    });
+
+    testWidgets('a letter is one search, and a rebuild none', (tester) async {
+      final table = await stand(tester, 'who-choosing');
+      debugSearches = 0;
+      await tester.enterText(find.byType(TextField), 'nobody goes by it');
+      await table.rest();
+      expect(debugSearches, 1);
+      tester.element(find.byType(Desk)).markNeedsBuild();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(debugSearches, 1);
       await close(table);
     });
 

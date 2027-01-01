@@ -3,21 +3,32 @@
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../data/games.dart';
+
+/// A name as [fold] leaves it, without its spaces, and its words.
+typedef _Name = ({String folded, String solid, List<String> words});
+
+_Name _name(String folded) =>
+    (folded: folded, solid: _solid(folded), words: folded.split(' '));
 
 class Found {
   Found(this.index, this.character)
-    : keys = {
-        for (final name in [...character.name.all, ...character.aliases])
-          fold(name),
-      }.toList();
+    : _names = [
+        for (final folded in {
+          for (final name in [...character.name.all, ...character.aliases])
+            fold(name),
+        })
+          _name(folded),
+      ];
 
   /// The place in the preset, which is how the server knows it.
   final int index;
   final PresetCharacter character;
 
-  /// Every name and alias as [fold] leaves it.
-  final List<String> keys;
+  /// Every name and alias once.
+  final List<_Name> _names;
 }
 
 /// Letters with their accents, by the letter without.
@@ -94,43 +105,50 @@ int _typos(String query, String key) {
   return row.reduce(min);
 }
 
-int? _closeness(String query, String key) {
-  final (q, k) = (_solid(query), _solid(key));
+int? _closeness(_Name query, _Name name) {
+  final (q, k) = (query.solid, name.solid);
   if (k == q) return 0;
   if (k.startsWith(q)) return 1;
-  final words = key.split(' ');
-  if (query.split(' ').every((part) => words.any((w) => w.startsWith(part)))) {
+  if (query.words.every((part) => name.words.any((w) => w.startsWith(part)))) {
     return 2;
   }
   return k.contains(q) ? 3 : null;
 }
 
+/// How many times [find] went through a list, in debug builds.
+@visibleForTesting
+int debugSearches = 0;
+
 /// Those that go by [query], the closest first. Typos count only when nothing
 /// else fits.
 List<Found> find(List<Found> all, String query) {
-  final folded = fold(query);
-  if (folded.isEmpty) return all;
-  List<Found> ranked(int? Function(String key) rank) {
+  assert(() {
+    debugSearches++;
+    return true;
+  }());
+  final wanted = _name(fold(query));
+  if (wanted.folded.isEmpty) return all;
+  List<Found> ranked(int? Function(_Name name) rank) {
     final by = <int, List<Found>>{};
     for (final one in all) {
-      final ranks = one.keys.map(rank).nonNulls;
+      final ranks = one._names.map(rank).nonNulls;
       if (ranks.isNotEmpty) (by[ranks.reduce(min)] ??= []).add(one);
     }
     return [for (final rank in by.keys.toList()..sort()) ...by[rank]!];
   }
 
-  final close = ranked((key) => _closeness(folded, key));
-  final q = _solid(folded);
+  final close = ranked((name) => _closeness(wanted, name));
+  final q = wanted.solid;
   final forgiven = q.length > 5
       ? 2
       : q.length > 3
       ? 1
       : 0;
   if (close.isNotEmpty || forgiven == 0) return close;
-  return ranked((key) {
+  return ranked((name) {
     final off = [
-      _solid(key),
-      ...key.split(' '),
+      name.solid,
+      ...name.words,
     ].map((part) => _typos(q, part)).reduce(min);
     return off <= forgiven ? off : null;
   });
@@ -140,7 +158,9 @@ List<Found> find(List<Found> all, String query) {
 Found? named(List<Found> all, String text) {
   final name = _solid(fold(text));
   if (name.isEmpty) return null;
-  return all.where((one) => one.keys.any((k) => _solid(k) == name)).firstOrNull;
+  return all
+      .where((one) => one._names.any((known) => known.solid == name))
+      .firstOrNull;
 }
 
 /// Three to choose from, others than the [last] three when there are enough.
