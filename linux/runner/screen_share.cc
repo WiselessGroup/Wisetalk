@@ -19,6 +19,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -107,6 +108,88 @@ void ToI420(const uint8_t* source, int stride, int width, int height,
   }
 }
 
+// Makes a picture smaller by averaging: every pixel of the small one is the
+// mean of the part of the large one it covers. Four bytes per pixel.
+class Shrinker {
+ public:
+  // The picture, its stride being four times `to_width`. Good until the next.
+  const uint8_t* Run(const uint8_t* source, int stride, int width, int height,
+                     int to_width, int to_height) {
+    if (width != columns_.from || to_width != columns_.to) {
+      columns_ = Cover(width, to_width);
+    }
+    if (height != rows_.from || to_height != rows_.to) {
+      rows_ = Cover(height, to_height);
+    }
+    sums_.resize(4 * static_cast<size_t>(width));
+    small_.resize(4 * static_cast<size_t>(to_width) * to_height);
+    uint8_t* out = small_.data();
+    for (int y = 0; y < to_height; y++) {
+      std::fill(sums_.begin(), sums_.end(), 0);
+      for (int part = rows_.start[y]; part < rows_.start[y + 1]; part++) {
+        const uint8_t* in =
+            source + static_cast<ptrdiff_t>(rows_.at[part]) * stride;
+        const uint16_t share = rows_.share[part];
+        uint16_t* sums = sums_.data();
+        for (int i = 0; i < 4 * width; i++) {
+          sums[i] = static_cast<uint16_t>(sums[i] + in[i] * share);
+        }
+      }
+      for (int x = 0; x < to_width; x++) {
+        uint32_t pixel[4] = {1 << 15, 1 << 15, 1 << 15, 1 << 15};
+        for (int part = columns_.start[x]; part < columns_.start[x + 1];
+             part++) {
+          const uint16_t* sums = sums_.data() + 4 * columns_.at[part];
+          for (int i = 0; i < 4; i++) pixel[i] += sums[i] * columns_.share[part];
+        }
+        for (int i = 0; i < 4; i++) *out++ = static_cast<uint8_t>(pixel[i] >> 16);
+      }
+    }
+    return small_.data();
+  }
+
+ private:
+  // Of which pixels each of fewer pixels is made, and the share of each in
+  // 256ths. Those of pixel n are from start[n] to before start[n + 1].
+  struct Parts {
+    int from = 0;
+    int to = 0;
+    std::vector<int> start;
+    std::vector<int> at;
+    std::vector<uint16_t> share;
+  };
+
+  static Parts Cover(int from, int to) {
+    Parts parts;
+    parts.from = from;
+    parts.to = to;
+    for (int64_t n = 0; n < to; n++) {
+      parts.start.push_back(static_cast<int>(parts.at.size()));
+      // In units of 1 / to of a large pixel, `from` of which make a small one.
+      const int64_t begin = n * from;
+      const int64_t end = begin + from;
+      // Rounded as a running sum, so that the shares make up 256.
+      int64_t before = 0;
+      for (int64_t at = begin / to; at * to < end; at++) {
+        const int64_t covered = std::min((at + 1) * to, end) - begin;
+        const int64_t sum = (256 * covered + from / 2) / from;
+        if (sum == before) continue;
+        parts.at.push_back(static_cast<int>(at));
+        parts.share.push_back(static_cast<uint16_t>(sum - before));
+        before = sum;
+      }
+    }
+    parts.start.push_back(static_cast<int>(parts.at.size()));
+    return parts;
+  }
+
+  Parts columns_;
+  Parts rows_;
+  // 255 times 256 still fits.
+  std::vector<uint16_t> sums_;
+  std::vector<uint8_t> small_;
+};
+
 struct Share {
   FlMethodChannel* channel = nullptr;
   // The start call, until the person has answered the portal.
@@ -120,6 +203,8 @@ struct Share {
   std::string session;
   std::string stream_id;
   int64_t fps = 30;
+  // No larger than 1080p, whichever way the picture is turned.
+  bool shrink = false;
 
   int remote = -1;
   GstElement* pipeline = nullptr;
@@ -128,6 +213,7 @@ struct Share {
   std::unique_ptr<LoopbackCapturer> sound;
   // Used by GStreamer's thread alone.
   std::vector<uint8_t> i420;
+  Shrinker shrinker;
 };
 
 FlMethodChannel* g_channel = nullptr;
@@ -223,10 +309,23 @@ GstFlowReturn NewSample(GstAppSink* sink, gpointer user_data) {
   if (!gst_video_frame_map(&frame, &info, buffer, GST_MAP_READ)) {
     return GST_FLOW_OK;
   }
-  const int stride = GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0);
+  int stride = GST_VIDEO_FRAME_PLANE_STRIDE(&frame, 0);
   const uint8_t* pixels =
       static_cast<const uint8_t*>(GST_VIDEO_FRAME_PLANE_DATA(&frame, 0)) +
       static_cast<ptrdiff_t>(top) * stride + 4 * left;
+  const double scale = std::min(1920.0 / std::max(width, height),
+                                1080.0 / std::min(width, height));
+  if (share->shrink && scale < 1) {
+    const int to_width = static_cast<int>(std::lround(width * scale)) & ~1;
+    const int to_height = static_cast<int>(std::lround(height * scale)) & ~1;
+    if (to_width > 0 && to_height > 0) {
+      pixels = share->shrinker.Run(pixels, stride, width, height, to_width,
+                                   to_height);
+      width = to_width;
+      height = to_height;
+      stride = 4 * to_width;
+    }
+  }
   const size_t luma = static_cast<size_t>(width) * height;
   share->i420.resize(luma + luma / 2);
   uint8_t* y = share->i420.data();
@@ -512,6 +611,7 @@ void Start(FlMethodCall* call) {
   FlValue* arguments = fl_method_call_get_args(call);
   FlValue* stream = fl_value_lookup_string(arguments, "stream");
   FlValue* fps = fl_value_lookup_string(arguments, "fps");
+  FlValue* shrink = fl_value_lookup_string(arguments, "shrink");
   if (!CanReadPicture()) {
     g_autoptr(FlValue) outcome = fl_value_new_string("no-plugin");
     fl_method_call_respond_success(call, outcome, nullptr);
@@ -522,6 +622,7 @@ void Start(FlMethodCall* call) {
   g_share->cancellable = g_cancellable_new();
   g_share->stream_id = fl_value_get_string(stream);
   g_share->fps = fl_value_get_int(fps);
+  g_share->shrink = fl_value_get_bool(shrink);
   g_bus_get(G_BUS_TYPE_SESSION, g_share->cancellable, BusReady, g_share);
 }
 

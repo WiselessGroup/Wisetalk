@@ -155,6 +155,23 @@ List<StatsReport> ofTrack(List<StatsReport> reports, String track) {
   ];
 }
 
+/// How large the picture of [track] comes from the camera or the screen; `null`
+/// before the first frame.
+({int width, int height})? sourceSize(List<StatsReport> reports, String track) {
+  for (final report in reports) {
+    final values = report.values;
+    if (report.type != 'media-source' || values['trackIdentifier'] != track) {
+      continue;
+    }
+    final (width, height) = (
+      _integer(values['width']) ?? 0,
+      _integer(values['height']) ?? 0,
+    );
+    if (width > 0 && height > 0) return (width: width, height: height);
+  }
+  return null;
+}
+
 /// Reads one round of reports: [microphone] about the microphone (empty when
 /// it's off, see [ofTrack]), [others] from every connection.
 LinkSample readStats(

@@ -19,6 +19,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
@@ -132,8 +133,9 @@ enum ScreenQuality {
     ),
     lk.DegradationPreference.maintainResolution,
   ),
-  // A desktop is captured at its own size, often above 1080p. Short of
-  // bitrate or processor, motion gives up pixels and keeps its frames.
+  // A desktop is captured at its own size, often above 1080p: motion is held
+  // to that (see [holdTo1080p]). Short of bitrate or processor, it gives up
+  // more pixels and keeps its frames.
   motion(
     lk.VideoParametersPresets.screenShareH1080FPS30,
     lk.DegradationPreference.maintainFramerate,
@@ -151,6 +153,31 @@ enum ScreenQuality {
         screenShareEncoding: parameters.encoding,
         degradationPreference: degradation,
       );
+}
+
+/// Has the encoder send a picture of [width] by [height] no larger than 1080p,
+/// whichever way it is turned. [published] has the scale of every layer as
+/// livekit_client chose it for a 1080p picture, which it takes each screen for.
+/// Whether anything changed in [encodings].
+@visibleForTesting
+bool holdTo1080p(
+  List<rtc.RTCRtpEncoding> encodings,
+  List<double> published, {
+  required int width,
+  required int height,
+}) {
+  final over = max(
+    1.0,
+    max(max(width, height) / 1920, min(width, height) / 1080),
+  );
+  var changed = false;
+  for (final (i, encoding) in encodings.indexed) {
+    final wanted = published[i] * over;
+    if (((encoding.scaleResolutionDownBy ?? 1) - wanted).abs() < 0.01) continue;
+    encoding.scaleResolutionDownBy = wanted;
+    changed = true;
+  }
+  return changed;
 }
 
 /// Whether a screen share can carry its sound. On Windows libwebrtc records
@@ -1398,7 +1425,11 @@ class Voice extends ChangeNotifier {
     final fps = quality.parameters.encoding!.maxFramerate;
     try {
       final stream = await rtc.createLocalMediaStream('local');
-      final answer = await _portal.start(stream, fps: fps);
+      final answer = await _portal.start(
+        stream,
+        fps: fps,
+        shrink: quality == ScreenQuality.motion,
+      );
       // Left the call with the dialog open.
       final left = _room != room;
       if (left || answer != PortalAnswer.shared) {
@@ -1463,12 +1494,53 @@ class Voice extends ChangeNotifier {
     lk.LocalParticipant local,
     lk.LocalVideoTrack video,
     ScreenQuality quality,
-  ) => local.publishVideoTrack(
-    video,
-    publishOptions: quality.publish(
-      _room!.roomOptions.defaultVideoPublishOptions,
-    ),
-  );
+  ) async {
+    await local.publishVideoTrack(
+      video,
+      publishOptions: quality.publish(
+        _room!.roomOptions.defaultVideoPublishOptions,
+      ),
+    );
+    if (quality == ScreenQuality.motion) _holdScreen(video);
+  }
+
+  /// Holds [video] to 1080p while it is out. Only its frames tell how large it
+  /// is, and a shared window may grow later.
+  void _holdScreen(lk.LocalVideoTrack video) {
+    List<double>? published;
+    var asking = false;
+    Timer.periodic(const Duration(seconds: 1), (timer) async {
+      final sender = video.sender;
+      final out = _room?.localParticipant
+          ?.getTrackPublicationBySource(lk.TrackSource.screenShareVideo)
+          ?.track;
+      if (out != video || sender == null) return timer.cancel();
+      if (asking) return;
+      asking = true;
+      try {
+        final size = sourceSize(
+          await sender.getStats(),
+          video.mediaStreamTrack.id!,
+        );
+        final parameters = sender.parameters;
+        final encodings = parameters.encodings;
+        if (size == null || encodings == null) return;
+        published ??= [for (final e in encodings) e.scaleResolutionDownBy ?? 1];
+        if (holdTo1080p(
+          encodings,
+          published!,
+          width: size.width,
+          height: size.height,
+        )) {
+          await sender.setParameters(parameters);
+        }
+      } catch (e) {
+        debugPrint('cannot hold the screen to 1080p: $e');
+      } finally {
+        asking = false;
+      }
+    });
+  }
 
   /// What setScreenShareEnabled does with captureScreenAudio, but with the
   /// sound's own publish options: it would publish it as a microphone (the

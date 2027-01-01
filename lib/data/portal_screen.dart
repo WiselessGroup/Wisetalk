@@ -31,8 +31,13 @@ class PortalScreen {
   /// Something is shared, or the dialog is open.
   bool get active => _active;
 
-  /// Asks what to share and puts it into [stream] as a video track.
-  Future<PortalAnswer> start(rtc.MediaStream stream, {required int fps}) async {
+  /// Asks what to share and puts it into [stream] as a video track; with
+  /// [shrink] no larger than 1080p.
+  Future<PortalAnswer> start(
+    rtc.MediaStream stream, {
+    required int fps,
+    bool shrink = false,
+  }) async {
     // The dialog is open already.
     if (_active) return PortalAnswer.cancelled;
     _channel.setMethodCallHandler(_called);
@@ -42,6 +47,7 @@ class PortalScreen {
       answer = switch (await _channel.invokeMethod<String>('start', {
         'stream': stream.id,
         'fps': fps,
+        'shrink': shrink,
       })) {
         'shared' => PortalAnswer.shared,
         'cancelled' => PortalAnswer.cancelled,
