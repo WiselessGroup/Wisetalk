@@ -5,7 +5,7 @@
 #   scripts/build-linux.sh <version>
 #
 # Needs Flutter with the Linux desktop toolchain, rustup, vpk, squashfs-tools,
-# zstd and zsync. Build on the oldest system you want to run on: an AppImage
+# zstd, zsync and binutils. Build on the oldest system you want to run on: an AppImage
 # needs the same or a newer glibc.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,6 +34,9 @@ mkdir -p "$app/usr/bin" "$app/usr/share/metainfo" \
   "$app/usr/share/icons/hicolor/512x512/apps" \
   "$app/usr/share/icons/hicolor/scalable/apps"
 cp -a build/linux/x64/release/bundle/. "$app/usr/bin/"
+# Symbols nobody reads on somebody else's computer: 6 MB of them. The build
+# keeps its own copy, for a crash in native code.
+strip --strip-unneeded "$app"/usr/bin/lib/*.so
 cp packaging/linux/AppRun "$app/AppRun"
 # What the Licences page shows, as a file to read without the app.
 mkdir -p "$app/usr/share/licenses/wisetalk"

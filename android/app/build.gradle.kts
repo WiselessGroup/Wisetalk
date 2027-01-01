@@ -57,9 +57,13 @@ android {
         }
     }
 
-    // The desktop tray's library, built for every platform: 6.6 MB no phone loads.
     packaging {
-        jniLibs.excludes += "**/libcnativeapi.so"
+        jniLibs {
+            // The desktop tray's library, built for every platform: 6.6 MB no phone loads.
+            excludes += "**/libcnativeapi.so"
+            // Compressed: the file comes straight from GitHub, and no store does it on the way.
+            useLegacyPackaging = true
+        }
     }
 }
 

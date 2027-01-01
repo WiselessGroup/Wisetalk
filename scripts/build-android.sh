@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Builds dist/Wisetalk-<version>.apk: one APK for every phone, with arm64, arm
-# and x86_64 in one file.
+# Builds dist/Wisetalk-<version>.apk: one APK for every phone, with arm64 and
+# arm in one file. x86_64 would add two thirds to it for emulators and a few
+# Chromebooks.
 #
 #   scripts/build-android.sh <version>
 #
@@ -35,6 +36,7 @@ fi
 mkdir -p dist
 flutter pub get --enforce-lockfile
 flutter build apk --release --build-name="$base" \
+  --target-platform android-arm,android-arm64 \
   --build-number=$((major * 1000000 + minor * 1000 + patch)) \
   --dart-define=WISETALK_VERSION="$version" \
   --dart-define=WISETALK_SENTRY_DSN="${WISETALK_SENTRY_DSN:-}"

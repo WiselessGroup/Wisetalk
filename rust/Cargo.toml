@@ -67,3 +67,19 @@ opt-level = 3
 lto = "fat"
 codegen-units = 1
 strip = true
+
+# tract brings a whole framework to run one model: made small, except
+# where the time goes (tract-linalg, wisetalk-voice and the transforms), as in
+# core's `voice` profile, which doesn't reach over here.
+[profile.release.package]
+ndarray.opt-level = "z"
+tract-core.opt-level = "z"
+tract-data.opt-level = "z"
+tract-extra.opt-level = "z"
+tract-hir.opt-level = "z"
+tract-nnef.opt-level = "z"
+tract-onnx.opt-level = "z"
+tract-onnx-opl.opt-level = "z"
+tract-pulse.opt-level = "z"
+tract-pulse-opl.opt-level = "z"
+tract-transformers.opt-level = "z"
