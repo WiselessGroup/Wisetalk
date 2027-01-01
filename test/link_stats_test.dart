@@ -114,6 +114,45 @@ void main() {
     expect(compareStats(now, before).incomingLoss, closeTo(5, 1e-9));
   });
 
+  test('finds the microphone among all that a connection sends', () {
+    final all = [
+      report('SA1', 'media-source', {'trackIdentifier': 'voice'}),
+      report('SV1', 'media-source', {'trackIdentifier': 'camera'}),
+      report('OT01V1', 'outbound-rtp', {
+        'kind': 'video',
+        'bytesSent': 900000,
+        'mediaSourceId': 'SV1',
+        'codecId': 'COT01_96',
+      }),
+      report('COT01_96', 'codec', {'mimeType': 'video/VP8'}),
+      report('RI01V1', 'remote-inbound-rtp', {
+        'localId': 'OT01V1',
+        'fractionLost': 0.5,
+      }),
+      for (final r in microphone())
+        report(r.id, r.type, {
+          ...r.values,
+          if (r.type == 'outbound-rtp') 'mediaSourceId': 'SA1',
+          if (r.type == 'remote-inbound-rtp') 'localId': 'OT01A1',
+        }),
+    ];
+    final sample = readStats(
+      Duration.zero,
+      microphone: ofTrack(all, 'voice'),
+      others: [all],
+    );
+    expect(sample.micBytes, 10000);
+    expect(sample.codec, 'audio/opus');
+    expect(sample.outgoingLoss, 0.015);
+    expect(sample.rtt, 0.042);
+    expect(ofTrack(all, 'somebody else'), isEmpty);
+
+    // With the microphone off the connection still tells the ping.
+    final off = readStats(Duration.zero, others: [all]);
+    expect(off.micBytes, isNull);
+    expect(off.rtt, 0.042);
+  });
+
   test('takes the worst incoming audio jitter', () {
     final sample = readStats(
       Duration.zero,

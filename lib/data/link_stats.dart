@@ -2,10 +2,9 @@
 // microphone's codec and bitrate, read from WebRTC's getStats(). Pure: what
 // the reports say goes in, numbers come out, so it's tested without a call.
 //
-// The reports come from the microphone's sender and from the receivers of
-// the tracks we are subscribed to. WebRTC answers a sender's or receiver's
-// getStats() with its RTP stream and everything that stream refers to: the
-// codec, the server's receiver report (remote-inbound-rtp) and the
+// The reports come from the two connections of a call, one to publish with and
+// one to subscribe with, each asked once for all it knows: the RTP streams,
+// their codecs, the server's receiver reports (remote-inbound-rtp) and the
 // transport with its selected candidate pair, which carries the ping.
 
 import 'package:flutter_webrtc/flutter_webrtc.dart' show StatsReport;
@@ -126,8 +125,38 @@ double? _rtt(List<StatsReport> reports) {
   return null;
 }
 
-/// Reads one round of reports: [microphone] from the microphone's sender
-/// (empty when it's off), [others] from every other sender and receiver.
+/// Of all the [reports] of a connection those about the [track] it sends, with
+/// those about the way there; nothing when it doesn't send it.
+List<StatsReport> ofTrack(List<StatsReport> reports, String track) {
+  final sources = {
+    for (final r in reports)
+      if (r.type == 'media-source' && r.values['trackIdentifier'] == track)
+        r.id,
+  };
+  final streams = [
+    for (final r in reports)
+      if (r.type == 'outbound-rtp' &&
+          sources.contains(r.values['mediaSourceId']))
+        r,
+  ];
+  if (streams.isEmpty) return const [];
+  final ids = {for (final s in streams) s.id};
+  final codecs = {for (final s in streams) s.values['codecId']};
+  return [
+    ...streams,
+    for (final r in reports)
+      if (switch (r.type) {
+        'remote-inbound-rtp' => ids.contains(r.values['localId']),
+        'codec' => codecs.contains(r.id),
+        'transport' || 'candidate-pair' => true,
+        _ => false,
+      })
+        r,
+  ];
+}
+
+/// Reads one round of reports: [microphone] about the microphone (empty when
+/// it's off, see [ofTrack]), [others] from every connection.
 LinkSample readStats(
   Duration at, {
   List<StatsReport> microphone = const [],

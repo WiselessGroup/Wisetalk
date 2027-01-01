@@ -2312,48 +2312,30 @@ class Voice extends ChangeNotifier {
     });
   }
 
-  /// One round of stats for [link]: the microphone's sender, and the
-  /// receivers of everything we're subscribed to plus our other senders
-  /// (for the ping when the microphone is off). Each getStats() is one
-  /// call into WebRTC, made only while the numbers are on screen.
+  /// One round of stats for [link], from the call's connections. Each
+  /// getStats() is one call into WebRTC, made only while the numbers are on
+  /// screen.
   Future<LinkSample?> _sampleLink(Duration at) async {
     final room = _room;
     final local = room?.localParticipant;
-    if (room == null || local == null || state != VoiceState.connected) {
-      return null;
-    }
-    Future<List<rtc.StatsReport>> stats(
-      Future<List<rtc.StatsReport>>? asked,
-    ) async {
-      try {
-        return await asked ?? const [];
-      } catch (e) {
-        // A track that just went away; the next round won't ask for it.
-        debugPrint('no stats this time: $e');
-        return const [];
-      }
-    }
-
-    final mic = local
-        .getTrackPublicationBySource(lk.TrackSource.microphone)
-        ?.track;
-    final others = [
-      for (final publication in local.trackPublications.values)
-        if (publication.source != lk.TrackSource.microphone)
-          publication.track?.sender?.getStats(),
-      for (final remote in room.remoteParticipants.values)
-        for (final publication in remote.trackPublications.values)
-          publication.track?.receiver?.getStats(),
-    ].nonNulls;
-    final results = await Future.wait([
-      stats(mic?.sender?.getStats()),
-      for (final asked in others) stats(asked),
+    if (local == null || state != VoiceState.connected) return null;
+    final microphone = _microphone?.mediaStreamTrack.id;
+    final reports = await Future.wait([
+      for (final connection in _audio.connections)
+        connection.getStats().catchError((Object e) {
+          // Closed just now; the next round won't ask it.
+          debugPrint('no stats this time: $e');
+          return const <rtc.StatsReport>[];
+        }),
     ]);
     if (room != _room) return null;
     return readStats(
       at,
-      microphone: results.first,
-      others: results.skip(1).toList(),
+      microphone: [
+        if (microphone != null)
+          for (final connection in reports) ...ofTrack(connection, microphone),
+      ],
+      others: reports,
     );
   }
 

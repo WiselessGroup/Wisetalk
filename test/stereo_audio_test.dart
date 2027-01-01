@@ -43,6 +43,12 @@ class _PeerConnection extends Fake implements rtc.RTCPeerConnection {
   Future<void> setLocalDescription(
     rtc.RTCSessionDescription description,
   ) async {}
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  Future<void> dispose() async {}
 }
 
 String section(String mid, String fmtp, {String? track}) => [
@@ -96,6 +102,16 @@ void main() {
 
     expect(inner.onSelectedCandidatePairChanged, heard);
     expect(pc.onSelectedCandidatePairChanged, heard);
+  });
+
+  test('knows the connections that are open', () async {
+    final audio = StereoAudio();
+    final first = StereoPeerConnection(_PeerConnection(''), audio);
+    final second = StereoPeerConnection(_PeerConnection(''), audio);
+    expect(audio.connections, [first, second]);
+    await first.close();
+    await first.dispose();
+    expect(audio.connections, [second]);
   });
 
   test('tells of what it publishes, not of what it subscribes to', () async {

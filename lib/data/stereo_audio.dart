@@ -45,6 +45,9 @@ class StereoAudio {
   /// The connection a room publishes with has taken an offer or its answer.
   void Function()? onNegotiated;
 
+  /// The connections of the rooms that are open: two for each.
+  final connections = <rtc.RTCPeerConnection>[];
+
   lk.Room room(lk.RoomOptions options) => lk.Room(
     engine: lk_engine.Engine(
       connectOptions: const lk.ConnectOptions(),
@@ -109,7 +112,9 @@ class StereoSocket extends lk_ws.LiveKitWebSocket {
 /// one LiveKit publishes with, the one that answers subscribes.
 @visibleForTesting
 class StereoPeerConnection implements rtc.RTCPeerConnection {
-  StereoPeerConnection(this._pc, this._audio);
+  StereoPeerConnection(this._pc, this._audio) {
+    _audio.connections.add(this);
+  }
 
   final rtc.RTCPeerConnection _pc;
   final StereoAudio _audio;
@@ -298,7 +303,10 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
       _pc.getConnectionState();
 
   @override
-  Future<void> dispose() => _pc.dispose();
+  Future<void> dispose() {
+    _audio.connections.remove(this);
+    return _pc.dispose();
+  }
 
   @override
   Map<String, dynamic> get getConfiguration => _pc.getConfiguration;
@@ -348,7 +356,10 @@ class StereoPeerConnection implements rtc.RTCPeerConnection {
   @override
   Future<void> restartIce() => _pc.restartIce();
   @override
-  Future<void> close() => _pc.close();
+  Future<void> close() {
+    _audio.connections.remove(this);
+    return _pc.close();
+  }
 
   @override
   rtc.RTCDTMFSender createDtmfSender(rtc.MediaStreamTrack track) =>
