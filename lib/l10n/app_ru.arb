@@ -410,6 +410,7 @@
   "callWaitingForKey": "Ждём ключ звонка…",
   "callEncrypted": "Сквозное шифрование",
   "videoScreen": "{name} · экран",
+  "videoSharing": "Вы показываете экран",
   "videoFullScreen": "На весь экран",
   "videoExitFullScreen": "Выйти из полноэкранного режима",
   "videoFloat": "Показать поверх других окон",

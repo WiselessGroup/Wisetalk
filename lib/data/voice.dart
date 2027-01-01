@@ -22,7 +22,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
-    show AppLifecycleListener, AppLifecycleState;
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:livekit_client/livekit_client.dart' as lk;
 
@@ -1702,10 +1702,16 @@ class Voice extends ChangeNotifier {
   /// Desktop: the window is hidden or minimized, or shows again. A window
   /// out of sight draws no frames, so its videos stay in the widget tree and
   /// LiveKit goes on receiving them; without their views it stops within a
-  /// moment (adaptive stream).
+  /// moment (adaptive stream). My own videos have no such switch: the stage
+  /// leaves them out, in one frame that has to be asked for.
+  bool get outOfSight => _outOfSight;
   set outOfSight(bool value) {
     if (value == _outOfSight) return;
     _outOfSight = value;
+    if (tiles.any((t) => t.local)) {
+      notifyListeners();
+      if (value) WidgetsBinding.instance.scheduleForcedFrame();
+    }
     if (value) {
       for (final tile in tiles) {
         if (tile.local) continue;

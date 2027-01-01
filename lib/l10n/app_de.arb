@@ -410,6 +410,7 @@
   "callWaitingForKey": "Warte auf den Anrufschlüssel…",
   "callEncrypted": "Ende-zu-Ende-verschlüsselt",
   "videoScreen": "{name} · Bildschirm",
+  "videoSharing": "Du teilst deinen Bildschirm",
   "videoFullScreen": "Vollbild",
   "videoExitFullScreen": "Vollbild beenden",
   "videoFloat": "Über anderen Apps anzeigen",

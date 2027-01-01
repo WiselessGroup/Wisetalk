@@ -982,6 +982,7 @@ class _VideoGrid extends StatelessWidget {
                               ? null
                               : voice.qualities.of(tile.session),
                           focused: tile.id == focused,
+                          drawn: !(tile.local && voice.outOfSight),
                           onTap: () => onTap(tile),
                           onFullScreen: () => onFullScreen(tile),
                           onFloat: tile.screen && !tile.local && onFloat != null
@@ -1031,6 +1032,7 @@ class _VideoTileView extends StatelessWidget {
     required this.hand,
     required this.quality,
     required this.focused,
+    required this.drawn,
     required this.tools,
     required this.onTap,
     required this.onFullScreen,
@@ -1048,6 +1050,9 @@ class _VideoTileView extends StatelessWidget {
   /// Someone else's connection, for bars when it's poor.
   final ValueListenable<lk.ConnectionQuality>? quality;
   final bool focused;
+
+  /// Somebody may see it.
+  final bool drawn;
   final VoidCallback onTap;
   final VoidCallback onFullScreen;
   final VoidCallback? onFloat;
@@ -1077,6 +1082,10 @@ class _VideoTileView extends StatelessWidget {
                     away: away,
                     hand: hand,
                     quality: quality,
+                    drawn: drawn,
+                    // Every frame of it is as large as the monitor, and drawn
+                    // by the computer that encodes it: only when asked for.
+                    card: tile.local && tile.screen && !focused,
                   ),
                   if (tools)
                     Positioned(
@@ -1118,6 +1127,8 @@ class _Video extends StatelessWidget {
     this.away = false,
     this.hand = false,
     this.quality,
+    this.drawn = true,
+    this.card = false,
   });
 
   final VideoTile tile;
@@ -1127,6 +1138,10 @@ class _Video extends StatelessWidget {
   final bool away;
   final bool hand;
   final ValueListenable<lk.ConnectionQuality>? quality;
+  final bool drawn;
+
+  /// Words instead of the picture.
+  final bool card;
 
   @override
   Widget build(BuildContext context) {
@@ -1139,7 +1154,35 @@ class _Video extends StatelessWidget {
         // Behind a full-screen video or the small window tickers are off, and
         // nobody sees this. LiveKit takes any view in the tree for a visible
         // one and would go on receiving it.
-        if (TickerMode.valuesOf(context).enabled)
+        if (card)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  const Flexible(
+                    child: WiselessIcon(
+                      WiselessIcons.monitorUp,
+                      size: 28,
+                      color: Colors.white70,
+                    ),
+                  ),
+                  Flexible(
+                    child: Text(
+                      texts.videoSharing,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (drawn && TickerMode.valuesOf(context).enabled)
           lk.VideoTrackRenderer(
             tile.track,
             fit: lk.VideoViewFit.contain,
@@ -1241,8 +1284,15 @@ class _FullScreenVideoState extends State<FullScreenVideo> {
   }
 
   void _changed() {
-    if (!widget.voice.tiles.any((t) => t.id == widget.tile.id)) _close();
+    if (!widget.voice.tiles.any((t) => t.id == widget.tile.id)) {
+      _close();
+    } else if (_drawn != _drawnNow) {
+      setState(() => _drawn = _drawnNow);
+    }
   }
+
+  late bool _drawn = _drawnNow;
+  bool get _drawnNow => !(widget.tile.local && widget.voice.outOfSight);
 
   void _close() {
     if (_closed) return;
@@ -1272,6 +1322,7 @@ class _FullScreenVideoState extends State<FullScreenVideo> {
                     quality: tile.local
                         ? null
                         : widget.voice.qualities.of(tile.session),
+                    drawn: _drawn,
                   ),
                   Positioned(
                     top: 8,

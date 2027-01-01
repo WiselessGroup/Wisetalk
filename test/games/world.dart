@@ -930,6 +930,9 @@ class FakeVoice extends Fake with ChangeNotifier implements Voice {
   bool screen = false;
 
   @override
+  bool outOfSight = false;
+
+  @override
   bool hushed = false;
 
   @override

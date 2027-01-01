@@ -403,6 +403,43 @@ void main() {
     await window.close();
   });
 
+  testWidgets('my own videos are drawn only for who sees them', (tester) async {
+    final window = _Window(tester);
+    final _Window(:voice) = window;
+    await window.open();
+    final drawn = find.byType(lk.VideoTrackRenderer);
+    voice
+      ..tiles = videos(cameras: 1)
+      ..notifyListeners();
+    await tester.pump();
+    expect(drawn, findsOne);
+    voice.outOfSight = true;
+    await tester.pump();
+    expect(drawn, findsNothing);
+    voice.outOfSight = false;
+    await tester.pump();
+    expect(drawn, findsOne);
+
+    voice
+      ..tiles = [
+        VideoTile(
+          id: 'mine',
+          session: 's0',
+          name: 'You',
+          screen: true,
+          local: true,
+          track: voice.tiles.single.track,
+        ),
+      ]
+      ..notifyListeners();
+    await tester.pump();
+    expect(drawn, findsNothing);
+    await tester.tap(find.text('You’re sharing your screen'));
+    await tester.pumpAndSettle();
+    expect(drawn, findsOne);
+    await window.close();
+  });
+
   testWidgets('the menu of a person does not wait for the server', (
     tester,
   ) async {

@@ -410,6 +410,7 @@
   "callWaitingForKey": "Esperando la clave de la llamada…",
   "callEncrypted": "Cifrado de extremo a extremo",
   "videoScreen": "{name} · pantalla",
+  "videoSharing": "Estás compartiendo la pantalla",
   "videoFullScreen": "Pantalla completa",
   "videoExitFullScreen": "Salir de pantalla completa",
   "videoFloat": "Mostrar sobre otras apps",

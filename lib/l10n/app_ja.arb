@@ -410,6 +410,7 @@
   "callWaitingForKey": "通話の鍵を待っています…",
   "callEncrypted": "エンドツーエンド暗号化",
   "videoScreen": "{name} · 画面",
+  "videoSharing": "画面を共有しています",
   "videoFullScreen": "全画面表示",
   "videoExitFullScreen": "全画面表示を終了",
   "videoFloat": "ほかのアプリの手前に表示",
