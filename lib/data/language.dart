@@ -60,6 +60,13 @@ String? appLanguage;
 /// Texts in the language the app speaks now.
 AppLocalizations get appTexts => textsFor(appLanguage);
 
+/// The key of [languages] that [texts] are in.
+String tagOf(AppLocalizations texts) => switch (texts.localeName) {
+  'zh_Hant' || 'zh' => 'zh-Hant',
+  'pt' => 'pt-BR',
+  final name => name,
+};
+
 /// Texts in [language] (a key of [languages]), or the system's when `null`.
 AppLocalizations textsFor(String? language) => lookupAppLocalizations(
   language != null && languages.containsKey(language)

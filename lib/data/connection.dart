@@ -78,9 +78,12 @@ final connectionProvider = FutureProvider<Connection?>((ref) async {
     if (ref.mounted) ref.invalidateSelf();
   }
 
+  final language = ref.read(preferencesProvider).language
+    ..addListener(gateway.tellLanguage);
   gateway.addListener(signedOut);
   gateway.addListener(deviceRefused);
   ref.onDispose(() {
+    language.removeListener(gateway.tellLanguage);
     pip.dispose();
     chats.dispose();
     shortcuts.dispose();

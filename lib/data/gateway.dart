@@ -62,6 +62,9 @@ class Gateway extends ChangeNotifier {
   List<GameKind> games = [];
   String? error;
 
+  /// The server can be told of another language; those before 2.3 can't.
+  bool _languages = false;
+
   /// Why this session is over: banned, signed out elsewhere.
   String? ended;
 
@@ -317,6 +320,7 @@ class Gateway extends ChangeNotifier {
         'device': device.id,
         'public_key': device.keys.publicKey,
         'moves': true,
+        'language': tagOf(appTexts),
       });
       socket.listen(
         (message) => _receive(message as String),
@@ -327,6 +331,12 @@ class Gateway extends ChangeNotifier {
     } catch (_) {
       _dropped();
     }
+  }
+
+  /// The app speaks another language now: the game at the table comes again in
+  /// it. The server sends the texts of a game in one language alone.
+  void tellLanguage() {
+    if (_languages) send('set_language', {'language': tagOf(appTexts)});
   }
 
   void send(String type, [Object? data]) {
@@ -452,6 +462,7 @@ class Gateway extends ChangeNotifier {
         ];
         emoji = _emojiList(ready['emoji']);
         games = GameKind.listOf(ready['games']);
+        _languages = ready['languages'] as bool? ?? false;
         status = GatewayStatus.ready;
         error = null;
         if (!session.me.isGuest) unawaited(_loadChoice());

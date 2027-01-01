@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wisetalk/data/api.dart';
 import 'package:wisetalk/data/device.dart';
 import 'package:wisetalk/data/gateway.dart';
+import 'package:wisetalk/data/language.dart';
 import 'package:wisetalk/data/notifications.dart';
 import 'package:wisetalk/data/servers.dart';
 import 'package:wisetalk/data/session.dart';
@@ -198,6 +199,29 @@ void main() {
       server.say('ready', _ready());
       await _until(() => heard.length == 3);
       expect(heard, ['ready', 'summoned', 'ready']);
+    });
+
+    test('tells of another language only a server that knows how', () async {
+      addTearDown(() => appLanguage = null);
+      appLanguage = 'ru';
+      unawaited(gateway.connect());
+      await server.accepted();
+      final (_, hello) = await server.command();
+      expect((hello! as Map)['language'], 'ru');
+      server.say('ready', _ready());
+      await _until(() => gateway.channels.isNotEmpty);
+      appLanguage = 'pt-BR';
+      gateway.tellLanguage();
+
+      server.say('ready', {..._ready(), 'languages': true, 'session': 'new'});
+      await _until(() => gateway.sessionId == 'new');
+      gateway.tellLanguage();
+      // The first one never went out.
+      final (type, data) = await server.command();
+      expect(type, 'set_language');
+      expect(data, {'language': 'pt-BR'});
+      gateway.setBackground(true);
+      await server.expectBackground(true);
     });
 
     for (final (code, key, signIn) in [

@@ -5,15 +5,8 @@ import '../../data/language.dart';
 import '../../l10n/app_localizations.dart';
 
 extension GameWords on AppLocalizations {
-  /// The language of these texts by the web client's tag, as presets have it.
-  String get _tag => switch (localeName) {
-    'zh_Hant' || 'zh' => 'zh-Hant',
-    'pt' => 'pt-BR',
-    _ => localeName,
-  };
-
   /// A preset's text in the person's language.
-  String say(GameText text) => text.into(_tag);
+  String say(GameText text) => text.into(tagOf(this));
 
   String gameName(GameKind game) => switch (game) {
     GameKind.spy => gamesSpy,
