@@ -343,9 +343,14 @@ class Countdown extends StatelessWidget {
       final share = table.span == 0
           ? 0.0
           : (left * 1000 / table.span).clamp(0.0, 1.0);
-      // A second of a long phase is less than a pixel: only a short candle
-      // needs a frame for every bit of it.
-      final smooth = table.span < 60000;
+      // Where a second takes off less than a pixel, frames in between would
+      // show nothing and keep the screen busy for the whole phase.
+      final smooth =
+          _Candle.burns *
+              MediaQuery.devicePixelRatioOf(context) *
+              1000 /
+              table.span >
+          1;
       return RepaintBoundary(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -408,11 +413,14 @@ class _Candle extends CustomPainter {
   final double share;
   final Color foot;
 
+  /// How much of the wax burns down; a stub always stays.
+  static const burns = _wax * 0.86;
+  static const _wax = 27.0;
+
   @override
   void paint(Canvas canvas, Size size) {
-    // 27 of wax, of which a stub always stays.
-    final wax = 27 * (0.14 + 0.86 * share);
-    final down = 27 - wax;
+    final wax = _wax - burns * (1 - share);
+    final down = _wax - wax;
     canvas
       ..drawOval(const Rect.fromLTRB(1, 38.5, 19, 43.5), Paint()..color = foot)
       ..box(5, 14 + down, 10, wax, 0xFFFEE6DE, 1.5)

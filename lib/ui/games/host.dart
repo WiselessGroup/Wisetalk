@@ -237,25 +237,28 @@ class _HostState extends State<Host> with TickerProviderStateMixin {
                   child: OverflowBox(
                     alignment: Alignment.bottomCenter,
                     maxHeight: size.height,
-                    child: TweenAnimationBuilder(
-                      tween: Tween(end: _look),
-                      duration: motion(
-                        context,
-                        const Duration(milliseconds: 260),
-                      ),
-                      curve: Curves.easeOut,
-                      builder: (context, look, _) => CustomPaint(
-                        size: Size(size.width, size.height),
-                        painter: _Owl(
-                          eyes: _blinks
-                              ? Eyes.closed
-                              : night
-                              ? Eyes.half
-                              : Eyes.open,
-                          look: look,
-                          hat: widget.game.setup.kind == GameKind.spy,
-                          beak: _open,
-                          ruffle: _ruffle,
+                    // The beak moves with every frame, and nothing around it.
+                    child: RepaintBoundary(
+                      child: TweenAnimationBuilder(
+                        tween: Tween(end: _look),
+                        duration: motion(
+                          context,
+                          const Duration(milliseconds: 260),
+                        ),
+                        curve: Curves.easeOut,
+                        builder: (context, look, _) => CustomPaint(
+                          size: Size(size.width, size.height),
+                          painter: _Owl(
+                            eyes: _blinks
+                                ? Eyes.closed
+                                : night
+                                ? Eyes.half
+                                : Eyes.open,
+                            look: look,
+                            hat: widget.game.setup.kind == GameKind.spy,
+                            beak: _open,
+                            ruffle: _ruffle,
+                          ),
                         ),
                       ),
                     ),
