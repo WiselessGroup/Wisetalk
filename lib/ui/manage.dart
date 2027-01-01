@@ -66,11 +66,14 @@ class Manager {
     }
   }
 
-  Future<void> _loadAccounts() async {
+  /// For the menus of people, which open with the roles known by then: a list
+  /// that is a little old only offers something the server refuses.
+  Future<void> loadAccounts() async {
+    if (!gateway.channels.any((view) => view.can('MODERATE'))) return;
     try {
       _accounts = await api.accounts();
     } on ApiException {
-      // Not allowed or offline: the menu goes without the account items.
+      // Not allowed or offline: those we know stay.
     }
   }
 
@@ -90,8 +93,7 @@ class Manager {
     Participant person,
   ) async {
     final self = person.session == gateway.sessionId;
-    if (view.can('MODERATE') && !self) await _loadAccounts();
-    if (!context.mounted) return;
+    if (view.can('MODERATE') && !self) unawaited(loadAccounts());
     final texts = AppLocalizations.of(context);
     final key = personKey(person);
     final channel = view.channel;

@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +41,15 @@ import 'find_icon.dart';
 import 'games/world.dart' show World, videos;
 
 class _Api extends Fake implements Api {
+  /// The lists of people asked for and not answered yet.
+  final people = <Completer<List<AccountSummary>>>[];
+
+  @override
+  Future<List<AccountSummary>> accounts() {
+    people.add(Completer());
+    return people.last.future;
+  }
+
   @override
   Future<ChatHistory> chatHistory(String channel, String device) async =>
       const ChatHistory(messages: [], expiresAt: null, key: null, keys: []);
@@ -47,7 +57,7 @@ class _Api extends Fake implements Api {
 
 class _Session extends Fake implements Session {
   @override
-  final Api api = _Api();
+  final _Api api = _Api();
 
   @override
   final me = const Me(displayName: 'Owl', id: 'owl', role: 'member');
@@ -390,6 +400,56 @@ void main() {
     gateway.change(() => gateway.status = GatewayStatus.offline);
     await tester.pump();
     expect(find.textContaining('Offline'), findsOne);
+    await window.close();
+  });
+
+  testWidgets('the menu of a person does not wait for the server', (
+    tester,
+  ) async {
+    final window = _Window(tester);
+    final _Window(:gateway) = window;
+    final people = window.session.api.people;
+    gateway
+      ..role = 'owner'
+      ..channels.first = ChannelView(
+        channel: gateway.channels.first.channel,
+        locked: false,
+        permissions: 'VIEW | SPEAK | MODERATE',
+        participants: [
+          Participant(
+            session: 's1',
+            displayName: 'Ada',
+            device: 'd1',
+            publicKey: gateway.device.keys.publicKey,
+            serverMuted: false,
+            account: 'ada',
+          ),
+        ],
+      );
+    await window.open();
+    expect(people, hasLength(1));
+
+    Future<void> menu() async {
+      await tester.tap(find.text('Ada').first, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.text('Mute for Me'), findsOne);
+    }
+
+    await menu();
+    expect(find.text('Remove Server Admin'), findsNothing);
+    await tester.tapAt(const Offset(900, 840));
+    await tester.pumpAndSettle();
+    people.last.complete(const [
+      AccountSummary(
+        id: 'ada',
+        username: 'ada',
+        displayName: 'Ada',
+        role: 'admin',
+      ),
+    ]);
+    await tester.pump();
+    await menu();
+    expect(find.text('Remove Server Admin'), findsOne);
     await window.close();
   });
 

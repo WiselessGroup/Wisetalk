@@ -188,6 +188,9 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
       if (link != null) unawaited(Future(_followLink));
     });
     unawaited(Future(_followLink));
+    if (_gateway.status == GatewayStatus.ready) {
+      unawaited(_manager.loadAccounts());
+    }
   }
 
   /// Joins the channel a wisetalk: link leads into, the microphone off, once
@@ -281,6 +284,7 @@ class _WorkspaceState extends ConsumerState<_Workspace> {
   void _event(GatewayEvent event) {
     if (!mounted) return;
     if (event.type == 'ready') {
+      unawaited(_manager.loadAccounts());
       final channel = _joinOnReady;
       _joinOnReady = null;
       if (channel != null) _voice.join(channel);
