@@ -58,7 +58,8 @@ abstract class ChatKey implements RustOpaqueInterface {
 
   /// Encrypts a picture by `author` with id `image` (a fresh UUID). Returns
   /// the message's `image` as gateway JSON and the ciphertext to upload.
-  SealedImage sealImage({
+  /// Takes its time on big ones: runs off the UI thread.
+  Future<SealedImage> sealImage({
     required String channel,
     String? author,
     required String image,
@@ -66,6 +67,15 @@ abstract class ChatKey implements RustOpaqueInterface {
     required int width,
     required int height,
     required List<int> bytes,
+  });
+
+  /// Seals the key for many devices, each a device id and its public key:
+  /// the `envelopes` of a new chat key as gateway JSON. Runs off the UI
+  /// thread.
+  Future<String> sealMany({
+    required String channel,
+    required Device sender,
+    required List<(String, String)> recipients,
   });
 }
 

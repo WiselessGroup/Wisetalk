@@ -2571,6 +2571,30 @@ abstract class AppLocalizations {
   /// **'{name} · screen'**
   String videoScreen(String name);
 
+  /// On the tile of my own shared screen, in place of the picture, which shows when the tile is clicked.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re sharing your screen'**
+  String get videoSharing;
+
+  /// Under the videos of a call too large to show everybody at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String videoPage(int page, int pages);
+
+  /// No description provided for @videoPagePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous Page'**
+  String get videoPagePrevious;
+
+  /// No description provided for @videoPageNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Page'**
+  String get videoPageNext;
+
   /// Tooltip on a video's button that shows it over the whole screen.
   ///
   /// In en, this message translates to:

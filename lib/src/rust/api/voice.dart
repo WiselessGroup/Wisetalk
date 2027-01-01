@@ -18,6 +18,10 @@ PlatformInt64? voiceCleaner() =>
 Future<void> cleanVoice({required VoiceProcessing how}) =>
     RustLib.instance.api.crateApiVoiceCleanVoice(how: how);
 
+/// Lets go of the model after a call; [`clean_voice`] loads it again.
+Future<void> releaseVoiceCleaner() =>
+    RustLib.instance.api.crateApiVoiceReleaseVoiceCleaner();
+
 /// Tells that cleaning gave up, and why: the microphone goes out as WebRTC
 /// left it until [`clean_voice`] is called again.
 Stream<String> watchVoiceCleaner() =>

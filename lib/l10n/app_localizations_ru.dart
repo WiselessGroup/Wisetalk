@@ -1490,6 +1490,20 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get videoSharing => 'Вы показываете экран';
+
+  @override
+  String videoPage(int page, int pages) {
+    return 'Страница $page из $pages';
+  }
+
+  @override
+  String get videoPagePrevious => 'Предыдущая страница';
+
+  @override
+  String get videoPageNext => 'Следующая страница';
+
+  @override
   String get videoFullScreen => 'На весь экран';
 
   @override

@@ -1476,6 +1476,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get videoSharing => 'You’re sharing your screen';
+
+  @override
+  String videoPage(int page, int pages) {
+    return 'Page $page of $pages';
+  }
+
+  @override
+  String get videoPagePrevious => 'Previous Page';
+
+  @override
+  String get videoPageNext => 'Next Page';
+
+  @override
   String get videoFullScreen => 'Full Screen';
 
   @override
@@ -5135,6 +5149,20 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String videoScreen(String name) {
     return '$name · 螢幕';
   }
+
+  @override
+  String get videoSharing => '你正在分享螢幕';
+
+  @override
+  String videoPage(int page, int pages) {
+    return '第 $page 頁，共 $pages 頁';
+  }
+
+  @override
+  String get videoPagePrevious => '上一頁';
+
+  @override
+  String get videoPageNext => '下一頁';
 
   @override
   String get videoFullScreen => '全螢幕';

@@ -1494,6 +1494,20 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get videoSharing => 'Estás compartiendo la pantalla';
+
+  @override
+  String videoPage(int page, int pages) {
+    return 'Página $page de $pages';
+  }
+
+  @override
+  String get videoPagePrevious => 'Página anterior';
+
+  @override
+  String get videoPageNext => 'Página siguiente';
+
+  @override
   String get videoFullScreen => 'Pantalla completa';
 
   @override

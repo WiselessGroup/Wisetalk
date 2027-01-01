@@ -43,7 +43,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1145672138;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1292649616;
 
 // Section: executor
 
@@ -721,15 +721,16 @@ fn wire__crate__api__chat__ChatKey_seal_impl(
     )
 }
 fn wire__crate__api__chat__ChatKey_seal_image_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
             debug_name: "ChatKey_seal_image",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
             let message = unsafe {
@@ -752,35 +753,108 @@ fn wire__crate__api__chat__ChatKey_seal_image_impl(
             let api_height = <u32>::sse_decode(&mut deserializer);
             let api_bytes = <Vec<u8>>::sse_decode(&mut deserializer);
             deserializer.end();
-            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                (move || {
-                    let mut api_that_guard = None;
-                    let decode_indices_ =
-                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                                &api_that, 0, false,
-                            ),
-                        ]);
-                    for i in decode_indices_ {
-                        match i {
-                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                            _ => unreachable!(),
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
                         }
-                    }
-                    let api_that_guard = api_that_guard.unwrap();
-                    let output_ok = crate::api::chat::ChatKey::seal_image(
-                        &*api_that_guard,
-                        api_channel,
-                        api_author,
-                        api_image,
-                        api_kind,
-                        api_width,
-                        api_height,
-                        api_bytes,
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })(),
-            )
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api::chat::ChatKey::seal_image(
+                            &*api_that_guard,
+                            api_channel,
+                            api_author,
+                            api_image,
+                            api_kind,
+                            api_width,
+                            api_height,
+                            api_bytes,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__chat__ChatKey_seal_many_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ChatKey_seal_many",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<ChatKey>,
+            >>::sse_decode(&mut deserializer);
+            let api_channel = <String>::sse_decode(&mut deserializer);
+            let api_sender = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Device>,
+            >>::sse_decode(&mut deserializer);
+            let api_recipients = <Vec<(String, String)>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let mut api_sender_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![
+                                    flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                        &api_that, 0, false,
+                                    ),
+                                    flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                        &api_sender,
+                                        1,
+                                        false,
+                                    ),
+                                ],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                                1 => api_sender_guard = Some(api_sender.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let api_sender_guard = api_sender_guard.unwrap();
+                        let output_ok = crate::api::chat::ChatKey::seal_many(
+                            &*api_that_guard,
+                            api_channel,
+                            &*api_sender_guard,
+                            api_recipients,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
         },
     )
 }
@@ -1817,6 +1891,40 @@ fn wire__crate__api__text__protocol_version_impl(
         },
     )
 }
+fn wire__crate__api__voice__release_voice_cleaner_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "release_voice_cleaner",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::voice::release_voice_cleaner();
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__update__restart_to_update_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2212,6 +2320,40 @@ fn wire__crate__api__speech__stop_speech_impl(
         },
     )
 }
+fn wire__crate__api__memory__trim_memory_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "trim_memory",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::memory::trim_memory();
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__voice__use_own_echo_canceller_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2570,6 +2712,18 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<(String, String)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<(String, String)>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::screen_sound::SoundApp> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2649,6 +2803,15 @@ impl SseDecode for (Vec<u8>, String) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_field0 = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_field1 = <String>::sse_decode(deserializer);
+        return (var_field0, var_field1);
+    }
+}
+
+impl SseDecode for (String, String) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_field0 = <String>::sse_decode(deserializer);
         let mut var_field1 = <String>::sse_decode(deserializer);
         return (var_field0, var_field1);
     }
@@ -2734,47 +2897,53 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         12 => wire__crate__api__chat__ChatKey_open_image_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__voice__clean_voice_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__picture__clipboard_picture_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__speech__decode_speech_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__sound__default_device_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__update__download_update_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__sound__play_sound_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__speech__play_speech_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__picture__prepare_avatar_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__picture__prepare_picture_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__update__restart_to_update_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__screen_sound__screen_sound_attached_impl(
+        14 => wire__crate__api__chat__ChatKey_seal_image_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__chat__ChatKey_seal_many_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__voice__clean_voice_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__picture__clipboard_picture_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__speech__decode_speech_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__sound__default_device_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__update__download_update_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__sound__play_sound_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__speech__play_speech_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__picture__prepare_avatar_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__picture__prepare_picture_impl(port, ptr, rust_vec_len, data_len),
+        44 => {
+            wire__crate__api__voice__release_voice_cleaner_impl(port, ptr, rust_vec_len, data_len)
+        }
+        45 => wire__crate__api__update__restart_to_update_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__screen_sound__screen_sound_attached_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        45 => wire__crate__api__screen_sound__screen_sound_start_impl(
+        47 => wire__crate__api__screen_sound__screen_sound_start_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__screen_sound__screen_sound_stop_impl(
+        48 => wire__crate__api__screen_sound__screen_sound_stop_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        47 => wire__crate__api__hotkeys__set_global_hotkeys_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__text__solve_challenge_impl(port, ptr, rust_vec_len, data_len),
-        50 => {
+        49 => wire__crate__api__hotkeys__set_global_hotkeys_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__text__solve_challenge_impl(port, ptr, rust_vec_len, data_len),
+        52 => {
             wire__crate__api__screen_sound__sound_app_runs_impl(port, ptr, rust_vec_len, data_len)
         }
-        51 => wire__crate__api__screen_sound__sound_apps_impl(port, ptr, rust_vec_len, data_len),
-        55 => {
+        53 => wire__crate__api__screen_sound__sound_apps_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__memory__trim_memory_impl(port, ptr, rust_vec_len, data_len),
+        58 => {
             wire__crate__api__voice__use_own_echo_canceller_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => {
+        60 => {
             wire__crate__api__hotkeys__watch_global_hotkeys_impl(port, ptr, rust_vec_len, data_len)
         }
-        58 => wire__crate__api__voice__watch_voice_cleaner_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__voice__watch_voice_cleaner_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -2799,31 +2968,30 @@ fn pde_ffi_dispatcher_sync_impl(
         10 => wire__crate__api__chat__ChatKey_id_impl(ptr, rust_vec_len, data_len),
         11 => wire__crate__api__chat__ChatKey_open_impl(ptr, rust_vec_len, data_len),
         13 => wire__crate__api__chat__ChatKey_seal_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__chat__ChatKey_seal_image_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__device__Device_fingerprint_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__device__Device_from_secret_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__device__Device_generate_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__device__Device_public_key_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__device__Device_secret_bytes_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__trust__KnownKeys_accept_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__trust__KnownKeys_check_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__trust__KnownKeys_empty_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__trust__KnownKeys_forget_unseen_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__trust__KnownKeys_from_json_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__trust__KnownKeys_to_json_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__text__fingerprint_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__hotkeys__global_hotkeys_available_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__update__installed_version_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__text__normalize_channel_name_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__text__normalize_chat_body_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__text__normalize_display_name_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__auth__pkce_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__text__protocol_version_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__speech__set_speech_volume_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__speech__speech_mixer_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__update__start_updates_impl(ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__speech__stop_speech_impl(ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__voice__voice_cleaner_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__device__Device_fingerprint_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__device__Device_from_secret_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__device__Device_generate_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__device__Device_public_key_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__device__Device_secret_bytes_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__trust__KnownKeys_accept_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__trust__KnownKeys_check_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__trust__KnownKeys_empty_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__trust__KnownKeys_forget_unseen_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__trust__KnownKeys_from_json_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__trust__KnownKeys_to_json_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__text__fingerprint_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__hotkeys__global_hotkeys_available_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__update__installed_version_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__text__normalize_channel_name_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__text__normalize_chat_body_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__text__normalize_display_name_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__auth__pkce_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__text__protocol_version_impl(ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__speech__set_speech_volume_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__speech__speech_mixer_impl(ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__update__start_updates_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__speech__stop_speech_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__voice__voice_cleaner_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3203,6 +3371,16 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<(String, String)> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <(String, String)>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::screen_sound::SoundApp> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -3265,6 +3443,14 @@ impl SseEncode for (Vec<u8>, String) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<u8>>::sse_encode(self.0, serializer);
+        <String>::sse_encode(self.1, serializer);
+    }
+}
+
+impl SseEncode for (String, String) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.0, serializer);
         <String>::sse_encode(self.1, serializer);
     }
 }

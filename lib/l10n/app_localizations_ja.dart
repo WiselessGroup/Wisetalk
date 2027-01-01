@@ -1440,6 +1440,20 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get videoSharing => '画面を共有しています';
+
+  @override
+  String videoPage(int page, int pages) {
+    return '$pages ページ中 $page ページ';
+  }
+
+  @override
+  String get videoPagePrevious => '前のページ';
+
+  @override
+  String get videoPageNext => '次のページ';
+
+  @override
   String get videoFullScreen => '全画面表示';
 
   @override
