@@ -5,19 +5,28 @@
 // the plugin does, and puts back what it deleted.
 
 import 'dart:io';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 class WindowsStore {
-  WindowsStore(this._place);
+  WindowsStore(this._place, {Duration Function()? clock})
+    : _clock = clock ?? _running;
 
-  /// For this long a file that can't be decrypted is put back and tried again:
-  /// right after Windows starts, its keys may not be there yet. After that it
-  /// is gone for good, as with a password somebody else has reset, and the app
-  /// starts over.
+  /// For this long after the first failure since the app started, a file that
+  /// can't be decrypted is put back and tried again: right after Windows
+  /// starts, its keys may not be there yet. After that it is gone for good, as
+  /// with a password somebody else has reset, and the app starts over.
   static const patience = Duration(minutes: 1);
 
+  static final _sinceStart = Stopwatch()..start();
+  static Duration _running() => _sinceStart.elapsed;
+
   final Future<File> Function() _place;
+  final Duration Function() _clock;
   Future<void> _last = Future.value();
+
+  /// When the file could not be decrypted first.
+  Duration? _failed;
 
   /// Runs what the plugin is to do with the file, one thing at a time. Throws
   /// when the file can't be read now.
@@ -29,19 +38,25 @@ class WindowsStore {
 
   Future<T> _guarded<T>(Future<T> Function() action) async {
     final file = await _place();
-    final Uint8List? before = await file.exists()
-        ? await file.readAsBytes()
-        : null;
+    final before = await file.exists() ? await file.readAsBytes() : null;
+    // The last one that could not be decrypted, kept beside the new one.
     final aside = File('${file.path}.unreadable');
     try {
       final result = await action();
-      if (before != null && await aside.exists()) await aside.delete();
+      if (before != null) {
+        _failed = null;
+        // It could be, in the end.
+        if (await aside.exists() &&
+            listEquals(await aside.readAsBytes(), before)) {
+          await aside.delete();
+        }
+      }
       return result;
     } catch (_) {
       if (before != null && !await file.exists()) {
-        if (!await aside.exists()) await aside.writeAsBytes(before);
-        final since = DateTime.now().difference(await aside.lastModified());
-        if (since < patience) await file.writeAsBytes(before);
+        if (_failed == null) await aside.writeAsBytes(before);
+        final first = _failed ??= _clock();
+        if (_clock() - first < patience) await file.writeAsBytes(before);
       }
       rethrow;
     }

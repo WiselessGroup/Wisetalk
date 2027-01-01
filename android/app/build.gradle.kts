@@ -77,6 +77,17 @@ flutter {
     source = "../.."
 }
 
+// What is left in the APK decides where it installs, and the plugins bring
+// their libraries for every processor, while the app itself is built for these
+// two (scripts/build-android.sh). Elsewhere it would install and not start.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        for (abi in listOf("x86", "x86_64", "riscv64")) {
+            variant.packaging.jniLibs.excludes.add("**/$abi/*.so")
+        }
+    }
+}
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     // ScreenSound.kt hooks into flutter_webrtc's audio processing, whose

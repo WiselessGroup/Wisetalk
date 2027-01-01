@@ -49,7 +49,7 @@ class MicrophoneTest {
   /// Opens the microphone as [voice] would for a call, and completes once
   /// it is heard.
   Future<void> start(Voice voice) async {
-    _voice = voice;
+    _voice = voice..microphoneTests.add(this);
     final opening = _open(voice);
     _opened = opening.catchError((Object _) {});
     await opening;
@@ -142,6 +142,7 @@ class MicrophoneTest {
     } catch (e) {
       debugPrint('microphone test: $e');
     } finally {
+      _voice?.microphoneTests.remove(this);
       await _microphone?.stop();
       await _voice?.rest();
     }

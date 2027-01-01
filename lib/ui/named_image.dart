@@ -9,12 +9,15 @@ import 'package:flutter/painting.dart';
 
 @immutable
 class NamedImage extends ImageProvider<NamedImage> {
-  const NamedImage(this.name, this.load);
+  const NamedImage(this.name, this.load, {this.onBroken});
 
   /// Another picture has another name.
   final String name;
 
   final Future<Uint8List> Function() load;
+
+  /// What [load] brought is no picture.
+  final VoidCallback? onBroken;
 
   @override
   Future<NamedImage> obtainKey(ImageConfiguration configuration) =>
@@ -30,7 +33,13 @@ class NamedImage extends ImageProvider<NamedImage> {
 
   Future<ui.Codec> _decoded(ImageDecoderCallback decode) async {
     try {
-      return await decode(await ui.ImmutableBuffer.fromUint8List(await load()));
+      final bytes = await load();
+      try {
+        return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+      } catch (_) {
+        onBroken?.call();
+        rethrow;
+      }
     } catch (_) {
       // Asked for again the next time it shows. The cache learns of it only
       // after this call began.

@@ -37,9 +37,10 @@ GitHub.
 - Windows: when another program holds the file with your keys, or Windows cannot
   open it yet, Wisetalk says so and lets you try again. It used to make new keys
   over the old.
-- Android: the download is smaller. It is for phones with an ARM processor,
-  which is nearly all of them; emulators and a few Chromebooks that need x86_64
-  stay on 2.2.0.
+- Android: the download is smaller, because it is for ARM processors alone.
+  Nearly every phone has one. A device with only x86_64, mostly an emulator,
+  cannot install this version and stays on 2.2.0, which goes on offering the
+  update.
 - Linux and Windows: smaller downloads too.
 
 ## 2.2.0

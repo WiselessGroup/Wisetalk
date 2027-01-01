@@ -41,6 +41,9 @@ class ChatRoom {
   /// Where the messages before these begin, if there are any, see
   /// [Chats.loadOlder].
   String? next;
+
+  /// The page before, on its way: whether it is done with.
+  Future<bool>? _older;
 }
 
 /// Something typed (and maybe a picture) waiting for the chat key.
@@ -120,9 +123,13 @@ class Chats extends ChangeNotifier {
   /// Pictures being fetched, so each is fetched once.
   final Set<String> _fetching = {};
 
-  /// The key operation in flight, so a `chat_key` error finds its chat.
-  ({String channel, bool request})? _working;
-  Timer? _timer;
+  /// The key operations in flight, by chat, the oldest first: whether a holder
+  /// is asked for the key, or a new one is being made. A `chat_key` error does
+  /// not name its chat.
+  final Map<String, bool> _working = {};
+
+  /// How long the asking has left.
+  final Map<String, Timer> _timers = {};
 
   /// Loads the open chat again after [_failures] in a row.
   Timer? _reload;
@@ -156,7 +163,9 @@ class Chats extends ChangeNotifier {
     _disposed = true;
     _subscription.cancel();
     _incoming.close();
-    _timer?.cancel();
+    for (final timer in _timers.values) {
+      timer.cancel();
+    }
     _reload?.cancel();
     for (final ring in _keys.values) {
       for (final key in ring.values) {
@@ -194,7 +203,9 @@ class Chats extends ChangeNotifier {
     // Reading needs the key too: ask for it, but don't start a new one just
     // to read.
     final room = _rooms[channel];
-    if (room?.key != null && _currentKey(channel) == null && _working == null) {
+    if (room?.key != null &&
+        _currentKey(channel) == null &&
+        !_working.containsKey(channel)) {
       waiting.add(channel);
       _requestKey(channel);
       notifyListeners();
@@ -336,15 +347,19 @@ class Chats extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Chats whose older messages are on their way.
-  final Set<String> _older = {};
-
   /// Loads the page of messages before those here. Whether it is done with:
-  /// not when the server could not be asked.
+  /// not when the server could not be asked. Who asks while it is on its way
+  /// hears the same.
   Future<bool> loadOlder(String channel) async {
     final room = _rooms[channel];
     final next = room?.next;
-    if (room == null || next == null || !_older.add(channel)) return true;
+    if (room == null || next == null) return true;
+    return room._older ??= _loadBefore(channel, room, next).whenComplete(() {
+      room._older = null;
+    });
+  }
+
+  Future<bool> _loadBefore(String channel, ChatRoom room, String next) async {
     // Loaded anew since, or erased: this page belongs to what was there.
     bool gone() => _disposed || _rooms[channel] != room || !room.loaded;
     try {
@@ -369,11 +384,9 @@ class Chats extends ChangeNotifier {
         ..next = page.next;
       notifyListeners();
       return true;
-    } on ApiException catch (e) {
+    } catch (e) {
       debugPrint('older messages did not load: $e');
       return gone();
-    } finally {
-      _older.remove(channel);
     }
   }
 
@@ -450,7 +463,7 @@ class Chats extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_working?.channel == channel) return;
+    if (_working.containsKey(channel)) return;
     waiting.add(channel);
     notifyListeners();
     if (room.key == null) {
@@ -506,22 +519,25 @@ class Chats extends ChangeNotifier {
 
   /// Asks a holder online for the current key.
   void _requestKey(String channel) {
-    _working = (channel: channel, request: true);
+    _begin(channel, request: true);
     gateway.send('request_chat_key', {'channel': channel});
-    _timer?.cancel();
     // Someone holds it but doesn't answer: start over with a new key.
-    _timer = Timer(_requestTimeout, () {
-      final working = _working;
-      if (working != null && working.channel == channel && working.request) {
-        _gaveUp(channel);
-      }
-    });
+    _timers[channel] = Timer(_requestTimeout, () => _gaveUp(channel));
+  }
+
+  void _begin(String channel, {required bool request}) {
+    _finished(channel);
+    _working[channel] = request;
+  }
+
+  void _finished(String channel) {
+    _working.remove(channel);
+    _timers.remove(channel)?.cancel();
   }
 
   /// Nobody handed the key over: start a new one if there's something to send.
   void _gaveUp(String channel) {
-    _working = null;
-    _timer?.cancel();
+    _finished(channel);
     if (_outbox[channel]?.isNotEmpty ?? false) {
       unawaited(_createKey(channel, _rooms[channel]?.key));
     } else {
@@ -532,9 +548,7 @@ class Chats extends ChangeNotifier {
 
   /// Starts a new key, sealed for every device the channel admits.
   Future<void> _createKey(String channel, String? previous) async {
-    final task = (channel: channel, request: false);
-    _working = task;
-    _timer?.cancel();
+    _begin(channel, request: false);
     try {
       final devices = await _api.chatDevices(channel);
       unawaited(trust?.watchMine(devices, account));
@@ -548,10 +562,12 @@ class Chats extends ChangeNotifier {
             (device.id, device.keys.publicKey),
         ],
       );
-      // Somebody else's key came first, or the connection was lost: whoever
-      // waits to be sent is taken care of there.
-      if (_working != task || _disposed) {
+      if (_disposed) return key.dispose();
+      // Somebody else's key came first: what waits goes out with that.
+      if (_rooms[channel]?.key != previous) {
         key.dispose();
+        if (_working[channel] == false) _finished(channel);
+        if (_outbox[channel]?.isNotEmpty ?? false) await _flush(channel);
         return;
       }
       (_keys[channel] ??= {})[key.id] = key;
@@ -562,7 +578,7 @@ class Chats extends ChangeNotifier {
         'envelopes': jsonDecode(envelopes),
       });
     } on ApiException catch (e) {
-      _working = null;
+      _finished(channel);
       waiting.remove(channel);
       error = e.message;
       notifyListeners();
@@ -589,7 +605,8 @@ class Chats extends ChangeNotifier {
 
   void _apply(GatewayEvent event) {
     final data = event.data;
-    final early = gateway.status != GatewayStatus.ready;
+    final early =
+        gateway.status != GatewayStatus.ready || gateway.awaitingReady;
     switch (event.type) {
       case 'chat_message':
         final message = ChatMessage.fromJson(
@@ -630,7 +647,7 @@ class Chats extends ChangeNotifier {
         if (early) _early.add(grant.channel);
         final id = _accept(grant);
         if (id != null && _rooms[grant.channel]?.key == id) {
-          if (_working?.channel == grant.channel) _working = null;
+          _finished(grant.channel);
           unawaited(_flush(grant.channel));
         }
       case 'chat_key_changed':
@@ -639,8 +656,7 @@ class Chats extends ChangeNotifier {
         final channel = changed['channel'] as String;
         if (early) _early.add(channel);
         _rooms[channel]?.key = changed['key'] as String;
-        if (_working?.channel == channel) _working = null;
-        _timer?.cancel();
+        _finished(channel);
         if (_outbox[channel]?.isNotEmpty ?? false) unawaited(_flush(channel));
       case 'chat_key_requested':
         final asked = data as Map<String, dynamic>;
@@ -652,23 +668,30 @@ class Chats extends ChangeNotifier {
         );
         return;
       case 'error':
-        final working = _working;
-        if ((data as Map<String, dynamic>)['code'] != 'chat_key' ||
-            working == null) {
-          return;
-        }
-        if (working.request) {
+        final failure = data as Map<String, dynamic>;
+        if (failure['code'] != 'chat_key') return;
+        // Older servers don't say which of the two went wrong.
+        final request = switch (failure['problem']) {
+          {'key': 'chat_key_changed'} => false,
+          {'key': 'chat_has_no_key' || 'nobody_has_chat_key'} => true,
+          _ => null,
+        };
+        final channel = _working.entries
+            .where((e) => request == null || e.value == request)
+            .firstOrNull
+            ?.key;
+        if (channel == null) return;
+        if (_working[channel]!) {
           // Nobody online holds the key: carry on with a new one if writing.
-          _gaveUp(working.channel);
+          _gaveUp(channel);
           return;
         }
-        _working = null;
-        _timer?.cancel();
-        final room = _rooms[working.channel];
+        _finished(channel);
+        final room = _rooms[channel];
         if (room != null) {
           // Someone else started a key first: reload and use theirs.
           room.loaded = false;
-          unawaited(_flush(working.channel));
+          unawaited(_flush(channel));
         }
       case 'ready':
         _changes++;
@@ -695,7 +718,7 @@ class Chats extends ChangeNotifier {
           }
           room.messages = [];
         }
-        _working = null;
+        [..._working.keys].forEach(_finished);
         waiting.clear();
         final shown = open;
         if (shown != null) unawaited(show(shown));

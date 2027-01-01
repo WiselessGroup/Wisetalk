@@ -93,6 +93,7 @@ void main() {
     (403, {'error': 'forbidden', 'message': 'banned'}, true),
     // Not ours: a firewall in front of the server.
     (403, const <String, dynamic>{}, false),
+    (401, const <String, dynamic>{}, false),
   ]) {
     test('$status with $body ${over ? 'ends' : 'keeps'} the session', () async {
       me = (status, body);
@@ -104,10 +105,27 @@ void main() {
         expect(secrets.values.containsKey(meKey(origin())), isFalse);
       } else {
         await until(() => gateway.status == GatewayStatus.offline);
+        // The answer about me may come a little later.
+        await Future<void>.delayed(const Duration(milliseconds: 200));
         expect(app.read(sessionProvider).value, isNotNull);
+        expect(secrets.values.containsKey(tokenKey(origin())), isTrue);
       }
     });
   }
+
+  test('after the connection was lost requests take new ones', () async {
+    me = (200, {'display_name': 'Owl', 'id': 'owl'});
+    final session = (await app.read(sessionProvider.future))!;
+    await session.api.me();
+    session.api.reconnect();
+    await session.api.me();
+    await session.api.me();
+    expect(ports, hasLength(2));
+    session.api
+      ..close()
+      ..reconnect();
+    await expectLater(session.api.me(), throwsA(isA<ApiException>()));
+  });
 
   test('requests one after another share a connection', () async {
     me = (200, {'display_name': 'Owl', 'id': 'owl'});

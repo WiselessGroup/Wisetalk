@@ -1507,6 +1507,7 @@ class Voice extends ChangeNotifier {
   /// Holds [video] to 1080p while it is out. Only its frames tell how large it
   /// is, and a shared window may grow later.
   void _holdScreen(lk.LocalVideoTrack video) {
+    final room = _room;
     List<double>? published;
     var asking = false;
     Timer.periodic(const Duration(seconds: 1), (timer) async {
@@ -1514,8 +1515,11 @@ class Voice extends ChangeNotifier {
       final out = _room?.localParticipant
           ?.getTrackPublicationBySource(lk.TrackSource.screenShareVideo)
           ?.track;
-      if (out != video || sender == null) return timer.cancel();
-      if (asking) return;
+      final over = out == null ? !screen : out != video;
+      if (_room != room || over) return timer.cancel();
+      // While LiveKit publishes it again, after a lost connection, it is not
+      // out for a moment.
+      if (out == null || sender == null || asking) return;
       asking = true;
       try {
         final size = sourceSize(
@@ -1742,10 +1746,13 @@ class Voice extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Those that use the microphone outside a call.
+  final Set<Object> microphoneTests = {};
+
   /// Gives back what a call or a test of the microphone took, unless another
   /// call has begun.
   Future<void> rest() async {
-    if (channel != null) return;
+    if (channel != null || microphoneTests.isNotEmpty) return;
     await _cleaner.release();
     if (Platform.isLinux) await trimMemory();
   }

@@ -2,6 +2,7 @@
 // page uses, the way errors are shown, people's avatars, and the alert
 // that asks before something can't be undone.
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -139,7 +140,11 @@ ImageProvider serverPicture(Uri url, double pixels) {
       ? 128
       : 256;
   return ResizeImage(
-    NamedImage('$url', () => pictureStore.bytes(url)),
+    NamedImage(
+      '$url',
+      () => pictureStore.bytes(url),
+      onBroken: () => unawaited(pictureStore.forget(url)),
+    ),
     width: side,
     height: side,
     policy: ResizeImagePolicy.fit,

@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'api.dart';
+
 class PictureStore {
   PictureStore({Future<Directory> Function()? folder})
     : _place = folder ?? _cacheFolder;
@@ -17,9 +19,7 @@ class PictureStore {
 
   final Future<Directory> Function() _place;
   late final Future<Directory?> _folder = _open();
-  final _client = HttpClient()
-    ..maxConnectionsPerHost = 6
-    ..idleTimeout = const Duration(seconds: 60);
+  HttpClient _client = pooledClient();
 
   /// On their way, for whoever asks meanwhile.
   final Map<Uri, Future<Uint8List>> _coming = {};
@@ -43,6 +43,27 @@ class PictureStore {
     }
   }
 
+  /// See [Api.reconnect].
+  void reconnect() {
+    final old = _client;
+    _client = pooledClient();
+    old.close();
+  }
+
+  File _file(Directory folder, Uri url) =>
+      File('${folder.path}/${Uri.encodeComponent('$url')}');
+
+  /// Lets go of what came from [url]: it was no picture after all.
+  Future<void> forget(Uri url) async {
+    final folder = await _folder;
+    if (folder == null) return;
+    try {
+      await _file(folder, url).delete();
+    } on FileSystemException catch (e) {
+      debugPrint('cannot forget a picture: $e');
+    }
+  }
+
   Future<Uint8List> bytes(Uri url) =>
       _coming[url] ??= _bring(url).whenComplete(() {
         _coming.remove(url);
@@ -50,9 +71,7 @@ class PictureStore {
 
   Future<Uint8List> _bring(Uri url) async {
     final folder = await _folder;
-    final file = folder == null
-        ? null
-        : File('${folder.path}/${Uri.encodeComponent('$url')}');
+    final file = folder == null ? null : _file(folder, url);
     try {
       if (file != null && await file.exists()) return await file.readAsBytes();
     } on FileSystemException catch (e) {
@@ -70,13 +89,32 @@ class PictureStore {
     return bytes;
   }
 
-  Future<Uint8List> _fetch(Uri url) async {
-    final response = await (await _client.getUrl(url)).close();
-    final bytes = await consolidateHttpClientResponseBytes(response);
-    if (response.statusCode != HttpStatus.ok || bytes.isEmpty) {
-      throw HttpException('no picture: ${response.statusCode}', uri: url);
+  Future<Uint8List> _fetch(Uri url) {
+    HttpClientRequest? request;
+    Future<Uint8List> ask() async {
+      final response = await (request = await _client.getUrl(url)).close();
+      final bytes = await consolidateHttpClientResponseBytes(response);
+      // A proxy's page may come in its place, and with a 200.
+      final type = response.headers.contentType?.primaryType;
+      if (response.statusCode != HttpStatus.ok ||
+          type != 'image' ||
+          bytes.isEmpty) {
+        throw HttpException(
+          'no picture: ${response.statusCode}, $type',
+          uri: url,
+        );
+      }
+      return bytes;
     }
-    return bytes;
+
+    return ask().timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        // Or it would keep its place among the few connections.
+        request?.abort();
+        throw HttpException('no picture in time', uri: url);
+      },
+    );
   }
 }
 

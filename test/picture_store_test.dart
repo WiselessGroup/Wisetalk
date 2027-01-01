@@ -11,16 +11,19 @@ void main() {
   late Directory folder;
   var asked = 0;
   var status = 200;
+  var type = ContentType('image', 'png');
 
   setUp(() async {
     asked = 0;
     status = 200;
+    type = ContentType('image', 'png');
     folder = await Directory.systemTemp.createTemp('pictures');
     server = await HttpServer.bind('localhost', 0);
     server.listen((request) async {
       asked++;
       request.response
         ..statusCode = status
+        ..headers.contentType = type
         ..add([1, 2, 3]);
       await request.response.close();
     });
@@ -55,6 +58,28 @@ void main() {
     await expectLater(pictures.bytes(avatar(1)), throwsA(isA<HttpException>()));
     status = 200;
     expect(await pictures.bytes(avatar(1)), [1, 2, 3]);
+  });
+
+  test("a proxy's page is no picture, and a broken one is let go", () async {
+    final pictures = store();
+    type = ContentType.html;
+    await expectLater(pictures.bytes(avatar(1)), throwsA(isA<HttpException>()));
+    expect(await folder.list().toList(), isEmpty);
+
+    type = ContentType('image', 'png');
+    await pictures.bytes(avatar(1));
+    await pictures.forget(avatar(1));
+    await pictures.forget(avatar(1));
+    asked = 0;
+    await pictures.bytes(avatar(1));
+    expect(asked, 1);
+  });
+
+  test('a picture still comes after the connections were left', () async {
+    final pictures = store();
+    await pictures.bytes(avatar(1));
+    pictures.reconnect();
+    expect(await pictures.bytes(avatar(2)), [1, 2, 3]);
   });
 
   test('without a folder pictures still come', () async {

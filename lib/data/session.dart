@@ -147,7 +147,7 @@ class SessionNotifier extends AsyncNotifier<Session?> {
     try {
       await session.api.signOut();
     } on ApiException catch (error) {
-      ended = error.unauthorized;
+      ended = error.endsSession;
     }
     final origin = session.server.origin;
     await _forget(origin);

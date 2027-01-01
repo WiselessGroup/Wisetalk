@@ -40,4 +40,16 @@ flutter build apk --release --build-name="$base" \
   --build-number=$((major * 1000000 + minor * 1000 + patch)) \
   --dart-define=WISETALK_VERSION="$version" \
   --dart-define=WISETALK_SENTRY_DSN="${WISETALK_SENTRY_DSN:-}"
-cp build/app/outputs/flutter-apk/app-release.apk "dist/Wisetalk-$version.apk"
+apk=build/app/outputs/flutter-apk/app-release.apk
+# An APK installs wherever it has any library for, and crashes there without
+# the app's own.
+abis=$(unzip -Z1 "$apk" 'lib/*' | cut -d/ -f2 | sort -u | xargs)
+[[ $abis == "arm64-v8a armeabi-v7a" ]] \
+  || { echo "the APK has libraries for: $abis" >&2; exit 1; }
+for abi in $abis; do
+  for library in libflutter.so libapp.so; do
+    unzip -Z1 "$apk" "lib/$abi/$library" > /dev/null \
+      || { echo "the APK has no $library for $abi" >&2; exit 1; }
+  done
+done
+cp "$apk" "dist/Wisetalk-$version.apk"

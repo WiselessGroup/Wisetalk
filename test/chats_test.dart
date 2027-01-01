@@ -37,6 +37,9 @@ class _Api extends Fake implements Api {
     return asked.last.future;
   }
 
+  @override
+  Future<List<DeviceKey>> chatDevices(String channel) async => const [];
+
   late Future<Uint8List> Function(String id) images = (_) => image.future;
 
   @override
@@ -65,7 +68,12 @@ class _Gateway extends Fake implements Gateway {
   List<ChannelView> channels = [];
 
   @override
-  void send(String type, [Object? data]) {}
+  bool awaitingReady = false;
+
+  final sent = <(String, _Json)>[];
+
+  @override
+  void send(String type, [Object? data]) => sent.add((type, data! as _Json));
 
   /// The channel list of a server that says whether a chat holds anything.
   void list(String channel, {int? expires}) => channels = [
@@ -77,6 +85,7 @@ class _Gateway extends Fake implements Gateway {
 }
 
 const _lobby = '00000000-0000-4000-8000-000000000001';
+const _attic = '00000000-0000-4000-8000-000000000003';
 const _ada = '00000000-0000-4000-8000-000000000002';
 
 void main() {
@@ -217,6 +226,63 @@ void main() {
     expect(chats.unread.value[_lobby], 1);
     hear('ready');
     expect(chats.unread.value[_lobby], 0);
+
+    // The same on the way back from the background.
+    gateway.awaitingReady = true;
+    say(message('newer', key));
+    gateway.awaitingReady = false;
+    hear('ready');
+    expect(chats.unread.value[_lobby], 1);
+  });
+
+  group('new keys for two chats at once', () {
+    /// What went out of [type], by channel, once there are [count].
+    Future<Map<String, _Json>> sent(String type, int count) async {
+      Iterable<(String, _Json)> those() =>
+          gateway.sent.where((s) => s.$1 == type);
+      for (var i = 0; i < 500 && those().length < count; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(those(), hasLength(count));
+      return {for (final (_, data) in those()) data['channel'] as String: data};
+    }
+
+    Future<Map<String, _Json>> writeInBoth() async {
+      for (final channel in [_lobby, _attic]) {
+        unawaited(chats.show(channel));
+        await answer([]);
+      }
+      chats
+        ..send(_lobby, 'down here')
+        ..send(_attic, 'up here');
+      return sent('create_chat_key', 2);
+    }
+
+    test('both messages go out', () async {
+      final keys = await writeInBoth();
+      for (final MapEntry(key: channel, value: data) in keys.entries) {
+        hear('chat_key_changed', {'channel': channel, 'key': data['key']});
+      }
+      final messages = await sent('send_message', 2);
+      expect(messages.keys, {_lobby, _attic});
+    });
+
+    test('a key somebody else was faster with is used', () async {
+      final keys = await writeInBoth();
+      hear('chat_key_changed', {
+        'channel': _attic,
+        'key': keys[_attic]!['key'],
+      });
+      hear('error', {
+        'code': 'chat_key',
+        'problem': {'key': 'chat_key_changed'},
+      });
+      // The lobby, as the attic has its key.
+      final theirs = ChatKey.generate();
+      await answer([message('first', theirs)], key: theirs);
+      final messages = await sent('send_message', 2);
+      expect((messages[_lobby]!['sealed'] as _Json)['key'], theirs.id);
+    });
   });
 
   testWidgets('a history that did not come is asked for again', (tester) async {
@@ -394,12 +460,14 @@ void main() {
       expect(shown(), ['b', 'c', 'd']);
     });
 
-    test('says when a page did not come', () async {
+    test('says when a page did not come, to all who asked', () async {
       final asked = chats.loadOlder(_lobby);
+      final again = chats.loadOlder(_lobby);
       gateway.session.api.asked
           .removeAt(0)
           .completeError(const ApiException(0, 'no'));
       expect(await asked, isFalse);
+      expect(await again, isFalse);
       unawaited(chats.loadOlder(_lobby));
       await answer([message('b', key)], key: key);
       expect(shown(), ['b', 'c', 'd']);

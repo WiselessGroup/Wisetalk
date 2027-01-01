@@ -171,7 +171,7 @@ class _ChatPanelState extends State<ChatPanel> {
   /// Where in the list the tile of a message is now: with that a new message
   /// only moves the others, and what is selected in them stays.
   int? _indexOf(Key key) {
-    final place = _places[(key as ValueKey<String>).value];
+    final place = key is ValueKey<String> ? _places[key.value] : null;
     return place == null ? null : _places.length - 1 - place;
   }
 
@@ -280,7 +280,8 @@ class _ChatPanelState extends State<ChatPanel> {
                   itemBuilder: (context, index) {
                     if (index == messages.length) {
                       return _Older(
-                        key: ValueKey('before ${room.next}'),
+                        // A chat loaded anew may begin where this one did.
+                        key: ValueKey((room, room.next)),
                         load: () => _chats.loadOlder(_channel),
                       );
                     }

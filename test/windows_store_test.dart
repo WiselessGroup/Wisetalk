@@ -10,12 +10,14 @@ void main() {
   late File file;
   late File aside;
   late WindowsStore store;
+  var now = Duration.zero;
 
   setUp(() async {
     folder = await Directory.systemTemp.createTemp('store');
     file = File('${folder.path}/secrets.dat');
     aside = File('${file.path}.unreadable');
-    store = WindowsStore(() async => file);
+    now = Duration.zero;
+    store = WindowsStore(() async => file, clock: () => now);
   });
   tearDown(() => folder.delete(recursive: true));
 
@@ -38,15 +40,32 @@ void main() {
   test('a file that is beyond help does not keep the app out', () async {
     await file.writeAsString('keys');
     await expectLater(store.run(broken), throwsStateError);
-    await aside.setLastModified(
-      DateTime.now().subtract(WindowsStore.patience * 2),
-    );
+    now += WindowsStore.patience;
     await expectLater(store.run(broken), throwsStateError);
     expect(await file.exists(), isFalse);
 
     await store.run(() => file.writeAsString('new keys'));
     expect(await store.run(file.readAsString), 'new keys');
+    // Whoever needs the old ones still has them.
+    expect(await aside.readAsString(), 'keys');
+  });
+
+  test('a bad start on another day has as much time as the first', () async {
+    await file.writeAsString('keys');
+    await expectLater(store.run(broken), throwsStateError);
+    await aside.setLastModified(DateTime(2026));
+    now += const Duration(days: 1);
+
+    store = WindowsStore(() async => file, clock: () => now);
+    await expectLater(store.run(broken), throwsStateError);
+    expect(await file.readAsString(), 'keys');
+    expect(await store.run(file.readAsString), 'keys');
     expect(await aside.exists(), isFalse);
+
+    // And so has one later on in the same run.
+    now += const Duration(days: 1);
+    await expectLater(store.run(broken), throwsStateError);
+    expect(await file.readAsString(), 'keys');
   });
 
   test('one thing at a time', () async {

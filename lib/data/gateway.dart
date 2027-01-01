@@ -17,6 +17,7 @@ import 'api.dart';
 import 'device.dart';
 import 'games.dart';
 import 'language.dart';
+import 'picture_store.dart';
 import 'problem.dart';
 import 'protocol.dart';
 import 'session.dart';
@@ -120,6 +121,10 @@ class Gateway extends ChangeNotifier {
   /// Coming back from the background: the full `ready` that should follow,
   /// or the connection died quietly while the phone slept.
   Timer? _awaitingReady;
+
+  /// Back from the background: what comes now may be newer than the `ready`
+  /// on its way.
+  bool get awaitingReady => _awaitingReady?.isActive ?? false;
 
   /// The connection only carries summons, kicks and chat keys (ADR-0035,
   /// lib/data/stay_connected.dart): an app in the background on Android.
@@ -373,6 +378,8 @@ class Gateway extends ChangeNotifier {
     if (_closed) return;
     status = GatewayStatus.offline;
     notifyListeners();
+    session.api.reconnect();
+    pictureStore.reconnect();
     // Stay Connected says when there is a network again (networkChanged):
     // no tries in the meantime.
     if (_networkGone) return;

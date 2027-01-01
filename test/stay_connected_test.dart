@@ -194,10 +194,13 @@ void main() {
       await _until(() => heard.length == 2);
       expect(heard, ['ready', 'summoned']);
 
+      expect(gateway.awaitingReady, isFalse);
       gateway.setBackground(false);
+      expect(gateway.awaitingReady, isTrue);
       await server.expectBackground(false);
       server.say('ready', _ready());
       await _until(() => heard.length == 3);
+      expect(gateway.awaitingReady, isFalse);
       expect(heard, ['ready', 'summoned', 'ready']);
     });
 

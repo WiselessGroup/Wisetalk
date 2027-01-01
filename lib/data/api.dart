@@ -221,28 +221,45 @@ class ApiException implements Exception {
 
   /// The session is of no use any more: signed out elsewhere, expired, or
   /// banned.
-  bool get endsSession => unauthorized || (status == 403 && code != null);
+  bool get endsSession => code != null && (unauthorized || status == 403);
 
   @override
   String toString() => message;
 }
 
+/// Keeps connections open between requests, and opens few of them at once.
+HttpClient pooledClient() => HttpClient()
+  ..maxConnectionsPerHost = 6
+  ..connectionTimeout = const Duration(seconds: 15)
+  ..idleTimeout = const Duration(seconds: 60);
+
 /// Talks to one server, as one session when [token] is set.
 class Api {
-  Api(this.origin, {this.token, http.Client? client})
-    : _client =
-          client ??
-          IOClient(
-            HttpClient()
-              ..maxConnectionsPerHost = 6
-              ..idleTimeout = const Duration(seconds: 60),
-          );
+  Api(this.origin, {this.token, http.Client? client}) : _given = client;
 
   final Uri origin;
   final String? token;
-  final http.Client _client;
+  final http.Client? _given;
+  HttpClient? _http;
+  late http.Client _client = _given ?? _open();
+  bool _closed = false;
 
-  void close() => _client.close();
+  http.Client _open() => IOClient(_http = pooledClient());
+
+  void close() {
+    _closed = true;
+    _client.close();
+  }
+
+  /// Leaves the connections there are: after a VPN went up or down those that
+  /// wait for the next request lead nowhere, and nothing says so. What is
+  /// being asked now may still finish.
+  void reconnect() {
+    if (_given != null || _closed) return;
+    final old = _http;
+    _client = _open();
+    old?.close();
+  }
 
   Uri _url(String path, [Map<String, String>? query]) =>
       serverUrl(origin, '/api$path', query);
