@@ -264,7 +264,7 @@ class _ChatPanelState extends State<ChatPanel> {
         ),
         Divider(height: 1, color: palette.separator),
         Expanded(
-          child: messages.isEmpty
+          child: messages.isEmpty && room.next == null
               ? Center(
                   child: Text(
                     room.loaded ? texts.chatEmpty : texts.chatLoading,
@@ -275,9 +275,15 @@ class _ChatPanelState extends State<ChatPanel> {
               : ListView.builder(
                   reverse: true,
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: messages.length,
+                  itemCount: messages.length + (room.next == null ? 0 : 1),
                   findChildIndexCallback: _indexOf,
                   itemBuilder: (context, index) {
+                    if (index == messages.length) {
+                      return _Older(
+                        key: ValueKey('before ${room.next}'),
+                        load: () => _chats.loadOlder(_channel),
+                      );
+                    }
                     final i = messages.length - 1 - index;
                     final m = messages[i];
                     return _MessageTile(
@@ -352,6 +358,54 @@ class _ChatPanelState extends State<ChatPanel> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The end of the messages that are here: once it comes near, it asks for the
+/// page before them.
+class _Older extends StatefulWidget {
+  const _Older({super.key, required this.load});
+
+  final Future<bool> Function() load;
+
+  @override
+  State<_Older> createState() => _OlderState();
+}
+
+class _OlderState extends State<_Older> {
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final done = await widget.load();
+    if (mounted && !done) setState(() => _failed = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return SizedBox(
+      height: 48,
+      child: Center(
+        child: _failed
+            ? TextButton(
+                onPressed: () {
+                  setState(() => _failed = false);
+                  unawaited(_load());
+                },
+                child: Text(texts.tryAgain),
+              )
+            : Text(
+                texts.chatLoading,
+                style: TextStyle(color: context.palette.muted),
+              ),
+      ),
     );
   }
 }

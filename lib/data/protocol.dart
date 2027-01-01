@@ -367,13 +367,14 @@ class ChatMessage {
   String get key => sealed['key'] as String;
 }
 
-/// A chat as loaded: its messages and the keys sealed for this device.
+/// A page of a chat as loaded: its messages and the keys sealed for this device.
 class ChatHistory {
   const ChatHistory({
     required this.messages,
     required this.expiresAt,
     required this.key,
     required this.keys,
+    this.next,
   });
 
   factory ChatHistory.fromJson(Map<String, dynamic> json) => ChatHistory(
@@ -389,9 +390,14 @@ class ChatHistory {
       for (final k in json['keys'] as List<dynamic>)
         ChatKeyGrant.fromJson(k as Map<String, dynamic>),
     ],
+    next: json['next'] as String?,
   );
 
   final List<ChatMessage> messages;
+
+  /// Where the page before this one begins, as `before` takes it; `null` when
+  /// there is none. Servers up to 2.2 send everything at once.
+  final String? next;
 
   /// `null` while the chat is empty.
   final DateTime? expiresAt;

@@ -21,10 +21,18 @@ typedef _Json = Map<String, dynamic>;
 class _Api extends Fake implements Api {
   /// The requests not answered yet.
   final asked = <Completer<ChatHistory>>[];
+
+  /// What the last of them wanted to see the messages before of.
+  String? before;
   final image = Completer<Uint8List>();
 
   @override
-  Future<ChatHistory> chatHistory(String channel, String device) {
+  Future<ChatHistory> chatHistory(
+    String channel,
+    String device, {
+    String? before,
+  }) {
+    this.before = before;
     asked.add(Completer());
     return asked.last.future;
   }
@@ -102,13 +110,18 @@ void main() {
   void say(_Json message) =>
       hear('chat_message', {'message': message, 'expires_at': 2000});
 
-  Future<void> answer(List<_Json> messages, {ChatKey? key}) async {
+  Future<void> answer(
+    List<_Json> messages, {
+    ChatKey? key,
+    String? next,
+  }) async {
     gateway.session.api.asked
         .removeAt(0)
         .complete(
           ChatHistory.fromJson({
             'messages': messages,
             'expires_at': messages.isEmpty ? null : 2000,
+            'next': next,
             'key': key?.id,
             'keys': [
               if (key != null)
@@ -331,6 +344,66 @@ void main() {
     gateway.session.api.image.complete(Uint8List(1));
     await pumpEventQueue();
     expect(chats.pictures, isEmpty);
+  });
+
+  group('a chat in pages', () {
+    late ChatKey key;
+    setUp(() async {
+      key = ChatKey.generate();
+      unawaited(chats.show(_lobby));
+      await answer([message('c', key), message('d', key)], key: key, next: 'c');
+      expect(gateway.session.api.before, isNull);
+    });
+
+    test('grows from the top', () async {
+      unawaited(chats.loadOlder(_lobby));
+      // Once is enough.
+      unawaited(chats.loadOlder(_lobby));
+      expect(gateway.session.api.asked, hasLength(1));
+      expect(gateway.session.api.before, 'c');
+      say(message('e', key));
+      await answer([message('a', key), message('b', key)], key: key, next: 'a');
+      expect(shown(), ['a', 'b', 'c', 'd', 'e']);
+
+      unawaited(chats.loadOlder(_lobby));
+      expect(gateway.session.api.before, 'a');
+      await answer([], key: key);
+      expect(await chats.loadOlder(_lobby), isTrue);
+      expect(gateway.session.api.asked, isEmpty);
+    });
+
+    test('is the newest page again after a reconnect', () async {
+      unawaited(chats.loadOlder(_lobby));
+      await answer([message('b', key)], key: key, next: 'b');
+      unawaited(chats.loadOlder(_lobby));
+      hear('ready');
+      // The older page comes too late.
+      await answer([message('a', key)], key: key);
+      await answer([message('d', key), message('e', key)], key: key, next: 'd');
+      expect(shown(), ['d', 'e']);
+      unawaited(chats.loadOlder(_lobby));
+      expect(gateway.session.api.before, 'd');
+    });
+
+    test('does not bring back what was deleted meanwhile', () async {
+      unawaited(chats.loadOlder(_lobby));
+      hear('chat_deleted', {'channel': _lobby, 'message': 'a'});
+      await answer([message('a', key), message('b', key)], key: key);
+      expect(shown(), ['c', 'd']);
+      await answer([message('b', key)], key: key);
+      expect(shown(), ['b', 'c', 'd']);
+    });
+
+    test('says when a page did not come', () async {
+      final asked = chats.loadOlder(_lobby);
+      gateway.session.api.asked
+          .removeAt(0)
+          .completeError(const ApiException(0, 'no'));
+      expect(await asked, isFalse);
+      unawaited(chats.loadOlder(_lobby));
+      await answer([message('b', key)], key: key);
+      expect(shown(), ['b', 'c', 'd']);
+    });
   });
 
   test('a picture comes after an error, by itself or asked for', () async {

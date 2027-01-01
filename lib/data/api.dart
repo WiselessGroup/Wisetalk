@@ -389,13 +389,19 @@ class Api {
     await _send('GET', '/downloads') as Map<String, dynamic>,
   );
 
-  /// A channel's chat with the keys sealed for [device] (this one's).
-  Future<ChatHistory> chatHistory(String channel, String device) async =>
-      ChatHistory.fromJson(
-        await _send('GET', '/channels/$channel/messages', null, {
-          'device': device,
-        }) as Map<String, dynamic>,
-      );
+  /// The newest messages of a channel's chat, or those [before] one of them,
+  /// with the keys sealed for [device] (this one's).
+  Future<ChatHistory> chatHistory(
+    String channel,
+    String device, {
+    String? before,
+  }) async => ChatHistory.fromJson(
+    await _send('GET', '/channels/$channel/messages', null, {
+      'device': device,
+      'limit': '100',
+      'before': ?before,
+    }) as Map<String, dynamic>,
+  );
 
   /// Every device a new chat key has to be sealed for.
   Future<List<DeviceKey>> chatDevices(String channel) async {

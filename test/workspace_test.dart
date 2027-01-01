@@ -51,7 +51,11 @@ class _Api extends Fake implements Api {
   }
 
   @override
-  Future<ChatHistory> chatHistory(String channel, String device) async =>
+  Future<ChatHistory> chatHistory(
+    String channel,
+    String device, {
+    String? before,
+  }) async =>
       const ChatHistory(messages: [], expiresAt: null, key: null, keys: []);
 }
 

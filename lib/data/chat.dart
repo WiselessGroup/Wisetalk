@@ -37,6 +37,10 @@ class ChatRoom {
 
   /// The key new messages use.
   String? key;
+
+  /// Where the messages before these begin, if there are any, see
+  /// [Chats.loadOlder].
+  String? next;
 }
 
 /// Something typed (and maybe a picture) waiting for the chat key.
@@ -313,7 +317,8 @@ class Chats extends ChangeNotifier {
         ..messages = messages
         ..expiresAt = history.expiresAt
         ..loaded = true
-        ..key = history.key;
+        ..key = history.key
+        ..next = history.next;
       if (channel == open) _failures = 0;
     } on ApiException catch (e) {
       final passing = e.status == 0 || e.status == 429 || e.status >= 500;
@@ -329,6 +334,47 @@ class Chats extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Chats whose older messages are on their way.
+  final Set<String> _older = {};
+
+  /// Loads the page of messages before those here. Whether it is done with:
+  /// not when the server could not be asked.
+  Future<bool> loadOlder(String channel) async {
+    final room = _rooms[channel];
+    final next = room?.next;
+    if (room == null || next == null || !_older.add(channel)) return true;
+    // Loaded anew since, or erased: this page belongs to what was there.
+    bool gone() => _disposed || _rooms[channel] != room || !room.loaded;
+    try {
+      ChatHistory page;
+      int changes;
+      do {
+        changes = _changes;
+        page = await _api.chatHistory(channel, device.id, before: next);
+        if (gone()) return true;
+        // It may hold what was erased since.
+      } while (changes != _changes);
+      for (final grant in page.keys) {
+        _accept(grant);
+      }
+      final known = {for (final m in room.messages) m.id};
+      room
+        ..messages = [
+          for (final m in page.messages)
+            if (!known.contains(m.id)) _reveal(m),
+          ...room.messages,
+        ]
+        ..next = page.next;
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      debugPrint('older messages did not load: $e');
+      return gone();
+    } finally {
+      _older.remove(channel);
+    }
   }
 
   /// Forgets a chat the server has erased, with its pictures and keys.
