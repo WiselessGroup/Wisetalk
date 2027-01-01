@@ -3,6 +3,45 @@
 The native app. Each release section becomes the notes of its release on
 GitHub.
 
+## 2.3.0
+
+- A call with more people than the stage can show has pages now, instead of
+  tiles too small to tell who is who. Whoever speaks, raises a hand or shares a
+  screen comes to the first page, and the videos on other pages are not
+  received.
+- Your own shared screen is a card that says so. Click it to see the picture. An
+  app that is hidden no longer draws your camera and your screen for nobody.
+- A screen shared for “Video and Games” goes out in 1080p at most, also from a
+  1440p or 4K monitor. That is easier on your computer and on everybody who
+  watches. “Text” keeps every pixel, as before.
+- Wisetalk starts right into your channels. With the server out of reach it says
+  that you are offline and keeps trying, where it used to show the sign-in
+  screen after a while.
+- Chats open at their newest messages and load older ones as you scroll up. With
+  a server older than 2.3.0 they come all at once, as before.
+- Selected text in a chat stays selected when a new message comes.
+- A chat picture that did not load is tried again after a lost connection, or
+  when you tap it. So is a chat that did not load.
+- The unread count of a chat that was erased while you were offline goes away as
+  soon as you are back.
+- The first message in a chat that has been quiet for hours, and a large
+  picture, no longer freeze the window for a moment.
+- The menu of a person opens at once for moderators too.
+- Volume sliders move smoothly, and the last setting is saved even if you quit
+  right after.
+- Linux: after a long call Wisetalk gives its memory back to the system. On
+  every system it does less between calls.
+- Avatars are fetched once and kept, also between starts.
+- Games: searching for a character in Who Am I keeps up with your typing, and the
+  candle and Howly cost less battery.
+- Windows: when another program holds the file with your keys, or Windows cannot
+  open it yet, Wisetalk says so and lets you try again. It used to make new keys
+  over the old.
+- Android: the download is smaller. It is for phones with an ARM processor,
+  which is nearly all of them; emulators and a few Chromebooks that need x86_64
+  stay on 2.2.0.
+- Linux and Windows: smaller downloads too.
+
 ## 2.2.0
 
 - The window is no longer drawn anew each time somebody starts or stops
