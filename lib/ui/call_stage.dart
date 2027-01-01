@@ -879,8 +879,9 @@ class _SeatRowState extends State<_SeatRow> {
 
 /// Cameras and screens in equal tiles, as large as the stage allows. People
 /// without a camera get a tile with their avatar, unless one video is
-/// zoomed in.
-class _VideoGrid extends StatelessWidget {
+/// zoomed in. Where the tiles would be too small to tell faces, the rest wait
+/// on other pages, and LiveKit does not receive their videos.
+class _VideoGrid extends StatefulWidget {
   const _VideoGrid({
     required this.view,
     required this.voice,
@@ -904,9 +905,51 @@ class _VideoGrid extends StatelessWidget {
   /// for.
   final void Function(VideoTile)? onFloat;
 
+  @override
+  State<_VideoGrid> createState() => _VideoGridState();
+}
+
+class _VideoGridState extends State<_VideoGrid> {
+  static const _barHeight = 44.0;
+
+  final _order = StageOrder();
+
+  /// Tiles on a page; `null` while all of them are in sight.
+  int? _onPage;
+  int _page = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.voice.speakers.addListener(_spoken);
+  }
+
+  @override
+  void didUpdateWidget(_VideoGrid old) {
+    super.didUpdateWidget(old);
+    if (old.voice != widget.voice) {
+      old.voice.speakers.removeListener(_spoken);
+      widget.voice.speakers.addListener(_spoken);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.voice.speakers.removeListener(_spoken);
+    super.dispose();
+  }
+
+  void _spoken() {
+    final onPage = _onPage;
+    if (onPage == null) return;
+    if (_order.hear(widget.voice.speakers.now, onPage)) setState(() {});
+  }
+
   void _tileMenu(BuildContext context, Offset at, VideoTile tile) {
-    for (final p in view.participants) {
-      if (p.session == tile.session) return onPerson(context, at, view, p);
+    for (final p in widget.view.participants) {
+      if (p.session == tile.session) {
+        return widget.onPerson(context, at, widget.view, p);
+      }
     }
   }
 
@@ -915,14 +958,85 @@ class _VideoGrid extends StatelessWidget {
       tile.screen ? child : _pinned(tile.session, child);
 
   Widget _pinned(String session, Widget child) => SeatPin(
-    table: table,
+    table: widget.table,
     session: session,
     place: PinPlace.tile,
     child: child,
   );
 
+  /// What the order of the pages goes by: people keep their place when they
+  /// turn the camera on or off.
+  static String _id(VideoTile tile) =>
+      tile.screen ? 'screen:${tile.id}' : tile.session;
+
+  Widget _video(BuildContext context, VideoTile tile, Size size) {
+    final _VideoGrid(:view, :voice, :focused, :onFloat) = widget;
+    return SizedBox.fromSize(
+      key: ValueKey(tile.id),
+      size: size,
+      child: MenuArea(
+        focusable: true,
+        onMenu: (at) => _tileMenu(context, at, tile),
+        child: _tilePin(
+          tile,
+          _VideoTileView(
+            tile: tile,
+            name: voice.nameOf(tile),
+            // No room for them and for the game: a tap makes the picture
+            // large, and they are there.
+            tools:
+                widget.table.game == null ||
+                size.width >= 200 ||
+                tile.id == focused,
+            away: view.participants.any(
+              (p) => p.session == tile.session && voice.isAway(p),
+            ),
+            hand: view.participants.any(
+              (p) => p.session == tile.session && p.handRaisedAt != null,
+            ),
+            quality: tile.local ? null : voice.qualities.of(tile.session),
+            focused: tile.id == focused,
+            drawn: !(tile.local && voice.outOfSight),
+            onTap: () => widget.onTap(tile),
+            onFullScreen: () => widget.onFullScreen(tile),
+            onFloat: tile.screen && !tile.local && onFloat != null
+                ? () => onFloat(tile)
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _person(BuildContext context, Participant p, Size size) {
+    final _VideoGrid(:view, :voice) = widget;
+    return SizedBox.fromSize(
+      key: ValueKey('person:${p.session}'),
+      size: size,
+      child: MenuArea(
+        focusable: true,
+        onMenu: (at) => widget.onPerson(context, at, view, p),
+        child: _pinned(
+          p.session,
+          _PersonTile(
+            participant: p,
+            name: voice.gateway.nameOf(p.account, p.displayName),
+            quality: p.session == voice.gateway.sessionId
+                ? null
+                : voice.qualities.of(p.session),
+            image: voice.gateway.avatar(p.account, p.avatar),
+            speaking: voice.speakers.of(p.session),
+            away: voice.isAway(p),
+            size: size,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final _VideoGrid(:view, :voice, :focused) = widget;
     final tiles = focused == null
         ? voice.tiles
         : [
@@ -935,91 +1049,110 @@ class _VideoGrid extends StatelessWidget {
             for (final p in handsFirst(view.participants))
               if (!tiles.any((t) => t.session == p.session && !t.screen)) p,
           ];
+    final shown = <String, Widget Function(Size)>{
+      for (final tile in tiles)
+        _id(tile): (size) => _video(context, tile, size),
+      for (final p in cameraless)
+        p.session: (size) => _person(context, p, size),
+    };
     return LayoutBuilder(
       builder: (context, constraints) {
-        final grid = bestGrid(
-          tiles.length + cameraless.length,
-          constraints.maxWidth - _stagePadding * 2,
-          constraints.maxHeight - _stagePadding * 2,
-          gap: _gap,
-        );
+        final width = constraints.maxWidth - _stagePadding * 2;
+        var height = constraints.maxHeight - _stagePadding * 2;
+        // Narrower, and there is no telling whose face it is. A small stage
+        // still has a handful of people on a page.
+        final least = width < 600 || height < 500 ? 160.0 : 280.0;
+        int fit() =>
+            math.max(6, tilesThatFit(width, height, least: least, gap: _gap));
+        var ids = shown.keys.toList();
+        var count = ids.length;
+        var pages = 1;
+        // A game needs everybody in sight.
+        if (widget.table.game == null && count > fit()) {
+          height -= _barHeight;
+          final onPage = fit();
+          ids = _order.arrange(ids, {
+            for (final tile in tiles)
+              if (tile.screen) _id(tile),
+            for (final p in view.participants)
+              if (p.handRaisedAt != null) p.session,
+            ...voice.speakers.now.where(shown.containsKey),
+          }, onPage);
+          pages = (count / onPage).ceil();
+          _page = _page.clamp(0, pages - 1);
+          ids = ids.skip(_page * onPage).take(onPage).toList();
+          // The last page has tiles of the same size as the others.
+          count = onPage;
+          _onPage = onPage;
+        } else {
+          _onPage = null;
+          if (focused == null) _page = 0;
+        }
+        final grid = bestGrid(count, width, height, gap: _gap);
         final size = Size(grid.tileWidth, grid.tileWidth * 9 / 16);
-        return Padding(
-          padding: const EdgeInsets.all(_stagePadding),
-          child: Center(
-            child: Wrap(
-              spacing: _gap,
-              runSpacing: _gap,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final tile in tiles)
-                  SizedBox.fromSize(
-                    key: ValueKey(tile.id),
-                    size: size,
-                    child: MenuArea(
-                      focusable: true,
-                      onMenu: (at) => _tileMenu(context, at, tile),
-                      child: _tilePin(
-                        tile,
-                        _VideoTileView(
-                          tile: tile,
-                          name: voice.nameOf(tile),
-                          // No room for them and for the game: a tap makes the
-                          // picture large, and they are there.
-                          tools:
-                              table.game == null ||
-                              size.width >= 200 ||
-                              tile.id == focused,
-                          away: view.participants.any(
-                            (p) => p.session == tile.session && voice.isAway(p),
-                          ),
-                          hand: view.participants.any(
-                            (p) =>
-                                p.session == tile.session &&
-                                p.handRaisedAt != null,
-                          ),
-                          quality: tile.local
-                              ? null
-                              : voice.qualities.of(tile.session),
-                          focused: tile.id == focused,
-                          drawn: !(tile.local && voice.outOfSight),
-                          onTap: () => onTap(tile),
-                          onFullScreen: () => onFullScreen(tile),
-                          onFloat: tile.screen && !tile.local && onFloat != null
-                              ? () => onFloat!(tile)
-                              : null,
-                        ),
-                      ),
-                    ),
+        return Column(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(_stagePadding),
+                child: Center(
+                  child: Wrap(
+                    spacing: _gap,
+                    runSpacing: _gap,
+                    alignment: WrapAlignment.center,
+                    children: [for (final id in ids) shown[id]!(size)],
                   ),
-                for (final p in cameraless)
-                  SizedBox.fromSize(
-                    key: ValueKey('person:${p.session}'),
-                    size: size,
-                    child: MenuArea(
-                      focusable: true,
-                      onMenu: (at) => onPerson(context, at, view, p),
-                      child: _pinned(
-                        p.session,
-                        _PersonTile(
-                          participant: p,
-                          name: voice.gateway.nameOf(p.account, p.displayName),
-                          quality: p.session == voice.gateway.sessionId
-                              ? null
-                              : voice.qualities.of(p.session),
-                          image: voice.gateway.avatar(p.account, p.avatar),
-                          speaking: voice.speakers.of(p.session),
-                          away: voice.isAway(p),
-                          size: size,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+                ),
+              ),
             ),
-          ),
+            if (pages > 1)
+              SizedBox(
+                height: _barHeight,
+                child: _Pages(
+                  page: _page,
+                  pages: pages,
+                  onTurn: (page) => setState(() => _page = page),
+                ),
+              ),
+          ],
         );
       },
+    );
+  }
+}
+
+/// Turns the pages of a crowded stage.
+class _Pages extends StatelessWidget {
+  const _Pages({required this.page, required this.pages, required this.onTurn});
+
+  final int page;
+  final int pages;
+  final ValueChanged<int> onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = AppLocalizations.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          tooltip: texts.videoPagePrevious,
+          icon: const WiselessIcon(WiselessIcons.chevronLeft),
+          onPressed: page > 0 ? () => onTurn(page - 1) : null,
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            texts.videoPage(page + 1, pages),
+            style: TextStyle(fontSize: 13, color: context.palette.muted),
+          ),
+        ),
+        IconButton(
+          tooltip: texts.videoPageNext,
+          icon: const WiselessIcon(WiselessIcons.chevronRight),
+          onPressed: page < pages - 1 ? () => onTurn(page + 1) : null,
+        ),
+      ],
     );
   }
 }

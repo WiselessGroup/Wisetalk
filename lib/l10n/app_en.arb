@@ -1319,6 +1319,20 @@
   "@videoSharing": {
     "description": "On the tile of my own shared screen, in place of the picture, which shows when the tile is clicked."
   },
+  "videoPage": "Page {page} of {pages}",
+  "@videoPage": {
+    "description": "Under the videos of a call too large to show everybody at once.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "videoPagePrevious": "Previous Page",
+  "videoPageNext": "Next Page",
   "videoFullScreen": "Full Screen",
   "@videoFullScreen": {
     "description": "Tooltip on a video's button that shows it over the whole screen."

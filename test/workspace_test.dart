@@ -444,6 +444,39 @@ void main() {
     await window.close();
   });
 
+  testWidgets('a crowd has pages, and whoever speaks is on the first', (
+    tester,
+  ) async {
+    final window = _Window(tester);
+    final _Window(:gateway, :voice) = window;
+    gateway.channels.first = _Gateway._view('lobby', people: 30);
+    await window.open();
+    voice
+      ..tiles = videos(cameras: 1)
+      ..notifyListeners();
+    await tester.pump();
+    final last = find.byKey(const ValueKey('person:s29'));
+    expect(find.textContaining('Page 1 of'), findsOne);
+    expect(last, findsNothing);
+    expect(find.byType(lk.VideoTrackRenderer), findsOne);
+
+    await tester.tap(find.byTooltip('Next Page'));
+    await tester.pump();
+    expect(find.textContaining('Page 2 of'), findsOne);
+    expect(find.byType(lk.VideoTrackRenderer), findsNothing);
+    await tester.tap(find.byTooltip('Previous Page'));
+    await tester.pump();
+
+    window.talk(['s29']);
+    await tester.pump();
+    expect(last, findsOne);
+    // And stays there.
+    window.talk([]);
+    await tester.pump();
+    expect(last, findsOne);
+    await window.close();
+  });
+
   testWidgets('the menu of a person does not wait for the server', (
     tester,
   ) async {
