@@ -29,6 +29,11 @@ pub fn clean_voice(how: VoiceProcessing) -> anyhow::Result<()> {
     crate::voice::set(how)
 }
 
+/// Lets go of the model after a call; [`clean_voice`] loads it again.
+pub fn release_voice_cleaner() {
+    crate::voice::release();
+}
+
 /// Tells that cleaning gave up, and why: the microphone goes out as WebRTC
 /// left it until [`clean_voice`] is called again.
 pub fn watch_voice_cleaner(sink: StreamSink<String>) {

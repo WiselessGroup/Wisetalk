@@ -38,6 +38,7 @@ class MicrophoneTest {
   final _heard = Completer<void>();
   Future<void> _opened = Future.value();
   bool _stopped = false;
+  Voice? _voice;
   lk.LocalAudioTrack? _microphone;
   rtc.RTCPeerConnection? _from;
   rtc.RTCPeerConnection? _to;
@@ -48,6 +49,7 @@ class MicrophoneTest {
   /// Opens the microphone as [voice] would for a call, and completes once
   /// it is heard.
   Future<void> start(Voice voice) async {
+    _voice = voice;
     final opening = _open(voice);
     _opened = opening.catchError((Object _) {});
     await opening;
@@ -141,6 +143,7 @@ class MicrophoneTest {
       debugPrint('microphone test: $e');
     } finally {
       await _microphone?.stop();
+      await _voice?.rest();
     }
   }
 }

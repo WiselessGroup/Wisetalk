@@ -2,7 +2,7 @@
 //! generator doesn't publish it.
 
 #[cfg(any(target_os = "linux", target_os = "windows"))]
-pub(crate) use imp::{address, set, watch};
+pub(crate) use imp::{address, release, set, watch};
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(crate) fn address() -> Option<i64> {
@@ -13,6 +13,9 @@ pub(crate) fn address() -> Option<i64> {
 pub(crate) fn set(_how: crate::api::voice::VoiceProcessing) -> anyhow::Result<()> {
     anyhow::bail!("the device cleans the microphone itself")
 }
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+pub(crate) fn release() {}
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
 pub(crate) fn watch(_sink: crate::frb_generated::StreamSink<String>) {}
@@ -74,6 +77,12 @@ mod imp {
         };
         lock(&STAGE).start(loaded, strength);
         Ok(())
+    }
+
+    pub fn release() {
+        let unloaded = lock(&STAGE).unload();
+        // Without the lock, as it was loaded.
+        drop(unloaded);
     }
 
     fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -150,6 +159,11 @@ mod imp {
                 cleaner.set_strength(strength);
                 self.on = true;
             }
+        }
+
+        fn unload(&mut self) -> Option<Cleaner> {
+            (self.on, self.raw, self.cleaned, self.heard) = (false, 1.0, 0.0, 0);
+            self.cleaner.take()
         }
 
         /// Cleans 10 ms in place, or says why it can't and leaves them alone.
@@ -429,6 +443,30 @@ mod imp {
             hear(&mut stage);
             let (own, sound) = hear(&mut stage);
             assert_eq!(own, sound);
+        }
+
+        #[test]
+        fn without_the_model_the_microphone_goes_on_and_it_comes_back() {
+            let mut stage = stage();
+            let mut seed = 1;
+            for _ in 0..=DELAYED {
+                let mut sound = noise(&mut seed, FRAME);
+                stage.hear(&mut sound, FRAME).unwrap();
+            }
+            assert_eq!(stage.cleaned, 1.0);
+            assert!(stage.unload().is_some());
+            let own = noise(&mut seed, FRAME);
+            let mut sound = own.clone();
+            stage.hear(&mut sound, FRAME).unwrap();
+            assert_eq!(own, sound);
+            assert!(stage.unload().is_none());
+
+            stage.start(Some(Cleaner::new(MODEL).unwrap()), Strength::Standard);
+            for _ in 0..=SETTLED {
+                let mut sound = noise(&mut seed, FRAME);
+                stage.hear(&mut sound, FRAME).unwrap();
+            }
+            assert_eq!((stage.raw, stage.cleaned), (0.0, 1.0));
         }
 
         #[test]

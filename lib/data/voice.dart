@@ -28,6 +28,7 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 
 import '../l10n/app_localizations.dart';
 import '../src/rust/api/call.dart';
+import '../src/rust/api/memory.dart';
 import '../src/rust/api/screen_sound.dart';
 import '../src/rust/api/sound.dart';
 import '../src/rust/api/voice.dart';
@@ -307,10 +308,6 @@ class Voice extends ChangeNotifier {
           () => unawaited(_reselectDevices()),
         );
       });
-      _defaultsTimer = Timer.periodic(
-        const Duration(seconds: 2),
-        (_) => unawaited(_followDefaults()),
-      );
     }
     unawaited(_applyOutput());
   }
@@ -964,10 +961,7 @@ class Voice extends ChangeNotifier {
   /// Windows: a device made the default during a call. flutter_webrtc tells
   /// only of devices that come and go.
   Future<void> _followDefaults() async {
-    if (_room == null) {
-      _defaults = null;
-      return;
-    }
+    if (_room == null) return;
     final before = _defaults;
     final now = _defaults = (
       await defaultDevice(input: false),
@@ -1009,9 +1003,9 @@ class Voice extends ChangeNotifier {
     if (choices == _applied) return;
     _applied = choices;
     await _applyOutput();
-    await _cleaner.use(preferences.processing);
     final room = _room;
     if (room == null || state != VoiceState.connected) return;
+    await _cleaner.use(preferences.processing);
     if (!muted) await _refreshMicrophone();
     final camera = await _device('videoinput', preferences.camera);
     if (camera != null && this.camera) {
@@ -1642,7 +1636,10 @@ class Voice extends ChangeNotifier {
     _awayPeople.clear();
     _roomEvents?.dispose();
     _roomEvents = null;
-    unawaited(_close(_room, _keys));
+    _defaultsTimer?.cancel();
+    _defaults = null;
+    final closed = _close(_room, _keys);
+    unawaited(keepService ? closed : closed.whenComplete(rest));
     _room = null;
     _keys = null;
     _key?.dispose();
@@ -1671,6 +1668,14 @@ class Voice extends ChangeNotifier {
       unawaited(_service.update(channel: null, texts: _texts));
     }
     notifyListeners();
+  }
+
+  /// Gives back what a call or a test of the microphone took, unless another
+  /// call has begun.
+  Future<void> rest() async {
+    if (channel != null) return;
+    await _cleaner.release();
+    if (Platform.isLinux) await trimMemory();
   }
 
   /// Android: the call's foreground service follows the call.
@@ -2091,6 +2096,12 @@ class Voice extends ChangeNotifier {
         return;
       }
       _connectedAt = DateTime.now();
+      if (Platform.isWindows) {
+        _defaultsTimer = Timer.periodic(
+          const Duration(seconds: 2),
+          (_) => unawaited(_followDefaults()),
+        );
+      }
       await arrive(room);
       _refreshMicStates();
     } catch (e) {

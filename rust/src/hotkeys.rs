@@ -143,6 +143,14 @@ mod imp {
             MANAGER.with_borrow_mut(|slot| {
                 let mut actions = HashMap::new();
                 let mut refused = Vec::new();
+                if wanted.is_empty() {
+                    // The manager goes too: on X11 its thread wakes up 20
+                    // times a second for as long as it lives.
+                    if let Some((manager, registered)) = slot.take() {
+                        let _ = manager.unregister_all(&registered);
+                    }
+                    return (actions, refused);
+                }
                 if slot.is_none() {
                     match GlobalHotKeyManager::new() {
                         Ok(manager) => *slot = Some((manager, Vec::new())),

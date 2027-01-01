@@ -3,6 +3,7 @@ pub mod call;
 pub mod chat;
 pub mod device;
 pub mod hotkeys;
+pub mod memory;
 pub mod picture;
 pub mod screen_sound;
 pub mod sound;

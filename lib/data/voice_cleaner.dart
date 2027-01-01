@@ -43,6 +43,15 @@ class VoiceCleaner {
     }
   });
 
+  /// Lets go of the model: [use] loads it again.
+  Future<void> release() => _last = _last.then((_) async {
+    if (_troubles == null) return;
+    // What failed here stays chosen, so that it isn't tried in every call.
+    if (_on) _chosen = null;
+    _on = false;
+    await releaseVoiceCleaner();
+  });
+
   Future<void> _hook() async {
     if (_troubles != null) return;
     if (await _channel.invokeMethod<bool>('cleanVoice', voiceCleaner()) !=
