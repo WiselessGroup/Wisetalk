@@ -141,16 +141,22 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "net.wiseless.wisetalk/pictures")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "save" -> try {
-                        savePicture(
-                            call.argument<ByteArray>("bytes")!!,
-                            call.argument<String>("name")!!,
-                            call.argument<String>("type")!!,
-                        )
-                        result.success(null)
-                    } catch (e: Exception) {
-                        Log.w("Pictures", "a picture was not saved: $e")
-                        result.error("save", e.message, null)
+                    "save" -> thread {
+                        val failure = try {
+                            savePicture(
+                                call.argument<ByteArray>("bytes")!!,
+                                call.argument<String>("name")!!,
+                                call.argument<String>("type")!!,
+                            )
+                            null
+                        } catch (e: Exception) {
+                            Log.w("Pictures", "a picture was not saved: $e")
+                            e
+                        }
+                        runOnUiThread {
+                            if (failure == null) result.success(null)
+                            else result.error("save", failure.message, null)
+                        }
                     }
                     else -> result.notImplemented()
                 }

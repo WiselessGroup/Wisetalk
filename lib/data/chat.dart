@@ -53,6 +53,10 @@ String quote(String name, String text) {
   return '> $name: $cut${words.length > _quoted ? '…' : ''}\n';
 }
 
+/// How much the decrypted pictures may take together before those nobody has
+/// looked at for the longest are let go.
+const picturesLimit = 64 << 20;
+
 /// How long a key request may go unanswered before starting a new key.
 const _requestTimeout = Duration(seconds: 8);
 
@@ -89,8 +93,15 @@ class Chats extends ChangeNotifier {
   final Map<String, int> uploading = {};
   String? error;
 
-  /// Decrypted pictures by image id; `null` for one that didn't load.
-  final Map<String, Uint8List?> pictures = {};
+  /// Decrypted pictures by image id, those looked at last at the end.
+  final Map<String, Uint8List> pictures = {};
+
+  /// Pictures that didn't load, until the next connection or somebody asks.
+  final Set<String> failed = {};
+
+  /// The pictures in view, by image id, once for every place they are in:
+  /// these are never let go.
+  final List<String> inView = [];
 
   late final StreamSubscription<GatewayEvent> _subscription;
   final _incoming = StreamController<ChatMessage>.broadcast();
@@ -216,28 +227,34 @@ class Chats extends ChangeNotifier {
     gateway.send('delete_message', {'channel': channel, 'message': message});
   }
 
-  /// Fetches and decrypts a message's picture, once its key is here.
-  Future<void> picture(ChatMessage message) async {
+  /// Fetches and decrypts a message's picture, once its key is here; one that
+  /// didn't load only if asked [again].
+  Future<void> picture(ChatMessage message, {bool again = false}) async {
     final image = message.image;
-    if (image == null ||
-        pictures.containsKey(image.id) ||
-        _fetching.contains(image.id)) {
+    if (image == null || _fetching.contains(image.id)) return;
+    if (pictures.remove(image.id) case final bytes?) {
+      pictures[image.id] = bytes;
       return;
     }
+    if (failed.contains(image.id) && !again) return;
     final key = _keys[message.channel]?[message.key];
     if (key == null) return;
     _fetching.add(image.id);
+    if (failed.remove(image.id)) notifyListeners();
     try {
       final sealed = await _api.downloadChatImage(message.channel, image.id);
-      pictures[image.id] = await key.openImage(
-        channel: message.channel,
-        author: message.author,
-        image: jsonEncode(image.json),
-        ciphertext: sealed,
+      keepPicture(
+        image.id,
+        await key.openImage(
+          channel: message.channel,
+          author: message.author,
+          image: jsonEncode(image.json),
+          ciphertext: sealed,
+        ),
       );
     } catch (e) {
       debugPrint('a chat picture did not load: $e');
-      pictures[image.id] = null;
+      failed.add(image.id);
     } finally {
       _fetching.remove(image.id);
       // Erased meanwhile.
@@ -247,8 +264,21 @@ class Chats extends ChangeNotifier {
     }
   }
 
+  @visibleForTesting
+  void keepPicture(String id, Uint8List bytes) {
+    pictures[id] = bytes;
+    var size = pictures.values.fold(0, (size, one) => size + one.length);
+    for (final old in [...pictures.keys]) {
+      if (size <= picturesLimit) return;
+      if (old == id || inView.contains(old)) continue;
+      size -= pictures.remove(old)!.length;
+    }
+  }
+
   void _forget(ChatImage? image) {
-    if (image != null) pictures.remove(image.id);
+    if (image == null) return;
+    pictures.remove(image.id);
+    failed.remove(image.id);
   }
 
   Future<void> _load(String channel) async {
@@ -396,7 +426,7 @@ class Chats extends ChangeNotifier {
         notifyListeners();
         try {
           final id = randomUuid();
-          final sealed = key.sealImage(
+          final sealed = await key.sealImage(
             channel: channel,
             author: account,
             image: id,
@@ -408,7 +438,7 @@ class Chats extends ChangeNotifier {
           image = jsonDecode(sealed.image) as Map<String, dynamic>;
           await _api.uploadChatImage(channel, id, sealed.ciphertext);
           // Our own picture shows at once, without a round trip.
-          pictures[id] = picture.bytes;
+          keepPicture(id, picture.bytes);
         } on ApiException catch (e) {
           error = appTexts.chatPictureNotSent(e.message);
           continue;
@@ -456,42 +486,34 @@ class Chats extends ChangeNotifier {
 
   /// Starts a new key, sealed for every device the channel admits.
   Future<void> _createKey(String channel, String? previous) async {
-    _working = (channel: channel, request: false);
+    final task = (channel: channel, request: false);
+    _working = task;
     _timer?.cancel();
     try {
       final devices = await _api.chatDevices(channel);
       unawaited(trust?.watchMine(devices, account));
       final key = ChatKey.generate();
-      final envelopes = [
-        for (final d in devices)
-          {
-            'to': d.device,
-            'envelope': jsonDecode(
-              key.seal(
-                channel: channel,
-                sender: device.keys,
-                recipientPublicKey: d.publicKey,
-              ),
-            ),
-          },
-        if (!devices.any((d) => d.device == device.id))
-          {
-            'to': device.id,
-            'envelope': jsonDecode(
-              key.seal(
-                channel: channel,
-                sender: device.keys,
-                recipientPublicKey: device.keys.publicKey,
-              ),
-            ),
-          },
-      ];
+      final envelopes = await key.sealMany(
+        channel: channel,
+        sender: device.keys,
+        recipients: [
+          for (final d in devices) (d.device, d.publicKey),
+          if (!devices.any((d) => d.device == device.id))
+            (device.id, device.keys.publicKey),
+        ],
+      );
+      // Somebody else's key came first, or the connection was lost: whoever
+      // waits to be sent is taken care of there.
+      if (_working != task || _disposed) {
+        key.dispose();
+        return;
+      }
       (_keys[channel] ??= {})[key.id] = key;
       gateway.send('create_chat_key', {
         'channel': channel,
         'previous': previous,
         'key': key.id,
-        'envelopes': envelopes,
+        'envelopes': jsonDecode(envelopes),
       });
     } on ApiException catch (e) {
       _working = null;
@@ -604,6 +626,7 @@ class Chats extends ChangeNotifier {
         }
       case 'ready':
         _changes++;
+        failed.clear();
         _reload?.cancel();
         final erased = {
           for (final view in gateway.channels)

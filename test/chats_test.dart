@@ -29,9 +29,11 @@ class _Api extends Fake implements Api {
     return asked.last.future;
   }
 
+  late Future<Uint8List> Function(String id) images = (_) => image.future;
+
   @override
   Future<Uint8List> downloadChatImage(String channel, String image) =>
-      this.image.future;
+      images(image);
 }
 
 class _Session extends Fake implements Session {
@@ -329,6 +331,61 @@ void main() {
     gateway.session.api.image.complete(Uint8List(1));
     await pumpEventQueue();
     expect(chats.pictures, isEmpty);
+  });
+
+  test('a picture comes after an error, by itself or asked for', () async {
+    final key = ChatKey.generate();
+    unawaited(chats.show(_lobby));
+    await answer([message('hi', key, picture: 'p1')], key: key);
+    final shown = chats.room(_lobby).messages.single;
+    gateway.session.api.images = (_) => throw const ApiException(0, 'no');
+    await chats.picture(shown);
+    expect(chats.failed, {'p1'});
+
+    final pixels = Uint8List.fromList([1, 2, 3]);
+    const id = '00000000-0000-4000-8000-00000000000a';
+    final sealed = await key.sealImage(
+      channel: _lobby,
+      author: _ada,
+      image: id,
+      kind: 'image/png',
+      width: 1,
+      height: 1,
+      bytes: pixels,
+    );
+    gateway.session.api.images = (_) async => sealed.ciphertext;
+    final sent = ChatMessage.fromJson({
+      ...message('hi', key),
+      'image': jsonDecode(sealed.image),
+    });
+    chats.failed.add(id);
+    // Scrolled back to: not asked for over and over.
+    await chats.picture(sent);
+    expect(chats.pictures, isEmpty);
+    chats.room(_lobby).messages = [sent];
+    await chats.picture(sent, again: true);
+    expect(chats.pictures[id], pixels);
+    expect(chats.failed, {'p1'});
+
+    hear('ready');
+    expect(chats.failed, isEmpty);
+  });
+
+  test('pictures nobody looked at for long make room', () async {
+    final big = Uint8List(picturesLimit ~/ 4);
+    chats.inView.add('p0');
+    for (var i = 0; i < 5; i++) {
+      chats.keepPicture('p$i', big);
+    }
+    // The first is on screen.
+    expect(chats.pictures.keys, ['p0', 'p2', 'p3', 'p4']);
+    await chats.picture(
+      ChatMessage.fromJson(
+        message('seen again', ChatKey.generate(), picture: 'p2'),
+      ),
+    );
+    chats.keepPicture('p5', big);
+    expect(chats.pictures.keys, ['p0', 'p4', 'p2', 'p5']);
   });
 
   test('a message the history had before its event is there once', () async {

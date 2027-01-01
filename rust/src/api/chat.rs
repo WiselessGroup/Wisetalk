@@ -63,7 +63,7 @@ impl ChatKey {
 
     /// Encrypts a picture by `author` with id `image` (a fresh UUID). Returns
     /// the message's `image` as gateway JSON and the ciphertext to upload.
-    #[frb(sync)]
+    /// Takes its time on big ones: runs off the UI thread.
     #[allow(clippy::too_many_arguments)]
     pub fn seal_image(
         &self,
@@ -121,6 +121,27 @@ impl ChatKey {
         Ok(serde_json::to_string(&envelope)?)
     }
 
+    /// Seals the key for many devices, each a device id and its public key:
+    /// the `envelopes` of a new chat key as gateway JSON. Runs off the UI
+    /// thread.
+    pub fn seal_many(
+        &self,
+        channel: String,
+        sender: &Device,
+        recipients: Vec<(String, String)>,
+    ) -> anyhow::Result<String> {
+        let channel = channel_id(&channel)?;
+        let envelopes = recipients
+            .into_iter()
+            .map(|(device, public_key)| {
+                let recipient = PublicKey::from_base64(&public_key)?;
+                let envelope = ChatKeyEnvelope::seal(&self.0, channel, &sender.0, &recipient)?;
+                Ok(serde_json::json!({ "to": device, "envelope": envelope }))
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        Ok(serde_json::to_string(&envelopes)?)
+    }
+
     #[frb(sync)]
     pub fn open(
         envelope: String,
@@ -159,6 +180,27 @@ mod tests {
             "gg wp"
         );
         assert!(opened.decrypt(CHANNEL.into(), None, sealed).is_err());
+    }
+
+    #[test]
+    fn many_devices_open_what_was_sealed_at_once() {
+        let alice = Device::generate().unwrap();
+        let others = [Device::generate().unwrap(), Device::generate().unwrap()];
+        let key = ChatKey::generate().unwrap();
+        let recipients = others
+            .iter()
+            .enumerate()
+            .map(|(i, device)| (format!("device-{i}"), device.public_key()))
+            .collect();
+        let sealed = key.seal_many(CHANNEL.into(), &alice, recipients).unwrap();
+        let sealed: Vec<serde_json::Value> = serde_json::from_str(&sealed).unwrap();
+        assert_eq!(sealed.len(), 2);
+        for (i, (one, device)) in sealed.iter().zip(&others).enumerate() {
+            assert_eq!(one["to"], format!("device-{i}"));
+            let envelope = one["envelope"].to_string();
+            let opened = ChatKey::open(envelope, device, alice.public_key()).unwrap();
+            assert_eq!(opened.id(), key.id());
+        }
     }
 
     #[test]

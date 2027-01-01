@@ -21,6 +21,7 @@ import '../src/rust/api/picture.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'menus.dart';
+import 'named_image.dart';
 
 const _maxChars = 2000;
 final _links = RegExp(r'https?://[^\s<>"]+');
@@ -164,6 +165,16 @@ class _ChatPanelState extends State<ChatPanel> {
     }
   }
 
+  List<ChatMessage>? _listed;
+  Map<String, int> _places = const {};
+
+  /// Where in the list the tile of a message is now: with that a new message
+  /// only moves the others, and what is selected in them stays.
+  int? _indexOf(Key key) {
+    final place = _places[(key as ValueKey<String>).value];
+    return place == null ? null : _places.length - 1 - place;
+  }
+
   static String _clearsIn(DateTime? at, AppLocalizations texts) {
     if (at == null) return texts.chatVanishes;
     final minutes = at.difference(DateTime.now()).inMinutes.clamp(1, 1 << 20);
@@ -188,6 +199,10 @@ class _ChatPanelState extends State<ChatPanel> {
     final texts = AppLocalizations.of(context);
     final room = _chats.room(_channel);
     final messages = room.messages;
+    if (!identical(messages, _listed)) {
+      _listed = messages;
+      _places = {for (final (i, m) in messages.indexed) m.id: i};
+    }
     final moderator = widget.view.can('MODERATE');
     final me = _chats.account;
 
@@ -261,6 +276,7 @@ class _ChatPanelState extends State<ChatPanel> {
                   reverse: true,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   itemCount: messages.length,
+                  findChildIndexCallback: _indexOf,
                   itemBuilder: (context, index) {
                     final i = messages.length - 1 - index;
                     final m = messages[i];
@@ -716,8 +732,23 @@ class _MessageTextState extends State<_MessageText> {
     super.dispose();
   }
 
+  /// Kept between builds: another span, even of the same words, takes the
+  /// selection away.
+  late TextSpan _span;
+
   @override
-  Widget build(BuildContext context) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _compose();
+  }
+
+  @override
+  void didUpdateWidget(_MessageText old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) _compose();
+  }
+
+  void _compose() {
     final palette = context.palette;
     for (final tap in _taps) {
       tap.dispose();
@@ -748,18 +779,21 @@ class _MessageTextState extends State<_MessageText> {
     if (at < widget.text.length) {
       spans.add(TextSpan(text: widget.text.substring(at)));
     }
-    return SelectableText.rich(
-      TextSpan(
-        style: TextStyle(color: palette.text, height: 1.35),
-        children: spans,
-      ),
-      focusNode: _focus,
-      onSelectionChanged: (selection, _) => _selection = selection,
-      contextMenuBuilder: (context, text) => _ownMenu
-          ? AdaptiveTextSelectionToolbar.editableText(editableTextState: text)
-          : const SizedBox.shrink(),
+    _span = TextSpan(
+      style: TextStyle(color: palette.text, height: 1.35),
+      children: spans,
     );
   }
+
+  @override
+  Widget build(BuildContext context) => SelectableText.rich(
+    _span,
+    focusNode: _focus,
+    onSelectionChanged: (selection, _) => _selection = selection,
+    contextMenuBuilder: (context, text) => _ownMenu
+        ? AdaptiveTextSelectionToolbar.editableText(editableTextState: text)
+        : const SizedBox.shrink(),
+  );
 }
 
 /// A message's picture, fetched and decrypted when it comes into view; a
@@ -775,10 +809,26 @@ class _ChatPicture extends StatefulWidget {
 }
 
 class _ChatPictureState extends State<_ChatPicture> {
+  late final _id = widget.message.image!.id;
+
   @override
   void initState() {
     super.initState();
+    widget.chats.inView.add(_id);
     unawaited(widget.chats.picture(widget.message));
+  }
+
+  @override
+  void didUpdateWidget(_ChatPicture old) {
+    super.didUpdateWidget(old);
+    // After a lost connection one that did not load is asked for again.
+    unawaited(widget.chats.picture(widget.message));
+  }
+
+  @override
+  void dispose() {
+    widget.chats.inView.remove(_id);
+    super.dispose();
   }
 
   @override
@@ -795,37 +845,50 @@ class _ChatPictureState extends State<_ChatPicture> {
       (image.width * scale).clamp(48, box),
       (image.height * scale).clamp(48, box),
     );
-    final id = image.id;
-    final loaded = widget.chats.pictures.containsKey(id);
-    final bytes = widget.chats.pictures[id];
+    final bytes = widget.chats.pictures[_id];
     final Widget child;
-    if (!loaded) {
-      child = ColoredBox(
+    if (widget.chats.failed.contains(_id)) {
+      final texts = AppLocalizations.of(context);
+      child = Material(
         color: palette.fill,
-        child: WiselessIcon(WiselessIcons.image, color: palette.tertiary),
+        child: InkWell(
+          onTap: () =>
+              unawaited(widget.chats.picture(widget.message, again: true)),
+          child: Center(
+            child: Text.rich(
+              TextSpan(
+                text: '${texts.pictureFailed}\n',
+                children: [
+                  TextSpan(
+                    text: texts.tryAgain,
+                    style: TextStyle(color: palette.accentText),
+                  ),
+                ],
+              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: palette.muted, fontSize: 12),
+            ),
+          ),
+        ),
       );
     } else if (bytes == null) {
       child = ColoredBox(
         color: palette.fill,
-        child: Center(
-          child: Text(
-            AppLocalizations.of(context).pictureFailed,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: palette.muted, fontSize: 12),
-          ),
-        ),
+        child: WiselessIcon(WiselessIcons.image, color: palette.tertiary),
       );
     } else {
       final ratio = MediaQuery.devicePixelRatioOf(context);
+      final Chats(:pictures) = widget.chats;
+      final id = _id;
+      final decrypted = NamedImage(id, () async => pictures[id]!);
       child = MouseRegion(
         cursor: SystemMouseCursors.zoomIn,
         child: GestureDetector(
-          onTap: () => _view(context, bytes),
-          child: Image.memory(
-            bytes,
-            fit: BoxFit.cover,
+          onTap: () => _view(context, decrypted),
+          child: Image(
             // Decoded at the size it shows.
-            cacheWidth: (size.width * ratio).round(),
+            image: ResizeImage(decrypted, width: (size.width * ratio).round()),
+            fit: BoxFit.cover,
             gaplessPlayback: true,
           ),
         ),
@@ -837,14 +900,14 @@ class _ChatPictureState extends State<_ChatPicture> {
     );
   }
 
-  void _view(BuildContext context, Uint8List bytes) => showDialog<void>(
+  void _view(BuildContext context, ImageProvider picture) => showDialog<void>(
     context: context,
     barrierColor: Colors.black87,
     builder: (context) => GestureDetector(
       onTap: () => Navigator.pop(context),
       child: InteractiveViewer(
         maxScale: 6,
-        child: Center(child: Image.memory(bytes)),
+        child: Center(child: Image(image: picture)),
       ),
     ),
   );

@@ -264,6 +264,59 @@ void main() {
     expect(find.text('Reply'), findsNothing);
   });
 
+  for (final text in ['Hello there', 'Hello https://a.example']) {
+    testWidgets('what is selected in "$text" stays selected', (tester) async {
+      await show(tester, _message(text, id: 'old'));
+      final word = tester.getTopLeft(find.text(text)) + const Offset(10, 8);
+      await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(word, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      TextSelection selected() => tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(const ValueKey('old')),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .controller
+          .selection;
+      final before = selected();
+      expect(before.textInside(text), startsWith('Hello'));
+
+      tester.element(find.byType(ChatPanel)).markNeedsBuild();
+      await tester.pump();
+      expect(selected(), before);
+
+      final room = chats.room('lobby');
+      room.messages = [...room.messages, _message('And now this', id: 'new')];
+      tester.element(find.byType(ChatPanel)).markNeedsBuild();
+      await tester.pumpAndSettle();
+      expect(find.text('And now this'), findsOneWidget);
+      expect(selected(), before);
+    });
+  }
+
+  testWidgets('a picture that did not load is asked for again with a tap', (
+    tester,
+  ) async {
+    chats.failed.add('p1');
+    const image = ChatImage({
+      'id': 'p1',
+      'type': 'image/png',
+      'width': 200,
+      'height': 100,
+    });
+    await show(tester, _message('', image: image));
+    expect(chats.inView, ['p1']);
+    await tester.tap(find.textContaining('Try Again'));
+    await tester.pump();
+    // The key is not here in this test: nothing is asked of the server.
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    expect(chats.inView, isEmpty);
+  });
+
   testWidgets('a picture can be saved', (tester) async {
     chats.pictures['p1'] = _pixel;
     const image = ChatImage({
